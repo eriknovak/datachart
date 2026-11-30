@@ -54,6 +54,7 @@ def ViolinPlot(
     legend: Optional[LegendSettingAttrs] = None,
     show_grid: Optional[Union[SHOW_GRID, str, bool]] = None,
     show_values: Optional[bool] = None,
+    show_count: Optional[bool] = None,
     value_format: Optional[Union[VALUE_FORMAT, str]] = None,
     aspect_ratio: Optional[Union[ASPECT_RATIO, str]] = None,
     orientation: Optional[Union[ORIENTATION, str]] = None,
@@ -188,6 +189,10 @@ def ViolinPlot(
         show_grid: Which grid lines to show (e.g., "both", "x", "y");
             `False` draws none.
         show_values: Whether to print each group's median beside its median line.
+        show_count: Whether to add each group's sample size under its label, as
+            `n = 1,000`: the number of finite values the violin summarises. A
+            split violin gives one count per half, left (or lower) half first.
+            Ignored where subplots share the category axis.
         value_format: Format string for the value labels: a
             [`VALUE_FORMAT`][datachart.constants.VALUE_FORMAT] constant or any
             `"{x:.1f}"`, `"{:.1f}%"`, or `"%g"` style string.

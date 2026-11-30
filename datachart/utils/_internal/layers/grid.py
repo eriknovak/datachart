@@ -54,11 +54,11 @@ from ....constants import (
     COLOR_NORM,
     ORIENTATION,
     AXIS_SCALE,
-    VALUE_FORMAT,
 )
 from ....config import config
 from .base import (
     COLORBAR_FRACTION,
+    DEFAULT_VALUE_LABEL_FORMAT,
     EMPHASIS_BACKGROUND,
     EMPHASIS_HIGHLIGHT,
     EMPHASIS_Z_OFFSET,
@@ -86,9 +86,6 @@ from .base import (
 )
 from .ticks import _column_tz, date_labels, to_date_numbers
 from .bar import _LockedBarLocator
-
-DEFAULT_VALUE_FORMAT = VALUE_FORMAT.DEFAULT
-
 
 # cell luminance below which heatmap value text switches to white
 HEATMAP_TEXT_DARK_LUMINANCE = 0.5
@@ -430,8 +427,9 @@ class HeatmapLayer(Layer):
         """The cell value switch, as set or the theme default, and its text."""
 
         self.show_cell_values = bool(resolve_show_values(self.settings))
+        value_format = self.chart.get("value_format")
         formatter = _value_formatter(
-            self.chart.get("value_format", DEFAULT_VALUE_FORMAT)
+            DEFAULT_VALUE_LABEL_FORMAT if value_format is None else value_format
         )
         self.cell_text = lambda value: formatter(value, None)
 
@@ -847,7 +845,7 @@ class CalendarHeatmapLayer(HeatmapLayer):
         self.show_cell_values = resolve_show_values(self.settings)
         value_format = self.settings.get("value_format")
         self.value_format = (
-            DEFAULT_VALUE_FORMAT if value_format is None else value_format
+            DEFAULT_VALUE_LABEL_FORMAT if value_format is None else value_format
         )
         self.cell_text = lambda value: _format_value(self.value_format, value)
 

@@ -77,7 +77,8 @@ MAX_RULE_BINS = 1000
 DEFAULT_ORIENTATION = ORIENTATION.VERTICAL
 
 
-DEFAULT_VALUE_LABEL_FORMAT = "%g"
+# the default value label keeps this many significant figures (issue #351)
+VALUE_LABEL_SIGNIFICANT_FIGURES = 3
 
 
 # emphasis roles (ADR 0009): background mutes, highlight bolds, None is today
@@ -359,6 +360,16 @@ REF_LINE_STYLES = {
 }
 
 
+def _reference_color() -> str:
+    """The color of an unstyled reference line or bracket: the general font color.
+
+    A reference mark is furniture; the first cycle color would read as a data
+    series (issue #370). A theme with no font color falls back to black.
+    """
+
+    return config.get("font_general_color") or "#000000"
+
+
 def _resolve_ref_lines(chart: dict, key: str) -> List[tuple]:
     """Resolve reference-line styles at build time."""
 
@@ -367,7 +378,13 @@ def _resolve_ref_lines(chart: dict, key: str) -> List[tuple]:
         return []
     lines = lines if isinstance(lines, list) else [lines]
     get_style = REF_LINE_STYLES[key]
-    return [(line, get_style(line.get("style", {}) or {})) for line in lines]
+    color = _reference_color()
+    resolved = []
+    for line in lines:
+        style = get_style(line.get("style", {}) or {})
+        style.setdefault("color", color)
+        resolved.append((line, style))
+    return resolved
 
 
 def _resolve_brackets(chart: dict) -> List[tuple]:
@@ -383,7 +400,7 @@ def _resolve_brackets(chart: dict) -> List[tuple]:
         style = bracket.get("style") or {}
         line = get_bracket_style(style)
         # a plotted line would otherwise take the next color of the axes cycle
-        line.setdefault("color", REF_CYCLE_COLOR)
+        line.setdefault("color", _reference_color())
         font = get_plot_text_style(style)
         # the text names the comparison the line draws, so it shares its color
         font["color"] = line["color"]
@@ -424,10 +441,6 @@ def _resolve_ref_spans(chart: dict, key: str, muted_color: str) -> List[tuple]:
 
 # annotations sit above the data marks (zorder 3), below the panel furniture
 TEXT_ANNOTATION_ZORDER = 5
-
-
-# an unset reference-line color: the first cycle color, without advancing it
-REF_CYCLE_COLOR = "C0"
 
 
 def _px_to_points(ax: plt.Axes, pixels: float) -> float:
@@ -1354,8 +1367,6 @@ class PointLabelMixin:
 
     label_spots = POINT_LABEL_SPOTS
     labels_past_mark = True
-    # only the scatter layer reserves a correlation box among the obstacles
-    show_correlation = False
 
     def _init_point_labels(self) -> None:
         # point labels wear the text font; alignment comes from their spot
@@ -1503,6 +1514,22 @@ class BarSlotMixin:
         return True
 
 
+class LengthFromZeroMixin:
+    """Marks whose value is their length from zero, which a cut value axis distorts (ADR 0093)."""
+
+    def length_signs(self, stacked: bool = False) -> tuple:
+        """Whether some mark reaches above zero, and whether some reaches below it.
+
+        Args:
+            stacked: Whether the panel draws the layer in a histogram stack.
+        """
+
+        extent = self.y_range()
+        if extent is None:
+            return (False, False)
+        return (bool(extent[1] > 0), bool(extent[0] < 0))
+
+
 class BinnedMarksMixin:
     """Binned counts the panel fades with its histogram overlay alpha."""
 
@@ -1524,6 +1551,15 @@ class PackedMarksMixin:
 
 class CategoryGroupMixin:
     """Groups on the panel's shared category axis, which they label."""
+
+    def category_counts(self) -> dict:
+        """Label -> the sample size of each body drawn there; empty when off.
+
+        A body is one box or violin (a split violin draws two per label).
+        The panel writes the counts under the category labels.
+        """
+
+        return {}
 
 
 class MarkClipBox(TransformedBbox):
@@ -2091,6 +2127,29 @@ def _format_value(value_format, value) -> str:
     if "{" in value_format:
         return value_format.format(value)
     return value_format % (value,)
+
+
+def _significant_figures(value) -> str:
+    """A number rounded to `VALUE_LABEL_SIGNIFICANT_FIGURES`, never in exponent form.
+
+    Integer digits are never rounded away, and trailing zeros and a bare
+    decimal point are dropped: 23.4567 reads `23.5`, 1234567 `1234567`,
+    80.0 `80`.
+    """
+
+    if isinstance(value, (int, np.integer)):
+        return str(value)
+    if value == 0:
+        return "0"
+    if not math.isfinite(value):
+        return f"{value:g}"
+    integer_digits = math.floor(math.log10(abs(value))) + 1
+    decimals = max(VALUE_LABEL_SIGNIFICANT_FIGURES - integer_digits, 0)
+    text = f"{value:.{decimals}f}"
+    return text.rstrip("0").rstrip(".") if "." in text else text
+
+
+DEFAULT_VALUE_LABEL_FORMAT = _significant_figures
 
 
 def _default_value_step(ax, texts: list, fontsize, along_y: bool = False) -> int:

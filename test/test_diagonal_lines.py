@@ -7,6 +7,8 @@ import matplotlib
 matplotlib.use("Agg")
 import matplotlib.pyplot as plt
 import pytest
+from matplotlib.collections import LineCollection
+from matplotlib.colors import to_hex
 from matplotlib.lines import AxLine
 
 from datachart import typings
@@ -48,6 +50,16 @@ DLINE_KEYS = ("color", "style", "width", "alpha")
 PREDEFINED_THEMES = {
     name: getattr(themes, name) for name in themes.__all__ if name.endswith("_THEME")
 }
+
+
+def ref_line_collections(ax):
+    """The v/h reference lines of an axes: line collections on their rung."""
+
+    return [
+        c
+        for c in ax.collections
+        if isinstance(c, LineCollection) and c.get_zorder() == REF_LINE_ZORDER
+    ]
 
 
 def ref_lines(ax):
@@ -93,10 +105,10 @@ class TestStyleResolver(unittest.TestCase):
 
     def test_defaults(self):
         style = get_dline_style({})
-        # an unset color falls to matplotlib's own, as the hline's does
+        # the getter leaves an unset color out; the layer fills in the font color
         self.assertNotIn("color", style)
         self.assertEqual(style["alpha"], 0.7)
-        self.assertEqual(style["linewidth"], 1)
+        self.assertEqual(style["linewidth"], config["plot_hline_width"])
 
     def test_overrides(self):
         style = get_dline_style(
@@ -215,7 +227,7 @@ class TestStyleAndLegend(unittest.TestCase):
             dlines=[{}, {"xmin": 1, "xmax": 3}, {"xmin": 2, "xmax": 4}],
         )
         colors = {line.get_color() for line in ref_lines(figure.axes[0])}
-        self.assertEqual(colors, {"C0"})
+        self.assertEqual(colors, {config["font_general_color"]})
 
     def test_a_null_style_falls_back_to_the_theme(self):
         figure = LineChart(
@@ -295,6 +307,55 @@ class TestFrontCoverage(unittest.TestCase):
     def test_radial_rejects_dlines(self):
         with pytest.raises(ValueError, match="dlines"):
             RadialChart(data=WIND, dlines={})
+
+
+class TestUnstyledColor(unittest.TestCase):
+    """An unstyled reference line draws in the general font color (issue #370)."""
+
+    # the six derivations of the default theme (ADR 0074)
+    DERIVED = ("harbor", "muted", "contrast", "mutedhatch", "hatch", "slatehatch")
+    # the themes that set their own reference-line colour
+    OWN_COLOR = ("ink", "quill", "greyscale")
+
+    def tearDown(self):
+        config.reset()
+        plt.close("all")
+
+    def hline_color(self, **hline):
+        figure = LineChart(data=LINE, hlines={"y": 2, **hline})
+        (line,) = ref_line_collections(figure.axes[0])
+        return to_hex(line.get_color()[0])
+
+    def test_default_theme_draws_the_general_font_color(self):
+        self.assertEqual(self.hline_color(), to_hex(config["font_general_color"]))
+
+    def test_derived_themes_draw_their_font_color_not_a_palette_color(self):
+        for name in self.DERIVED:
+            with self.subTest(theme=name):
+                config.set_theme(name)
+                color = self.hline_color()
+                self.assertEqual(color, to_hex(config["font_general_color"]))
+                palette = [to_hex(c) for c in config["color_general_multiple"]]
+                self.assertNotIn(color, palette)
+
+    def test_a_style_color_is_kept(self):
+        color = self.hline_color(style={"plot_hline_color": "#123456"})
+        self.assertEqual(color, "#123456")
+
+    def test_themes_with_their_own_color_keep_it(self):
+        for name in self.OWN_COLOR:
+            with self.subTest(theme=name):
+                config.set_theme(name)
+                self.assertEqual(self.hline_color(), to_hex(config["plot_hline_color"]))
+
+    def test_an_unstyled_line_is_thinner_than_one_point(self):
+        figure = LineChart(data=LINE, hlines={"y": 2}, vlines={"x": 2}, dlines={})
+        ax = figure.axes[0]
+        widths = [c.get_linewidth()[0] for c in ref_line_collections(ax)]
+        widths += [line.get_linewidth() for line in ref_lines(ax)]
+        self.assertEqual(len(widths), 3)
+        for width in widths:
+            self.assertLess(width, 1)
 
 
 if __name__ == "__main__":

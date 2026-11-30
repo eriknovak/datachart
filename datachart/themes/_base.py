@@ -271,24 +271,26 @@ BASE_THEME: StyleAttrs = {
     "plot_hist_align": "mid",
     "plot_hist_edge_width": 0.8,
     "plot_hist_edge_color": "#FFFFFF",
-    # plot vline style
+    # plot vline style; None color: the general font color; the width is the
+    # spine's, so a reference line weighs as the frame does
     "plot_vline_color": None,
     "plot_vline_style": LINE_STYLE.SOLID,
-    "plot_vline_width": 1,
+    "plot_vline_width": 0.8,
     "plot_vline_alpha": 0.7,
-    # plot hline style
+    # plot hline style; None color: the general font color
     "plot_hline_color": None,
     "plot_hline_style": LINE_STYLE.SOLID,
-    "plot_hline_width": 1,
+    "plot_hline_width": 0.8,
     "plot_hline_alpha": 0.7,
-    # plot dline style
+    # plot dline style; None color: the general font color
     "plot_dline_color": None,
     "plot_dline_style": LINE_STYLE.SOLID,
-    "plot_dline_width": 1,
+    "plot_dline_width": 0.8,
     "plot_dline_alpha": 0.7,
-    # plot bracket (pairwise comparison) style; the tick length is in points
+    # plot bracket (pairwise comparison) style, as the hline; the tick length
+    # is in points
     "plot_bracket_color": None,
-    "plot_bracket_width": 1,
+    "plot_bracket_width": 0.8,
     "plot_bracket_tick": 4,
     "plot_bracket_alpha": 0.7,
     # plot vspan (vertical reference band) style; None color: the muted color

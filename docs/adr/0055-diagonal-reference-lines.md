@@ -1,5 +1,6 @@
 ---
 status: accepted
+amended-by: [0093]
 ---
 
 # A diagonal reference line is a third line family, defined by slope and intercept in data space

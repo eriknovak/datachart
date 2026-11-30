@@ -101,6 +101,7 @@ Classes:
                              `chart_default_network_label_position` config
                              attribute.
     SCATTER_MATRIX_DIAGONAL: `diagonal` of `ScatterMatrix`.
+    REGRESSION_MODE:         `regression_mode` of `ScatterChart`.
     BASEMAP_FEATURE:         `data` of `BasemapChart`; the `feature` of its
                              `geometry`.
     BASEMAP_RESOLUTION:      `resolution` of `BasemapChart`.
@@ -162,6 +163,7 @@ __all__ = [
     "NETWORK_LAYOUT",
     "NETWORK_LABEL_POSITION",
     "SCATTER_MATRIX_DIAGONAL",
+    "REGRESSION_MODE",
     "BASEMAP_FEATURE",
     "BASEMAP_RESOLUTION",
 ]
@@ -1727,6 +1729,34 @@ class SCATTER_MATRIX_DIAGONAL(Domain):
     BLANK = "none"
 
 
+class REGRESSION_MODE(Domain):
+    """The supported scatter chart regression modes.
+
+    Passed as the `regression_mode` setting of the scatter chart: which
+    points each regression line and correlation readout is computed over.
+    Fitting each hue group on its own shows the trend inside the groups,
+    which a fit over the pooled points can reverse (Simpson's paradox).
+
+    ![REGRESSION_MODE at a glance](../assets/imgs/const-regression-mode.svg){ width="100%" }
+
+    Examples:
+        >>> from datachart.constants import REGRESSION_MODE
+        >>> REGRESSION_MODE.GROUP
+        "group"
+
+    Attributes:
+        DEFAULT (str): The default mode. Same as `REGRESSION_MODE.OVERALL`.
+        OVERALL (str): One fit over every drawn point. Equals to `"overall"`.
+        GROUP (str): One fit per hue group, drawn in the group's color;
+            without a `hue` column, the same as `OVERALL`. Equals to `"group"`.
+
+    """
+
+    DEFAULT = "overall"
+    OVERALL = "overall"
+    GROUP = "group"
+
+
 class GANTT_DATE_PERIOD(Domain):
     """The supported date axis periods.
 
@@ -1827,6 +1857,15 @@ class VALUE_FORMAT(Domain):
     `show_values`: the value labels printed beside its marks, or the values
     drawn in a heatmap's cells.
 
+    With no `value_format`, value labels and heatmap cells round to three
+    significant figures: 23.4567 prints as `23.5` and 0.012345 as `0.0123`.
+    Integer digits are never rounded away and no exponent appears, so 1234567
+    prints as `1234567`; trailing zeros are dropped, so 80.0 prints as `80`.
+    A few charts keep their own default. The treemap, Sankey and network
+    charts print their values as passed, as `VALUE_FORMAT.DEFAULT` does. The
+    Gantt chart prints whole days or a whole percentage. Contour labels and
+    hexbin colorbar ticks keep matplotlib's own format.
+
     ![VALUE_FORMAT at a glance](../assets/imgs/const-value-format.svg){ width="100%" }
 
     Examples:
@@ -1835,7 +1874,7 @@ class VALUE_FORMAT(Domain):
         "{x}"
 
     Attributes:
-        DEFAULT (str): The default value format. Equals to `"{x}"`.
+        DEFAULT (str): The value exactly as passed. Equals to `"{x}"`.
         INTEGER (str): The integer value format (works on floats too). Equals to `"{x:.0f}"`.
         DECIMAL (str): The decimal value format (1 decimal place). Equals to `"{x:.1f}"`.
         DECIMAL_2 (str): The decimal value format (2 decimal places). Equals to `"{x:.2f}"`.

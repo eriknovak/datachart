@@ -1,6 +1,8 @@
 """The Panel: every cross-layer concern, and the LayerGroup it draws."""
 
 import math
+import os
+import sys
 import warnings
 from collections import defaultdict
 from datetime import date, time, timedelta, tzinfo
@@ -67,12 +69,12 @@ from .base import (
     DrawContext,
     EndLabelMixin,
     Layer,
+    LengthFromZeroMixin,
     LineStyleCycleMixin,
     MarkerCycleMixin,
     NO_LEGEND,
     PackedMarksMixin,
     PointLabelMixin,
-    REF_CYCLE_COLOR,
     SPAN_SIDES,
     TEXT_ANNOTATION_ZORDER,
     UnclippedMarksMixin,
@@ -100,11 +102,17 @@ from .ticks import (
 )
 from .line import _stack_slots
 from .bar import _hist_stack_slots
-from .scatter import CORRELATION_BOX_CORNER, _axis_numbers
+from .scatter import _axis_numbers
 from .group import pack_swarms
 from .parallel import compute_parallel_stats
 from .radial import _radial_theta
 from .relational import _marker_entry, _overlap_area
+
+# the package's own files, which a warning skips to name the caller's line
+PACKAGE_ROOT = (
+    os.path.dirname(os.path.abspath(sys.modules[__name__.partition(".")[0]].__file__))
+    + os.sep
+)
 
 # an overlap below this many square pixels counts as a clear spot
 POINT_LABEL_CLEAR = 1e-6
@@ -112,13 +120,6 @@ POINT_LABEL_CLEAR = 1e-6
 
 # passes of the end-label spread per label; a chain resolves in about one each
 END_LABEL_SPREAD_PASSES = 10
-
-
-# the widest correlation readout, for reserving its corner box
-CORRELATION_BOX_TEXT = "r = -0.000"
-
-
-CORRELATION_BOX_PAD = 0.3
 
 
 # radial furniture defaults: compass and calendar conventions (ADR 0015)
@@ -712,10 +713,6 @@ def _draw_ref_lines(
             xmin, xmax = dline.get("xmin"), dline.get("xmax")
             kwargs = {
                 "label": dline.get("label", ""),
-                # an unset color is the first cycle color, as the other two
-                # families take; a plotted segment would otherwise draw the
-                # next color of the axes cycle and advance it
-                "color": REF_CYCLE_COLOR,
                 **{"zorder": REF_LINE_ZORDER, **style},
             }
             if xmin is None and xmax is None and straight:
@@ -896,6 +893,19 @@ def _draw_ref_spans(
             ax.add_patch(rect)
         if any(sp.get(lo_key) is None or sp.get(hi_key) is None for sp, _ in spans):
             (data_ax.set_xlim if along_x else data_ax.set_ylim)(limits)
+
+
+def _caller_stacklevel() -> int:
+    """The `warnings.warn` stacklevel of the first frame outside the package.
+
+    Called from the function that warns, so the warning names the user's
+    line instead of an internal one.
+    """
+
+    frame, level = sys._getframe(1), 1
+    while frame is not None and frame.f_code.co_filename.startswith(PACKAGE_ROOT):
+        frame, level = frame.f_back, level + 1
+    return level
 
 
 def _user_limits(settings: dict) -> dict:
@@ -2091,7 +2101,14 @@ class Panel:
             self._apply_category_ticks(ax, category_index, group_layers, horizontal)
 
         self._finalize(
-            ax, ax_right, bar_layers, horizontal, scales, group_axes, limit_marks
+            ax,
+            ax_right,
+            bar_layers,
+            horizontal,
+            scales,
+            group_axes,
+            limit_marks,
+            set(hist_slots),
         )
 
     @staticmethod
@@ -2144,6 +2161,49 @@ class Panel:
             ax.set_xticklabels(labels, rotation=rotation)
         for layer in group_layers:
             layer.finish_category_axis(ax, index)
+
+    def _append_category_counts(self, ax, horizontal: bool) -> None:
+        """Add each category's counts as a second tick-label line.
+
+        Every counting layer adds one count per body drawn at a label, in
+        layer order; a layer whose counts repeat an earlier layer's there
+        (a box over a violin of the same values) adds nothing. A tick off
+        the category positions keeps its text. Subplots and grid cells
+        sharing the category axis share one tick formatter, which would
+        print one axes' counts on all of them, so they warn and draw none.
+        """
+
+        counts = defaultdict(list)
+        for layer in self.layers:
+            if isinstance(layer, CategoryGroupMixin):
+                for label, layer_counts in layer.category_counts().items():
+                    if layer_counts != counts[label][-len(layer_counts) :]:
+                        counts[label].extend(layer_counts)
+        if not counts:
+            return
+        # a twin value axis shares the category axis but no tick labels
+        twins = ax._twinned_axes.get_siblings(ax)
+        siblings = _shared_siblings(ax, "y" if horizontal else "x")
+        if any(sibling not in twins for sibling in siblings):
+            warnings.warn(
+                "`show_count` is ignored where subplots share the category axis: "
+                "they share one set of tick labels. Unshare that axis to show "
+                "each subplot's counts."
+            )
+            return
+        index = self.category_index(self.layers)
+        at_position = {index[label]: n for label, n in counts.items() if n}
+        axis = ax.yaxis if horizontal else ax.xaxis
+        texts = []
+        for loc, tick in zip(axis.get_majorticklocs(), axis.get_majorticklabels()):
+            label_counts = at_position.get(loc)
+            text = tick.get_text()
+            if label_counts is not None:
+                text += "\n" + " | ".join(f"n = {n:,}" for n in label_counts)
+            texts.append(text)
+        # hidden labels come back empty; an empty list would blank the axis
+        if texts:
+            axis.set_ticklabels(texts)
 
     def _resolve_scales(self, ax_right, group_axes) -> tuple:
         """The literal x, y and twin value-axis scales (ADR 0041).
@@ -2351,9 +2411,20 @@ class Panel:
         return 1 / math.cos(math.radians(middle))
 
     def _finalize(
-        self, ax, ax_right, bar_layers, horizontal, scales, group_axes, limit_marks
+        self,
+        ax,
+        ax_right,
+        bar_layers,
+        horizontal,
+        scales,
+        group_axes,
+        limit_marks,
+        stacked_hists,
     ) -> None:
-        """Apply the furniture; x/y keys are literal, `*_right` keys hit the twin."""
+        """Apply the furniture; x/y keys are literal, `*_right` keys hit the twin.
+
+        `stacked_hists` holds the ids of the histogram layers drawn as a stack.
+        """
 
         s = self.settings
         layers = self.layers
@@ -2479,6 +2550,10 @@ class Panel:
             for layer in layers:
                 configure_axis_ticks_position(ax, layer.chart, tick_labelers)
 
+        # counts go under the final labels, the caller's own too (ADR 0093)
+        if not polar:
+            self._append_category_counts(ax, horizontal)
+
         # value-label headroom: expand the value axis so bar labels stay
         # inside; diverging bars get padding on both ends
         if polar:
@@ -2516,10 +2591,7 @@ class Panel:
 
         # a stack from zero sits on the floor of its value axis, like bars
         # (ADR 0025, ADR 0080); a log value axis keeps its own floor
-        if (s.get("baseline") or STACKED_AREA_BASELINE.DEFAULT) in (
-            STACKED_AREA_BASELINE.ZERO,
-            STACKED_AREA_BASELINE.PERCENT,
-        ):
+        if self.stacks_from_zero:
             for owner_ax, owned in value_axes.items():
                 scale = scale_right if owner_ax is ax_right else value_scale
                 if scale != "log" and any(l.stacks for l in owned):
@@ -2557,6 +2629,11 @@ class Panel:
         ):
             (ax_right.set_xlim if horizontal else ax_right.set_ylim)(
                 s.get("ymin_right"), s.get("ymax_right")
+            )
+        # warn once a user limit cuts length-from-zero marks (ADR 0093)
+        if not bare and not polar:
+            self._warn_cut_value_axes(
+                ax, ax_right, value_axes, value_scale, scale_right, stacked_hists
             )
 
         # bump periods are discrete: one tick per period, none between, when
@@ -2880,8 +2957,6 @@ class Panel:
                                     layer.label_spots,
                                 )
                             )
-                if layer.show_correlation:
-                    obstacles.append(self._correlation_box(top_ax, layer))
                 obstacles.extend(layer.label_obstacles(owner_ax))
         if entries:
             _draw_point_labels(top_ax, entries, obstacles)
@@ -2900,20 +2975,6 @@ class Panel:
         for labels in sides.values():
             if len(labels) > 1:
                 _spread_labels(labels, horizontal)
-
-    @staticmethod
-    def _correlation_box(ax, layer) -> tuple:
-        """The display-space box the layer's correlation readout occupies."""
-
-        px_per_pt = ax.figure.dpi / 72.0
-        fontsize = layer.correlation_font["fontsize"]
-        w, h = (v * px_per_pt for v in _text_size(fontsize, CORRELATION_BOX_TEXT))
-        # matplotlib pads a text box by 0.3 font sizes unless the boxstyle says
-        pad = CORRELATION_BOX_PAD * fontsize * px_per_pt
-        if layer.correlation_bbox is None:
-            pad = 0.0
-        x0, y1 = ax.transAxes.transform(CORRELATION_BOX_CORNER)
-        return (x0 - pad, y1 - h - pad, x0 + w + pad, y1 + pad)
 
     def _clearance_points(self, group_axes, horizontal):
         """The panel's data in display coordinates, for connector scoring."""
@@ -3120,6 +3181,75 @@ class Panel:
             )
         ax.set_xlim(*xlim)
         ax.set_ylim(*ylim)
+
+    @property
+    def stacks_from_zero(self) -> bool:
+        """Whether the panel's stacks rise from zero: a zero or percent baseline."""
+
+        return (self.settings.get("baseline") or STACKED_AREA_BASELINE.DEFAULT) in (
+            STACKED_AREA_BASELINE.ZERO,
+            STACKED_AREA_BASELINE.PERCENT,
+        )
+
+    def _warn_cut_value_axes(
+        self, ax, ax_right, value_axes, value_scale, scale_right, stacked_hists
+    ) -> None:
+        """Warn when a user limit on a linear value axis cuts marks off from zero.
+
+        Marks that encode value by length from zero (bars, bins, a stack from
+        zero) mislead once the value axis no longer reaches zero: positive
+        marks under a lower limit above zero, negative ones under an upper
+        limit below zero. Each message warns once per figure.
+        """
+
+        s = self.settings
+        name = "x" if self.horizontal else "y"
+        warned = getattr(ax.figure, "_warned_value_axis_cuts", None)
+        if warned is None:
+            warned = ax.figure._warned_value_axis_cuts = set()
+
+        for owner_ax, owned in value_axes.items():
+            # collect the signs of the length-from-zero marks on this axis
+            on_twin = owner_ax is ax_right
+            scale = scale_right if on_twin else value_scale
+            # a log or symlog axis draws no length from zero to cut
+            if scale not in (None, AXIS_SCALE.LINEAR):
+                continue
+            signs = [
+                layer.length_signs(stacked=id(layer) in stacked_hists)
+                for layer in owned
+                if isinstance(layer, LengthFromZeroMixin)
+                and (self.stacks_from_zero or not layer.stacks)
+            ]
+            above = any(up for up, _ in signs)
+            below = any(down for _, down in signs)
+
+            # compare the user limits on this axis with zero
+            key = "y{}_right" if on_twin else name + "{}"
+            lower, upper = s.get(key.format("min")), s.get(key.format("max"))
+            # a reversed pair still spans from its smaller value to its larger
+            if is_number(lower) and is_number(upper):
+                lower, upper = min(lower, upper), max(lower, upper)
+            # the role, which the composition fronts' keys name, and the letter
+            axis = f"{'secondary ' if on_twin else ''}value axis ({name})"
+            cuts = []
+            if above and is_number(lower) and lower > 0:
+                cuts.append(f"The {axis} lower limit is {lower}, above zero")
+            if below and is_number(upper) and upper < 0:
+                cuts.append(f"The {axis} upper limit is {upper}, below zero")
+
+            # warn each cut once per figure
+            for cut in cuts:
+                if cut in warned:
+                    continue
+                warned.add(cut)
+                warnings.warn(
+                    f"{cut}, so marks that show their value as length from zero "
+                    "are cut and no longer compare. Drop the limit, or show "
+                    "the values with a line or dumbbell chart.",
+                    UserWarning,
+                    stacklevel=_caller_stacklevel(),
+                )
 
     def _apply_pyramid_mirror(self, ax) -> None:
         """The pyramid's mirror furniture (ADR 0017).

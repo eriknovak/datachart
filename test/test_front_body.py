@@ -295,6 +295,7 @@ class TestRenderSplit(unittest.TestCase):
                 "show_legend": None,
                 "show_outliers": None,
                 "show_values": None,
+                "show_count": None,
                 "sort": None,
                 "subplots": None,
                 "value_format": None,

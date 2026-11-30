@@ -293,3 +293,15 @@ class TestLogValueAxis(unittest.TestCase):
         np.testing.assert_allclose(ratios, ratios[0], rtol=1e-6)
         self.assertAlmostEqual(coords[0], values.min())
         self.assertAlmostEqual(coords[-1], values.max())
+
+
+class TestViolinCounts(unittest.TestCase):
+    def test_split_violin_tick_label_counts_each_half(self):
+        data = violin_data(labels="A", n=10, split=True)
+        data += [
+            {"label": "A", "value": float("nan"), "sex": "M"},
+            {"label": "A", "value": 0.5, "sex": "F"},
+        ]
+        ax = ViolinPlot(data, split="sex", show_count=True).axes[0]
+        # the halves count in split order: "M" is seen first, drawn left
+        self.assertEqual(ax.get_xticklabels()[0].get_text(), "A\nn = 5 | n = 6")

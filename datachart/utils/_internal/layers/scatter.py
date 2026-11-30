@@ -3,7 +3,7 @@
 from dataclasses import replace
 from typing import Optional
 import numpy as np
-from matplotlib.patches import FancyArrowPatch
+from matplotlib.patches import BoxStyle, FancyArrowPatch
 from ..colors import create_color_cycle
 from ..validate import validate_error_distances, validate_size_values
 from ..config_helpers import (
@@ -13,7 +13,7 @@ from ..config_helpers import (
     get_plot_text_style,
     get_plot_text_box_style,
 )
-from ....constants import AXIS_SCALE
+from ....constants import AXIS_SCALE, REGRESSION_MODE
 from ....config import config
 from .base import (
     EMPHASIS_BACKGROUND,
@@ -24,6 +24,7 @@ from .base import (
     NO_LEGEND,
     POINT_LABEL_PAD,
     PointLabelMixin,
+    TEXT_LINE_HEIGHT,
     UnclippedMarksMixin,
     _draw_scatter_marks,
     _drawn_error_axis,
@@ -31,6 +32,7 @@ from .base import (
     _oriented,
     _point_resolver,
     _present_range,
+    _text_size,
     _validated_record_roles,
     get_chart_data,
 )
@@ -41,8 +43,30 @@ DEFAULT_CI_LEVEL = 0.95
 DEFAULT_SIZE_RANGE = (20, 200)
 
 
-# the correlation readout's corner, in axes fractions
-CORRELATION_BOX_CORNER = (0.05, 0.95)
+# the corners a correlation readout may sit in, in axes fractions with the
+# text alignment each pins, in order of preference
+CORRELATION_CORNERS = (
+    ((0.05, 0.95), "left", "top"),
+    ((0.95, 0.95), "right", "top"),
+    ((0.05, 0.05), "left", "bottom"),
+    ((0.95, 0.05), "right", "bottom"),
+)
+
+
+# the widest correlation value, for reserving a readout's box before drawing
+CORRELATION_BOX_TEXT = "r = -0.000"
+
+
+# the gap between stacked correlation readouts, in font sizes
+CORRELATION_ROW_GAP = 0.3
+
+
+# the fewest points a hue group needs for its own fit
+MIN_GROUP_FIT_POINTS = 2
+
+
+# the fewest points a confidence band needs: its t has n - 2 degrees of freedom
+MIN_CI_POINTS = 3
 
 
 # an error bar sits this far under the markers it belongs to (ADR 0057)
@@ -131,6 +155,9 @@ class ScatterLayer(UnclippedMarksMixin, PointLabelMixin, MarkerCycleMixin, Layer
         self.show_ci = self.settings.get("show_ci")
         self.ci_level = self.settings.get("ci_level") or DEFAULT_CI_LEVEL
         self.show_correlation = self.settings.get("show_correlation")
+        self.regression_mode = (
+            self.settings.get("regression_mode") or REGRESSION_MODE.DEFAULT
+        )
         self.default_size = config["plot_scatter_size"]
         # a highlight edge contrasts in the theme's own text color
         self.highlight_edge_color = config.get("font_general_color") or "#000000"
@@ -144,6 +171,8 @@ class ScatterLayer(UnclippedMarksMixin, PointLabelMixin, MarkerCycleMixin, Layer
         # the correlation box wears the plot_text_* family (ADR 0018)
         self.correlation_font = get_plot_text_style({})
         self.correlation_bbox = get_plot_text_box_style({})
+        # the readouts drawn per axes, top first, as (group name or None, text)
+        self._correlation_rows = {}
 
         hue_data = get_chart_data("hue", self.chart)
         self.hue_colors = None
@@ -310,7 +339,7 @@ class ScatterLayer(UnclippedMarksMixin, PointLabelMixin, MarkerCycleMixin, Layer
         width = reg_style.get("linewidth") or 1.0
         self._record_points(ax, ctx, x_line, y_line, (2 * width) ** 2, None)
 
-        if self.show_ci:
+        if self.show_ci and len(x) >= MIN_CI_POINTS:
             n = len(x)
             t_val = scipy_stats.t.ppf((1 + self.ci_level) / 2, n - 2)
             y_pred = slope * x + intercept
@@ -331,7 +360,14 @@ class ScatterLayer(UnclippedMarksMixin, PointLabelMixin, MarkerCycleMixin, Layer
                 color=color,
             )
 
-    def _draw_correlation(self, ax, x, y, color):
+    def _draw_correlation(self, ax, x, y, color, name=None):
+        """Print the Pearson r in the first corner, under any readout there.
+
+        A named readout leads with its hue group, e.g. `A: r = 0.912`. The
+        stack moves to its final corner once the limits are final
+        (`label_obstacles`).
+        """
+
         from ...stats import pearson
 
         r = pearson(x, y)
@@ -339,15 +375,117 @@ class ScatterLayer(UnclippedMarksMixin, PointLabelMixin, MarkerCycleMixin, Layer
         if color is not None:
             font["color"] = color
         # the corner placement pins the alignment; only the look is styleable
-        font["ha"], font["va"] = "left", "top"
+        corner, font["ha"], font["va"] = CORRELATION_CORNERS[0]
         if self.correlation_bbox is not None:
             font["bbox"] = dict(self.correlation_bbox)
-        ax.annotate(
-            f"r = {r:.3f}",
-            xy=CORRELATION_BOX_CORNER,
+        rows = self._correlation_rows.setdefault(id(ax), [])
+        text = f"r = {r:.3f}" if name is None else f"{name}: r = {r:.3f}"
+        readout = ax.annotate(
+            text,
+            xy=corner,
             xycoords="axes fraction",
+            xytext=(0, -len(rows) * self._correlation_row_step()),
+            textcoords="offset points",
             **font,
         )
+        rows.append((name, readout))
+
+    def _correlation_pad(self) -> float:
+        """The readout box's padding, in font sizes; 0 without a box."""
+
+        if self.correlation_bbox is None:
+            return 0.0
+        boxstyle = self.correlation_bbox.get("boxstyle") or "square"
+        # a style object carries its own pad; a name parses to one
+        if isinstance(boxstyle, str):
+            boxstyle = BoxStyle(boxstyle)
+        return boxstyle.pad
+
+    def _correlation_row_step(self) -> float:
+        """The distance between two stacked readouts' tops, in points."""
+
+        pad = self._correlation_pad()
+        line = TEXT_LINE_HEIGHT + 2 * pad + CORRELATION_ROW_GAP
+        return line * self.correlation_font["fontsize"]
+
+    def label_obstacles(self, ax) -> list:
+        """Settle the correlation readouts of `ax` in a corner; return their box.
+
+        The panel calls this once the limits are final, before it places the
+        point labels. The stack moves to the corner whose box covers the
+        fewest of the layer's markers, the first corner on ties, and keeps
+        its order top to bottom. The box is estimated for the widest value
+        each readout can print, so it stays the same whatever the
+        correlations are.
+        """
+
+        rows = self._correlation_rows.pop(id(ax), [])
+        if not rows:
+            return []
+        px_per_pt = ax.figure.dpi / 72.0
+        fontsize = self.correlation_font["fontsize"]
+        step = self._correlation_row_step()
+        width = max(
+            _text_size(
+                fontsize,
+                (
+                    CORRELATION_BOX_TEXT
+                    if name is None
+                    else f"{name}: {CORRELATION_BOX_TEXT}"
+                ),
+            )[0]
+            for name, _ in rows
+        )
+        height = _text_size(fontsize, CORRELATION_BOX_TEXT)[1]
+        height += (len(rows) - 1) * step
+        w, h = width * px_per_pt, height * px_per_pt
+        pad = self._correlation_pad() * fontsize * px_per_pt
+
+        # the box each corner would fill, in display space
+        boxes = []
+        for corner, ha, va in CORRELATION_CORNERS:
+            cx, cy = ax.transAxes.transform(corner)
+            x0 = cx - pad if ha == "left" else cx - w - pad
+            y0 = cy - h - pad if va == "top" else cy - pad
+            boxes.append((x0, y0, x0 + w + 2 * pad, y0 + h + 2 * pad))
+
+        # the corner touching the fewest markers; min keeps the first on ties
+        centers, radii = self._mark_discs(ax)
+        covered = [
+            np.count_nonzero(
+                (centers[:, 0] >= x0 - radii)
+                & (centers[:, 0] <= x1 + radii)
+                & (centers[:, 1] >= y0 - radii)
+                & (centers[:, 1] <= y1 + radii)
+            )
+            for x0, y0, x1, y1 in boxes
+        ]
+        best = covered.index(min(covered))
+        corner, ha, va = CORRELATION_CORNERS[best]
+
+        # move the stack there; a bottom stack grows upward in the same order
+        for row, (_, readout) in enumerate(rows):
+            offset = -row if va == "top" else len(rows) - 1 - row
+            readout.xy = corner
+            readout.xyann = (0, offset * step)
+            readout.set_horizontalalignment(ha)
+            readout.set_verticalalignment(va)
+        return [boxes[best]]
+
+    def _mark_discs(self, ax) -> tuple:
+        """The display-space centers `(n, 2)` and radii `(n,)` of the markers in `ax`."""
+
+        px_per_pt = ax.figure.dpi / 72.0
+        centers, radii = [np.empty((0, 2))], [np.empty(0)]
+        for collection in getattr(self, "_marks", {}).get(id(ax), ()):
+            offsets = collection.get_offset_transform().transform(
+                collection.get_offsets()
+            )
+            # marker sizes are areas in points squared
+            sizes = np.broadcast_to(collection.get_sizes(), len(offsets))
+            centers.append(offsets)
+            radii.append(np.sqrt(sizes) / 2 * px_per_pt)
+        return np.vstack(centers), np.concatenate(radii)
 
     def target_extent(self, ax, point) -> Optional[float]:
         """The radius of the marker `point` sits on; a connector stops in it."""
@@ -362,6 +500,8 @@ class ScatterLayer(UnclippedMarksMixin, PointLabelMixin, MarkerCycleMixin, Layer
 
         if x_data is None or y_data is None:
             return
+        # a redraw into this axes stacks its readouts afresh
+        self._correlation_rows.pop(id(ax), None)
         roles = np.array(
             self._marker_roles([ctx.emphasis] * len(x_data), ctx), dtype=object
         )
@@ -428,6 +568,11 @@ class ScatterLayer(UnclippedMarksMixin, PointLabelMixin, MarkerCycleMixin, Layer
                 "finite `x` and `y` values to fit."
             )
         x_fit, y_fit = x_fit[present], y_fit[present]
+        if hue_data is not None and self.regression_mode == REGRESSION_MODE.GROUP:
+            self._draw_group_fits(
+                ax, ctx, x_fit, y_fit, hue_data, hue_data[present], roles[present]
+            )
+            return
         if hue_data is not None:
             if self.show_correlation:
                 self._draw_correlation(ax, x_fit, y_fit, color=None)
@@ -441,6 +586,30 @@ class ScatterLayer(UnclippedMarksMixin, PointLabelMixin, MarkerCycleMixin, Layer
             self._draw_regression(ax, ctx, x_fit, y_fit, color=color)
         if self.show_correlation:
             self._draw_correlation(ax, x_data[present], y_fit, color=color)
+
+    def _draw_group_fits(self, ax, ctx, x, y, hue_data, hues, roles) -> None:
+        """One regression line and correlation readout per hue group.
+
+        Each wears its group's color, or the muted color when every point of
+        the group is muted, and the readouts stack in the legend's order.
+        `hues` and `roles` name the group and emphasis role of each fitted
+        point; `hue_data` holds every point's, so the colors match the
+        markers. A group with too few points draws no fit, and one whose `x`
+        or `y` holds a single value prints no correlation.
+        """
+
+        for value, color in zip(np.unique(hue_data), self.hue_colors):
+            group = hues == value
+            if np.count_nonzero(group) < MIN_GROUP_FIT_POINTS:
+                continue
+            if (roles[group] == EMPHASIS_BACKGROUND).all():
+                color = self.muted_color
+            if self.show_regression:
+                self._draw_regression(ax, ctx, x[group], y[group], color)
+            # a constant column has no correlation to report
+            spread = len(np.unique(x[group])) > 1 and len(np.unique(y[group])) > 1
+            if self.show_correlation and spread:
+                self._draw_correlation(ax, x[group], y[group], color, str(value))
 
     def _draw_unit(
         self,

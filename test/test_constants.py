@@ -29,6 +29,7 @@ from datachart.charts import (
     NetworkChart,
     RadialChart,
     RidgelinePlot,
+    ScatterChart,
     ScatterMatrix,
     StackedAreaChart,
     SwarmPlot,
@@ -190,6 +191,7 @@ CASES = [
     ("label_position", NetworkChart, EDGES),
     ("resolution", BasemapChart, "land"),
     ("diagonal", ScatterMatrix, COLUMNS),
+    ("regression_mode", ScatterChart, POINTS),
 ]
 
 SHAPE = r"^Invalid `{}` value 'bogus'\. Must be one of \("

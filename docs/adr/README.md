@@ -66,6 +66,7 @@ adds no tag; one that reverses, narrows, widens or replaces a commitment does.
 - [0042](0042-category-sort-and-emphasis-rules.md) — Bar-type fronts sort their categories, and a rule fills in per-record emphasis (amended by [0045](0045-emphasis-rules-on-every-front.md), [0079](0079-one-category-index-per-panel.md))
 - [0045](0045-emphasis-rules-on-every-front.md) — Emphasis rules reach every front, each selecting its own unit
 - [0079](0079-one-category-index-per-panel.md) — One category index per panel places bars, stacks, radial and group layers by label
+- [0093](0093-sample-size-on-category-labels.md) — Sample size is a second line of the category tick label, written by the panel
 
 ## Themes and styling
 
@@ -101,6 +102,7 @@ theme faces out of the wheel.
 
 - [0037](0037-temporal-axis.md) — The axis kind is a panel snapshot, and date strings are never parsed (amended by [0082](0082-missing-values-not-drawn.md))
 - [0056](0056-centred-norm-and-diverging-colormap.md) — A centred norm selects the theme's diverging colormap
+- [0093](0093-cut-value-axis-warning.md) — A user limit that cuts length-from-zero marks off from zero warns
 
 ## Annotations and reference marks
 
@@ -108,8 +110,9 @@ theme faces out of the wheel.
 - [0033](0033-value-labels-across-charts.md) — Value labels are a cross-chart feature with per-geometry placement
 - [0036](0036-reference-bands.md) — A reference band is a span type per axis, drawn over the grid and under the marks (amended by [0043](0043-setting-payloads-take-the-setting-suffix.md))
 - [0038](0038-stats-annotation-helpers.md) — Annotation statistics degrade to nan, and every rule delegates to a library
-- [0055](0055-diagonal-reference-lines.md) — A diagonal reference line is a third line family, defined by slope and intercept in data space
+- [0055](0055-diagonal-reference-lines.md) — A diagonal reference line is a third line family, defined by slope and intercept in data space (amended by [0093](0093-neutral-reference-lines.md))
 - [0059](0059-pairwise-brackets.md) — A pairwise bracket is a fourth reference-mark family, placed on the category axis and stacked automatically
+- [0093](0093-neutral-reference-lines.md) — An unstyled reference line draws in the theme's general font color
 
 ## Chart fronts
 
