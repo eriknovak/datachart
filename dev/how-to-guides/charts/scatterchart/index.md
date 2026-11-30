@@ -46,6 +46,7 @@ Every customization is either a keyword argument of `ScatterChart` or a `plot_sc
 | print the value beside each point             | `show_values`, `value_format`, `value_step`                     | [Value labels](#value-labels)                                                                           |
 | show the uncertainty of each point            | `xerr`, `yerr`, `show_xerr`, `show_yerr`                        | [Error bars](#error-bars)                                                                               |
 | fit a trend line and measure the correlation  | `show_regression`, `show_ci`, `ci_level`, `show_correlation`    | [Regression line](#regression-line)                                                                     |
+| fit one trend line per hue group              | `regression_mode`                                               | [Regression per group](#regression-per-group)                                                           |
 | keep one unit the same length on both axes    | `aspect_ratio`                                                  | [Aspect ratio](#aspect-ratio)                                                                           |
 | highlight some series, mute the rest          | `emphasis`, `emphasis_rule`                                     | [Emphasis](#emphasis)                                                                                   |
 | mark a threshold or a reference value         | `hlines`, `vlines`, `dlines`                                    | [Reference lines and bands](#reference-lines-and-bands)                                                 |
@@ -63,6 +64,7 @@ The parameters that accept a constant, with the class in [datachart.constants](h
 
 | Parameter                                    | Constant                                                                                                                                                                                                                                     |
 | -------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `regression_mode`                            | [`REGRESSION_MODE`](https://eriknovak.github.io/datachart/dev/references/constants/#datachart.constants.REGRESSION_MODE)                                                                                                                     |
 | `xticks_format`                              | [`VALUE_FORMAT`](https://eriknovak.github.io/datachart/dev/references/constants/#datachart.constants.VALUE_FORMAT), [`DATE_FORMAT`](https://eriknovak.github.io/datachart/dev/references/constants/#datachart.constants.DATE_FORMAT)         |
 | `emphasis`                                   | [`EMPHASIS`](https://eriknovak.github.io/datachart/dev/references/constants/#datachart.constants.EMPHASIS)                                                                                                                                   |
 | `figsize`                                    | [`FIG_SIZE`](https://eriknovak.github.io/datachart/dev/references/constants/#datachart.constants.FIG_SIZE)                                                                                                                                   |
@@ -315,7 +317,7 @@ ScatterChart(
 
 ### Regression line
 
-How strong is the link, and what does it predict? `show_regression` fits a straight line through the points by least squares, `show_ci` shades the confidence band of that line and `ci_level` sets its level (the default is 0.95), and `show_correlation` prints the Pearson correlation coefficient `r` in the top left corner. With `hue`, one line is fitted to all groups together.
+How strong is the link, and what does it predict? `show_regression` fits a straight line through the points by least squares, `show_ci` shades the confidence band of that line and `ci_level` sets its level (the default is 0.95), and `show_correlation` prints the Pearson correlation coefficient `r` in the corner with the fewest points under it, the top left one on ties. With `hue`, one line is fitted to all groups together; [Regression per group](#regression-per-group) fits one per group.
 
 The line is fitted to the values as they are in the data, whatever the axis scale, so on a log axis it would be a straight-line fit to raw dollars. Life expectancy grows with the *order of magnitude* of income, so the example plots `log10` of the GDP per capita and labels the ticks with the dollar amounts they stand for. The fit is tight, and the countries far below the band are the ones worth a closer look.
 
@@ -341,6 +343,48 @@ ScatterChart(
     xticklabels=GDP_TICK_LABELS,
     figsize=FIG_SIZE.FULL_MEDIUM,
     show_grid=SHOW_GRID.BOTH,
+).show()
+```
+
+### Regression per group
+
+Does a trend fitted to every point hold inside each group? Not always. When the groups sit apart, one line through all of them can follow the gaps between the groups rather than the points within them, and even run the other way, which is called Simpson's paradox. `regression_mode` sets what each line is fitted to, from [REGRESSION_MODE](https://eriknovak.github.io/datachart/dev/references/constants/#datachart.constants.REGRESSION_MODE): `REGRESSION_MODE.OVERALL`, the default, fits one line to all points, and `REGRESSION_MODE.GROUP` fits one line per `hue` group, drawn in the group's color with its own confidence band. With `show_correlation`, each group also gets its own correlation, led by the group's name; the readouts stack in the corner of the chart with the fewest points under them.
+
+`penguin_bills` holds the bill depth in millimeters and the body mass in grams of the 342 penguins with both measurements in the [Palmer penguins](https://allisonhorst.github.io/palmerpenguins/) dataset (Gorman, Williams and Fraser, 2014; released under CC0), with each penguin's species under `species`. Fitted to all penguins at once, deeper bills go with lighter birds. Fitted per species, the link turns around: in every species, the penguins with deeper bills are the heavier ones. The pooled line only says that Gentoo penguins are heavier than the other two species and have shallower bills.
+
+```
+from datachart.constants import REGRESSION_MODE
+from datachart.utils import Grid
+
+
+def bill_chart(mode, title):
+    return ScatterChart(
+        data=penguin_bills,
+        hue="species",
+        style={"plot_scatter_alpha": 0.5, "plot_scatter_size": 16},
+        show_regression=True,
+        show_ci=True,
+        show_correlation=True,
+        # one fit over all points, or one per species
+        regression_mode=mode,
+        title=title,
+        xlabel="Bill depth (mm)",
+        ylabel="Body mass (g)",
+        show_grid=SHOW_GRID.BOTH,
+    )
+
+
+Grid(
+    # one row per mode, on the same axes
+    [
+        [bill_chart(REGRESSION_MODE.OVERALL, "One fit over all penguins")],
+        [bill_chart(REGRESSION_MODE.GROUP, "One fit per species")],
+    ],
+    title="Body mass and bill depth of Palmer penguins",
+    figsize=FIG_SIZE.FULL_TALL,
+    sharex=True,
+    sharey=True,
+    show_legend=True,
 ).show()
 ```
 
