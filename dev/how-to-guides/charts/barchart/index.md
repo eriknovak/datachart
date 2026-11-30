@@ -187,7 +187,7 @@ BarChart(
 
 ### Value labels
 
-When the exact numbers matter, as they do in a medal table, `show_values` prints each bar's value at its edge, and `value_format` formats it: a [VALUE_FORMAT](https://eriknovak.github.io/datachart/dev/references/constants/#datachart.constants.VALUE_FORMAT) constant or any `"{x:.1f}"`, `"{:.1f}%"` or `"%g"` style string. The label font size, color and padding are the `plot_value_*` style attributes ([ValueLabelStyleAttrs](https://eriknovak.github.io/datachart/dev/references/typings/#datachart.typings.ValueLabelStyleAttrs)), shared by every chart that prints values. Value labels need headroom, so the value axis is extended a little past the longest bar.
+When the exact numbers matter, as they do in a medal table, `show_values` prints each bar's value at its edge, and `value_format` formats it: a [VALUE_FORMAT](https://eriknovak.github.io/datachart/dev/references/constants/#datachart.constants.VALUE_FORMAT) constant or any `"{x:.1f}"`, `"{:.1f}%"` or `"%g"` style string. Without it, a label keeps three significant figures, so 23.4567 prints as `23.5` and 80.0 as `80`, and an integer digit is never rounded away. The label font size, color and padding are the `plot_value_*` style attributes ([ValueLabelStyleAttrs](https://eriknovak.github.io/datachart/dev/references/typings/#datachart.typings.ValueLabelStyleAttrs)), shared by every chart that prints values. Value labels need headroom, so the value axis is extended a little past the longest bar.
 
 ```
 from datachart.constants import VALUE_FORMAT

@@ -851,6 +851,8 @@ The predefined value formats.
 
 Passed as the `value_format` attribute of every chart that takes `show_values`: the value labels printed beside its marks, or the values drawn in a heatmap's cells.
 
+With no `value_format`, value labels and heatmap cells round to three significant figures: 23.4567 prints as `23.5` and 0.012345 as `0.0123`. Integer digits are never rounded away and no exponent appears, so 1234567 prints as `1234567`; trailing zeros are dropped, so 80.0 prints as `80`. A few charts keep their own default. The treemap, Sankey and network charts print their values as passed, as `VALUE_FORMAT.DEFAULT` does. The Gantt chart prints whole days or a whole percentage. Contour labels and hexbin colorbar ticks keep matplotlib's own format.
+
 Examples:
 
 ```
@@ -861,7 +863,7 @@ Examples:
 
 | ATTRIBUTE     | DESCRIPTION                                                                          |
 | ------------- | ------------------------------------------------------------------------------------ |
-| `DEFAULT`     | The default value format. Equals to "{x}". **TYPE:** `str`                           |
+| `DEFAULT`     | The value exactly as passed. Equals to "{x}". **TYPE:** `str`                        |
 | `INTEGER`     | The integer value format (works on floats too). Equals to "{x:.0f}". **TYPE:** `str` |
 | `DECIMAL`     | The decimal value format (1 decimal place). Equals to "{x:.1f}". **TYPE:** `str`     |
 | `DECIMAL_2`   | The decimal value format (2 decimal places). Equals to "{x:.2f}". **TYPE:** `str`    |

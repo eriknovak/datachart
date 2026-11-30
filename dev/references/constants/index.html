@@ -11385,6 +11385,14 @@ the marker size. Equals to <code>"swarm"</code>.</p>
 <p>Passed as the <code>value_format</code> attribute of every chart that takes
 <code>show_values</code>: the value labels printed beside its marks, or the values
 drawn in a heatmap's cells.</p>
+<p>With no <code>value_format</code>, value labels and heatmap cells round to three
+significant figures: 23.4567 prints as <code>23.5</code> and 0.012345 as <code>0.0123</code>.
+Integer digits are never rounded away and no exponent appears, so 1234567
+prints as <code>1234567</code>; trailing zeros are dropped, so 80.0 prints as <code>80</code>.
+A few charts keep their own default. The treemap, Sankey and network
+charts print their values as passed, as <code>VALUE_FORMAT.DEFAULT</code> does. The
+Gantt chart prints whole days or a whole percentage. Contour labels and
+hexbin colorbar ticks keep matplotlib's own format.</p>
 <p><img alt="VALUE_FORMAT at a glance" src="../../assets/imgs/const-value-format.svg" width="100%" /></p>
 
 
@@ -11407,7 +11415,7 @@ drawn in a heatmap's cells.</p>
             <td><code><span title="datachart.constants.VALUE_FORMAT.DEFAULT">DEFAULT</span></code></td>
             <td class="doc-attribute-details">
               <div class="doc-md-description">
-                <p>The default value format. Equals to <code>"{x}"</code>.</p>
+                <p>The value exactly as passed. Equals to <code>"{x}"</code>.</p>
               </div>
               <p>
                   <span class="doc-attribute-annotation">
