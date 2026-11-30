@@ -71,6 +71,7 @@ from datachart.constants import (
     NETWORK_LAYOUT,
     COLOR_NORM,
     AXIS_SCALE,
+    REGRESSION_MODE,
     SCATTER_MATRIX_DIAGONAL,
     SORT,
     STACKED_AREA_BASELINE,
@@ -422,6 +423,8 @@ EXPECTED_CHANGES = {
     # theme_quill_heatmap_rule_above, listed above, change with them (#355)
     "heatmap_missing_colorbar_bottom",
     "theme_dark_heatmap_missing",
+    # new per-group regression case (#354)
+    "scatter_regression_group",
 }
 
 
@@ -762,6 +765,26 @@ def scatter_error_bars():
 def scatter_regression():
     return ScatterChart(
         data=SCAT1, show_regression=True, show_ci=True, show_correlation=True
+    )
+
+
+@case
+def scatter_regression_group():
+    # three rising groups whose pooled points fall; one fit and readout each
+    rng = np.random.RandomState(0)
+    data = []
+    for index, group in enumerate("abc"):
+        x = rng.uniform(0, 4, 15) + 4 * index + 1
+        y = 2 * x - 12 * index + rng.normal(0, 0.8, 15)
+        data += [{"x": a, "y": b, "hue": group} for a, b in zip(x, y)]
+    return ScatterChart(
+        data=data,
+        hue="hue",
+        show_regression=True,
+        show_ci=True,
+        show_correlation=True,
+        regression_mode=REGRESSION_MODE.GROUP,
+        show_legend=True,
     )
 
 

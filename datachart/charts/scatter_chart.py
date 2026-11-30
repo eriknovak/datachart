@@ -26,6 +26,7 @@ from ..constants import (
     AXIS_SCALE,
     VALUE_FORMAT,
     DATE_FORMAT,
+    REGRESSION_MODE,
 )
 
 # ================================================
@@ -56,6 +57,7 @@ def ScatterChart(
     show_ci: Optional[bool] = None,
     ci_level: Optional[float] = None,
     show_correlation: Optional[bool] = None,
+    regression_mode: Optional[Union[REGRESSION_MODE, str]] = None,
     show_values: Optional[bool] = None,
     value_format: Optional[Union[VALUE_FORMAT, str]] = None,
     value_step: Optional[int] = None,
@@ -192,6 +194,14 @@ def ScatterChart(
         ...     ci_level=0.95
         ... )
         >>>
+        >>> # One regression line per hue group
+        >>> figure = ScatterChart(
+        ...     data=[...],
+        ...     hue="category",
+        ...     show_regression=True,
+        ...     regression_mode="group"
+        ... )
+        >>>
         >>> # Scatter with correlation annotation
         >>> figure = ScatterChart(
         ...     data=[...],
@@ -242,9 +252,25 @@ def ScatterChart(
             so a point carrying the key gets its bar.
         show_yerr: Whether to draw the y-axis error bars, as `show_xerr`.
         show_regression: Whether to show the regression line.
-        show_ci: Whether to show the confidence interval around the regression line.
+        show_ci: Whether to show the confidence interval around the regression
+            line; a fit on fewer than three points draws its line alone.
         ci_level: The confidence interval level (default 0.95).
-        show_correlation: Whether to show the Pearson correlation coefficient (r-value) as an annotation.
+        show_correlation: Whether to print the Pearson correlation coefficient
+            (r-value) as a correlation readout, in the corner of the axes with
+            the fewest markers under it (the top left one on ties).
+        regression_mode: Which points the regression line and the correlation
+            readout are computed over. See
+            [`REGRESSION_MODE`][datachart.constants.REGRESSION_MODE]: "overall"
+            (default) fits every point at once; "group" fits each `hue` group
+            on its own, drawing its line, band and correlation readout in the
+            group's color (the muted color for a group whose points are all
+            muted), so a trend the groups share is not hidden by the pooled
+            one (Simpson's paradox). The readouts stack in the legend's order,
+            each led by its group's name. A group with fewer than two points
+            with finite `x` and `y` draws no fit, and one whose `x` or `y`
+            holds a single value prints no readout. Without `hue`, "group" is
+            "overall"; without `show_regression` or `show_correlation`, it has
+            no effect.
         show_values: Whether to print each point's y value beside it. Cannot be
             combined with `annotation`: a point carries its annotation or its
             value.

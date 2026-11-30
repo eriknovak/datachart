@@ -3,7 +3,8 @@ constants class. Text-like constants (fonts, lines, hatches, legends, value
 and date formats, colorbars) are drawn with raw matplotlib; chart-setting
 constants (bar modes, histogram types, orientation, grid, scales, norms,
 emphasis, aspect ratios, annotation connectors, sort orders, label positions,
-gantt and dumbbell settings, the scatter matrix diagonal) render through the
+gantt and dumbbell settings, the scatter matrix diagonal, the scatter
+regression mode) render through the
 chart fronts (ADR 0013).
 
 Run from the repo root: python docs/assets/scripts/generate_constant_viz.py
@@ -89,6 +90,7 @@ from datachart.constants import (
     SORT,
     STACKED_AREA_BASELINE,
     SWARM_MODE,
+    REGRESSION_MODE,
     VALUE_FORMAT,
     VIOLIN_INNER,
 )
@@ -1682,6 +1684,38 @@ def diagonal():
     )
 
 
+def regression_mode():
+    members = [
+        ("OVERALL", REGRESSION_MODE.OVERALL),
+        ("GROUP", REGRESSION_MODE.GROUP),
+    ]
+    # three rising groups, stacked so the pooled points fall
+    rng = np.random.default_rng(0)
+    data = []
+    for index, group in enumerate("abc"):
+        x = rng.uniform(0, 4, 15) + 4 * index + 1
+        y = 2 * x - 12 * index + rng.normal(0, 0.8, 15)
+        data += [{"x": a, "y": b, "group": group} for a, b in zip(x, y)]
+    figs = [
+        ScatterChart(
+            data=data,
+            hue="group",
+            show_regression=True,
+            show_ci=True,
+            regression_mode=value,
+            title=f"REGRESSION_MODE.{label}",
+        )
+        for label, value in members
+    ]
+    chart_grid(
+        figs,
+        "const-regression-mode.svg",
+        2.4,
+        footnote="The same points: one fit over all of them falls, while the "
+        "fit of each hue group rises.",
+    )
+
+
 def main():
     font_style()
     font_weight()
@@ -1729,6 +1763,7 @@ def main():
     dumbbell_value()
     dumbbell_sort_key()
     diagonal()
+    regression_mode()
 
 
 if __name__ == "__main__":
