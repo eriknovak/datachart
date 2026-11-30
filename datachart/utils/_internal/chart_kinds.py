@@ -42,6 +42,7 @@ from .layers import (
     BoxLayer,
     SwarmLayer,
     DumbbellLayer,
+    ForestLayer,
     ViolinLayer,
     RidgelineLayer,
     HeatmapLayer,
@@ -59,10 +60,12 @@ from .layers import (
     build_raincloud_layers,
     rank_bump_charts,
     sort_dumbbell_charts,
+    sort_forest_charts,
     sort_gantt_charts,
     sort_bar_charts,
     bar_units,
     dumbbell_units,
+    forest_units,
     gantt_units,
     group_units,
     heatmap_units,
@@ -80,6 +83,8 @@ from .validate import (
     validate_calendar_dates,
     validate_calendar_year,
     validate_dumbbell_records,
+    validate_forest_records,
+    validate_forest_group_style,
     validate_emphasis_rule,
     validate_gantt_groups,
     validate_gantt_sort_by,
@@ -232,6 +237,7 @@ LAYER_POLICIES = (
     "schedule_axis",
     "shared_dimensions",
     "map_underlay",
+    "grid_on_value_axis",
 )
 
 
@@ -497,6 +503,15 @@ def _check_dumbbells(charts: List[dict], settings: dict) -> None:
     drawn = [chart for chart in charts if chart["data"]] or charts
     for chart in drawn:
         validate_dumbbell_records(chart["data"])
+
+
+def _check_forests(charts: List[dict], settings: dict) -> None:
+    # a dataset left empty by missing labels draws nothing beside the others
+    drawn = [chart for chart in charts if chart["data"]] or charts
+    for chart in drawn:
+        validate_forest_records(chart["data"])
+    groups = {r.get("group") for chart in charts for r in chart["data"]}
+    validate_forest_group_style(settings.get("group_style"), groups)
 
 
 def _check_tasks(charts: List[dict], settings: dict) -> None:
@@ -798,6 +813,24 @@ _KINDS = (
         order=sort_dumbbell_charts,
         rows_down=True,
         paired=True,
+    ),
+    ChartKind(
+        "forestchart",
+        "forest chart",
+        ForestLayer,
+        domains={"marker": LINE_MARKER},
+        record_keys=("label", "estimate", "low", "high", "group", "text"),
+        required_keys=("label", "estimate", "low", "high"),
+        # a row without an estimate keeps its slot and draws no mark
+        position_keys=("label",),
+        value_keys=("estimate", "low", "high"),
+        check_records=_check_forests,
+        defaults={"orientation": ORIENTATION.HORIZONTAL},
+        group=True,
+        grid_on_value_axis=True,
+        emphasis_units=forest_units,
+        order=sort_forest_charts,
+        rows_down=True,
     ),
     ChartKind(
         "histogram",

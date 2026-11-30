@@ -7,6 +7,7 @@ from matplotlib.collections import PathCollection
 from datachart.charts import (
     BumpChart,
     DumbbellChart,
+    ForestChart,
     LineChart,
     ScatterChart,
     SwarmPlot,
@@ -61,6 +62,19 @@ class TestAxisEndsOnData(unittest.TestCase):
         dots = [c for c in fig.axes[0].collections if isinstance(c, PathCollection)]
         self.assertEqual(len(dots), 2)
         for collection in dots:
+            self.assertIsInstance(collection.get_clip_box(), MarkClipBox)
+
+    def test_forest_marks_on_the_data_end_draw_whole(self):
+        """A value axis that stops on an interval end leaves its marks unclipped."""
+        rows = [
+            {"label": "A", "estimate": 35, "low": 30, "high": 40},
+            {"label": "B", "estimate": 50, "low": 45, "high": 60},
+        ]
+        fig = ForestChart(data=rows)
+        fig.canvas.draw()
+        self.assertEqual(fig.axes[0].get_xlim(), (30.0, 60.0))
+        marks = [c for c in fig.axes[0].collections if isinstance(c, PathCollection)]
+        for collection in marks:
             self.assertIsInstance(collection.get_clip_box(), MarkClipBox)
 
     def test_swarm_points_on_the_data_end_draw_whole(self):

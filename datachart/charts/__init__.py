@@ -17,6 +17,7 @@ from .radial_chart import RadialChart
 from .calendar_heatmap import CalendarHeatmap
 from .gantt_chart import GanttChart
 from .dumbbell_chart import DumbbellChart
+from .forest_chart import ForestChart
 
 # distributions
 from .histogram import Histogram
@@ -54,6 +55,7 @@ __all__ = [
     "CalendarHeatmap",
     "GanttChart",
     "DumbbellChart",
+    "ForestChart",
     # distributions
     "Histogram",
     "BoxPlot",

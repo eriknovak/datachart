@@ -2142,6 +2142,8 @@ class Panel:
             ax.set_xticks(list(index.values()))
             rotation = self._tick_rotation("x", chart.get("xtickrotate"))
             ax.set_xticklabels(labels, rotation=rotation)
+        for layer in group_layers:
+            layer.finish_category_axis(ax, index)
 
     def _resolve_scales(self, ax_right, group_axes) -> tuple:
         """The literal x, y and twin value-axis scales (ADR 0041).

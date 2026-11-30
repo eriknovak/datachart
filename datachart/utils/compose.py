@@ -50,7 +50,6 @@ from ._internal.chart_kinds import (
 from ._internal.figures import DatachartFigure, new_figure as _new_figure
 from ._internal.layers import (
     Panel as _PanelSeam,
-    DumbbellLayer as _DumbbellLayer,
     LayerGroup as _LayerGroup,
     StackedAreaLayer as _StackedAreaLayer,
     TextLayer as _TextLayer,
@@ -441,7 +440,7 @@ def Panel(
     # them, and the projection (also raising on a mix) picks the axes kind
     probe = _PanelSeam(groups)
     projection = probe.projection
-    if theme_grid and any(isinstance(l, _DumbbellLayer) for l in probe.layers):
+    if theme_grid and any(l.grid_on_value_axis for l in probe.layers):
         show_grid = _value_axis_grid(show_grid, probe.horizontal)
     if probe.horizontal:
         xlabel, ylabel_left = ylabel_left, xlabel

@@ -15,6 +15,7 @@ from datachart import typings
 from datachart.charts import (
     BarChart,
     BoxPlot,
+    ForestChart,
     ContourChart,
     HexbinChart,
     Histogram,
@@ -292,6 +293,7 @@ class TestFronts(unittest.TestCase):
             (PyramidChart, pyramid),
             (StackedAreaChart, [LINE, LINE]),
             (ContourChart, grid),
+            (ForestChart, [{"label": "A", "estimate": 0.5, "low": 0, "high": 1}]),
         ]
         for front, data in calls:
             figure = front(data=data, **span)

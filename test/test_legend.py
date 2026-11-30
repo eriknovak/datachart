@@ -287,6 +287,21 @@ class TestReferenceEntriesBesideCustomHandles(unittest.TestCase):
         self.assertIn("today", labels)
         self.assertIn("freeze", labels)
 
+    def test_forest_lists_the_labelled_references_only(self):
+        from datachart.charts import ForestChart
+
+        figure = ForestChart(
+            data=[
+                {"label": "a", "estimate": 1, "low": 0, "high": 2, "group": "G1"},
+                {"label": "b", "estimate": 2, "low": 1, "high": 3, "group": "G2"},
+            ],
+            vspans={"xmin": -1, "xmax": 1, "label": "margin"},
+            vlines={"x": 0},
+            show_legend=True,
+        )
+        # the header rows name the groups, so they take no entries
+        self.assertEqual(self.labels(figure), ["margin"])
+
     def test_raincloud_adds_references(self):
         from datachart.charts import RaincloudPlot
 

@@ -87,6 +87,7 @@ DARK_THEME: StyleAttrs = make_theme(
         "plot_dumbbell_edge_color": PAGE,
         "plot_dumbbell_connector_color": "#6E7681",
         "plot_dumbbell_arrow_color": DIM,
+        "plot_forest_rule_color": EDGE,
         "plot_value_color": BRIGHT,
         "plot_text_color": BRIGHT,
         "plot_text_box_facecolor": "#242A33",

@@ -55,6 +55,7 @@ from .scatter import ScatterLayer
 from .group import (
     BoxLayer,
     DumbbellLayer,
+    ForestLayer,
     RAINCLOUD_BOX_WIDTH,
     RAINCLOUD_CLOUD_OFFSET,
     RAINCLOUD_CLOUD_WIDTH,
@@ -68,8 +69,10 @@ from .group import (
     beeswarm_offsets,
     build_raincloud_layers,
     dumbbell_units,
+    forest_units,
     group_units,
     sort_dumbbell_charts,
+    sort_forest_charts,
     strip_offsets,
 )
 from .grid import (

@@ -9,6 +9,7 @@ import matplotlib
 matplotlib.use("Agg")
 import matplotlib.pyplot as plt
 import numpy as np
+from matplotlib.collections import PathCollection
 from matplotlib.patches import Rectangle
 
 from datachart.charts import (
@@ -18,6 +19,7 @@ from datachart.charts import (
     CalendarHeatmap,
     ContourChart,
     DumbbellChart,
+    ForestChart,
     GanttChart,
     Heatmap,
     HexbinChart,
@@ -35,6 +37,7 @@ from datachart.charts import (
     SwarmPlot,
     ViolinPlot,
 )
+from datachart.config import config
 
 MISSING = {"None": None, "NaN": float("nan"), "inf": float("inf")}
 # the index of the record each case makes missing
@@ -71,6 +74,26 @@ def tasks():
 
 def dumbbells():
     return [{"label": c, "start": i, "end": i + 2} for i, c in enumerate("abcde")]
+
+
+def forests():
+    return [
+        {"label": c, "estimate": i, "low": i - 1, "high": i + 1}
+        for i, c in enumerate("abcde")
+    ]
+
+
+def forest_keeps_the_row(figure):
+    # a missing estimate keeps its row and draws one marker fewer
+    ax = figure.axes[0]
+    rows = [t.get_text() for t in ax.get_yticklabels()]
+    size = config["plot_forest_size"]
+    marks = sum(
+        len(c.get_offsets())
+        for c in ax.collections
+        if isinstance(c, PathCollection) and c.get_sizes()[0] == size
+    )
+    return len(rows) == 5 and marks == 4
 
 
 def observations():
@@ -155,6 +178,13 @@ RECORD_FRONTS = {
     "RadialChart": (RadialChart, bars, ["y"], ["label"], line_has_a_break),
     "GanttChart": (GanttChart, tasks, [], ["start", "end"], None),
     "DumbbellChart": (DumbbellChart, dumbbells, [], ["label", "start", "end"], None),
+    "ForestChart": (
+        ForestChart,
+        forests,
+        ["estimate"],
+        ["label"],
+        forest_keeps_the_row,
+    ),
     "Histogram": (Histogram, observations, [], ["x"], None),
     "BoxPlot": (BoxPlot, groups, ["value"], ["label"], "dropped"),
     "ViolinPlot": (ViolinPlot, groups, ["value"], ["label"], "dropped"),
@@ -331,6 +361,7 @@ class TestEmptySeries(MissingCase):
             "SwarmPlot": (SwarmPlot, groups(), "value"),
             "RadialChart": (RadialChart, bars(), "y"),
             "DumbbellChart": (DumbbellChart, dumbbells(), "start"),
+            "ForestChart": (ForestChart, forests(), "estimate"),
         }
         for name, (front, records, key) in cases.items():
             with self.subTest(front=name):

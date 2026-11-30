@@ -40,6 +40,7 @@ FAMILIES = [
             "CalendarHeatmap",
             "GanttChart",
             "DumbbellChart",
+            "ForestChart",
         ],
     ),
     (
@@ -82,6 +83,7 @@ SHOWS = {
     "CalendarHeatmap": "One colored cell per day, weeks as columns and weekdays as rows.",
     "GanttChart": "A schedule: one bar per task from its start to its end over a date axis.",
     "DumbbellChart": "Two values per category, a dot at each and a connector between them.",
+    "ForestChart": "An estimate and its interval per row, judged against a reference band or line.",
     "Histogram": "The distribution of one numeric variable, binned.",
     "BoxPlot": "Median, quartiles, whiskers, and outliers per group.",
     "ViolinPlot": "The density profile of each group's distribution.",

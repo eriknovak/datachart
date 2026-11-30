@@ -1012,31 +1012,46 @@ def is_missing(value) -> bool:
     return isinstance(value, np.datetime64) and np.isnat(value)
 
 
+def _labelled_records(records, front: str, shape: str, noun: str):
+    """Each record with its label, once the shared checks pass.
+
+    Raises unless `records` is a non-empty list of dicts, each naming a
+    unique string `label`; `front` and `shape` name the chart and its record
+    in the messages, and `noun` what one record stands for.
+    """
+
+    if not isinstance(records, list) or not records:
+        raise ValueError(
+            f"{front} `data` must be a non-empty list of records "
+            f"`{shape}`, or a list of such lists."
+        )
+    labels = set()
+    for index, record in enumerate(records):
+        if not isinstance(record, dict) or not isinstance(record.get("label"), str):
+            kind = front.removesuffix("Chart")
+            raise ValueError(
+                f"{kind} record {index} must be a dict with a string `label`; "
+                f"got {record!r}."
+            )
+        label = record["label"]
+        if label in labels:
+            raise ValueError(
+                f"Duplicate label {label!r}. Every record names one {noun}; "
+                "give each record a unique label."
+            )
+        labels.add(label)
+        validate_emphasis(record.get("emphasis"), f"record {label!r} `emphasis`")
+        yield label, record
+
+
 def validate_dumbbell_records(records) -> None:
     """Raise unless `records` is a non-empty list of `{label, start, end}` records.
 
     Each record names a unique string `label` and finite numeric endpoints.
     """
 
-    if not isinstance(records, list) or not records:
-        raise ValueError(
-            "DumbbellChart `data` must be a non-empty list of records "
-            "`{label, start, end}`, or a list of such lists."
-        )
-    labels = set()
-    for index, record in enumerate(records):
-        if not isinstance(record, dict) or not isinstance(record.get("label"), str):
-            raise ValueError(
-                f"Dumbbell record {index} must be a dict with a string `label`; "
-                f"got {record!r}."
-            )
-        label = record["label"]
-        if label in labels:
-            raise ValueError(
-                f"Duplicate label {label!r}. Every record names one category; "
-                "give each record a unique label."
-            )
-        labels.add(label)
+    shape = "{label, start, end}"
+    for label, record in _labelled_records(records, "DumbbellChart", shape, "category"):
         for key in ("start", "end"):
             value = record.get(key)
             if not _is_number(value) or not math.isfinite(value):
@@ -1044,7 +1059,68 @@ def validate_dumbbell_records(records) -> None:
                     f"Invalid `{key}` value {value!r} for record {label!r}. "
                     "Must be a finite number."
                 )
-        validate_emphasis(record.get("emphasis"), f"record {label!r} `emphasis`")
+
+
+# the bounds of a forest record, in the order they must hold
+FOREST_BOUNDS = ("low", "estimate", "high")
+
+
+def validate_forest_records(records) -> None:
+    """Raise unless `records` is a non-empty list of forest records (ADR 0092).
+
+    Each record names a unique string `label`. A record with an estimate
+    carries finite numeric bounds with `low <= estimate <= high`; a missing
+    estimate keeps its row, and its bounds are not read. `group` and `text`
+    are strings when given.
+    """
+
+    shape = "{label, estimate, low, high}"
+    for label, record in _labelled_records(records, "ForestChart", shape, "row"):
+        for key in ("group", "text"):
+            value = record.get(key)
+            if value is not None and not isinstance(value, str):
+                raise ValueError(
+                    f"Invalid `{key}` value {value!r} for record {label!r}. "
+                    "Must be a string or None."
+                )
+        if is_missing(record.get("estimate")):
+            continue
+        for key in FOREST_BOUNDS:
+            value = record.get(key)
+            if not _is_number(value) or not math.isfinite(value):
+                raise ValueError(
+                    f"Invalid `{key}` value {value!r} for record {label!r}. "
+                    "Must be a finite number when the record has an estimate."
+                )
+        for lower, upper in zip(FOREST_BOUNDS, FOREST_BOUNDS[1:]):
+            if record[lower] > record[upper]:
+                raise ValueError(
+                    f"Record {label!r} has `{lower}` {record[lower]!r} above "
+                    f"`{upper}` {record[upper]!r}. Must hold low <= estimate <= high."
+                )
+
+
+def validate_forest_group_style(group_style, groups) -> None:
+    """Raise unless `group_style` maps group names the records use to styles."""
+
+    if group_style is None:
+        return
+    if not isinstance(group_style, dict):
+        raise ValueError(
+            f"Invalid `group_style` value {group_style!r}. Must be a dict from "
+            "group name to a forest style dict."
+        )
+    for group, style in group_style.items():
+        if group not in groups:
+            raise ValueError(
+                f"`group_style` names group {group!r}, which no record has. "
+                f"The groups are {sorted(g for g in groups if g is not None)}."
+            )
+        if not isinstance(style, dict):
+            raise ValueError(
+                f"Invalid `group_style` value {style!r} for group {group!r}. "
+                "Must be a forest style dict."
+            )
 
 
 def validate_marker_pair(value) -> Optional[tuple]:

@@ -729,6 +729,7 @@ class Layer:
     schedule_axis: bool = False
     shared_dimensions: bool = False
     map_underlay: bool = False
+    grid_on_value_axis: bool = False
 
     def __init__(self, chart: dict, settings: dict):
         self.chart = chart
@@ -966,6 +967,13 @@ class Layer:
         """Place the layer's own row ticks; False leaves them to the panel."""
 
         return False
+
+    def finish_category_axis(self, ax, index: dict) -> None:
+        """Finish the category axis once the panel set its ticks from `index`.
+
+        A layer may restyle the tick labels and draw what marks the rows, as
+        a forest's header rows, block rules and group brackets.
+        """
 
     def x_kind(self) -> Optional[str]:
         """The kind of axis the layer's x data asks for (ADR 0037); None without x.
