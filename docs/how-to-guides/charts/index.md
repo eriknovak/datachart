@@ -91,6 +91,14 @@ Values along an axis or across categories: how a quantity moves and how the cate
 
     ![A dumbbell chart of life expectancy in five countries in 2000 and 2019](../../assets/imgs/gallery-dumbbell.png)
 
+-   [Forest Chart](forestchart.ipynb)
+
+    [Panel](../utility/panel.ipynb){ .chip } [Grid](../utility/grid.ipynb){ .chip }
+
+    An estimate and its interval per row, in named blocks, judged against a margin band or a zero line.
+
+    ![A forest chart of five model differences in three groups with an equivalence margin](../../assets/imgs/gallery-forest.png)
+
 </div>
 
 ## Distributions

@@ -25,6 +25,7 @@ from datachart.charts import (
     BoxPlot,
     ContourChart,
     DumbbellChart,
+    ForestChart,
     Histogram,
     HexbinChart,
     ImageChart,
@@ -683,6 +684,7 @@ class TestRefusedBesideNonGeographicCharts(unittest.TestCase):
             "swarm": SwarmPlot(values),
             "ridgeline": RidgelinePlot(values),
             "dumbbell": DumbbellChart([{"label": "A", "start": 1, "end": 3}]),
+            "forest": ForestChart([{"label": "A", "estimate": 2, "low": 1, "high": 3}]),
             "dates": LineChart([{"x": date(2023, 1, d), "y": d} for d in range(1, 10)]),
             "parallel": ParallelCoords([{"a": 1, "b": 2}, {"a": 2, "b": 1}]),
         }

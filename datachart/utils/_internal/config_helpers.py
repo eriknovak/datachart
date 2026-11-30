@@ -322,6 +322,50 @@ def get_dumbbell_style(chart_style: dict) -> dict:
     return create_config_dict(chart_style, config_attrs)
 
 
+def get_forest_style(chart_style: dict) -> dict:
+    """Get the forest chart style (ADR 0092).
+
+    The estimates take matplotlib scatter keys; an unset edge falls back to
+    the scatter's. The `interval_*` and `cap_size` keys style the intervals,
+    the rest the group blocks and the value column.
+
+    Args:
+        chart_style: The chart style dictionary.
+
+    Returns:
+        The forest style setting.
+
+    """
+
+    config_attrs = [
+        ("color", "plot_forest_color"),
+        ("alpha", "plot_forest_alpha"),
+        ("s", "plot_forest_size"),
+        ("marker", "plot_forest_marker"),
+        ("linewidths", "plot_forest_edge_width"),
+        ("edgecolors", "plot_forest_edge_color"),
+        ("zorder", "plot_forest_zorder"),
+        ("interval_color", "plot_forest_interval_color"),
+        ("interval_width", "plot_forest_interval_width"),
+        ("cap_size", "plot_forest_cap_size"),
+        ("header_weight", "plot_forest_header_weight"),
+        ("indent", "plot_forest_indent"),
+        ("rule_color", "plot_forest_rule_color"),
+        ("rule_width", "plot_forest_rule_width"),
+        ("value_gap", "plot_forest_value_gap"),
+    ]
+
+    style = create_config_dict(chart_style, config_attrs)
+    # an unset edge reads like the scatter marks
+    for key, fallback in (
+        ("linewidths", "plot_scatter_edge_width"),
+        ("edgecolors", "plot_scatter_edge_color"),
+    ):
+        if style.get(key) is None:
+            style[key] = config.get(fallback)
+    return style
+
+
 # -------------------------------------
 # Value Label Style
 # -------------------------------------

@@ -16,6 +16,7 @@ from datachart.charts import (
     BumpChart,
     ContourChart,
     DumbbellChart,
+    ForestChart,
     HexbinChart,
     Histogram,
     LineChart,
@@ -39,6 +40,10 @@ BAR = [{"label": c, "y": v} for c, v in zip("ABCD", [3, 5, 4, 6])]
 WIND = [{"label": d, "y": v} for d, v in zip(["N", "E", "S", "W"], [3, 5, 4, 6])]
 GROUPS = [{"label": g, "value": float(v)} for g in "AB" for v in range(6)]
 SPANS = [{"label": "A", "start": 1, "end": 3}, {"label": "B", "start": 2, "end": 5}]
+FORESTS = [
+    {"label": "A", "estimate": 2, "low": 1, "high": 3},
+    {"label": "B", "estimate": 3, "low": 2, "high": 5},
+]
 DLINE_KEYS = ("color", "style", "width", "alpha")
 PREDEFINED_THEMES = {
     name: getattr(themes, name) for name in themes.__all__ if name.endswith("_THEME")
@@ -269,6 +274,7 @@ class TestFrontCoverage(unittest.TestCase):
             (BumpChart, {"data": [[{"x": 0, "y": 1}, {"x": 1, "y": 3}]]}),
             (ContourChart, {"data": grid}),
             (DumbbellChart, {"data": SPANS}),
+            (ForestChart, {"data": FORESTS}),
             (HexbinChart, {"data": cloud}),
             (Histogram, {"data": [{"x": [1, 2, 2, 3, 4]}]}),
             (LineChart, {"data": LINE}),
@@ -280,7 +286,7 @@ class TestFrontCoverage(unittest.TestCase):
             (SwarmPlot, {"data": GROUPS}),
             (ViolinPlot, {"data": GROUPS}),
         ]
-        self.assertEqual(len(calls), 15)
+        self.assertEqual(len(calls), 16)
         for front, kwargs in calls:
             figure = front(dlines={}, **kwargs)
             self.assertTrue(any(ref_lines(ax) for ax in figure.axes), front.__name__)

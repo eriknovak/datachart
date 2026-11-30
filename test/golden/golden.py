@@ -41,6 +41,7 @@ from datachart.charts import (
     BumpChart,
     GanttChart,
     DumbbellChart,
+    ForestChart,
     ScatterMatrix,
     SankeyChart,
     Treemap,
@@ -367,6 +368,12 @@ EXPECTED_CHANGES = {
     "dumbbell_panel_two",
     "dumbbell_grid_themes",
     "dumbbell_direction_mixed",
+    # new forest chart cases (ADR 0092)
+    "forest_two_groups_band_values",
+    "forest_hard_case",
+    "forest_vertical_brackets",
+    "forest_ungrouped_sorted",
+    "forest_grid_group_style",
     # new scatter matrix cases (ADR 0051)
     "matrix_default",
     "matrix_hue",
@@ -3610,6 +3617,151 @@ def heatmap_rule_above():
 def hexbin_rule_top():
     return HexbinChart(
         data=hexbin_points(), emphasis_rule={"top": 5}, title="Five densest bins"
+    )
+
+
+# ----- forest chart (ADR 0092) -----
+
+# local model minus Claude, F1 points with 95% intervals, per test set
+FOREST_TESTS = [
+    ("Named entities", "SSJ500k NER", -1.2, -3.4, 0.9),
+    ("Named entities", "Janes-Tag NER", -3.8, -6.9, -0.6),
+    ("Named entities", "ElexisWSD-NE", 0.4, -1.8, 2.7),
+    ("Relations", "SloREL", -6.1, -9.8, -2.5),
+    ("Relations", "Wiki-RE-sl", -2.2, -5.0, 0.4),
+    ("Events", "SloEvents", 1.5, -0.9, 4.2),
+    ("Events", "News-Ev-sl", -4.6, -8.1, -1.3),
+]
+
+FOREST_MORE = [
+    ("Named entities", "SUK NER", -0.7, -2.6, 1.1),
+    ("Relations", "SloIE triples", None, None, None),
+    ("Relations", "Slovene Legal Relations Corpus (2024 test)", -4.2, -7.7, -0.8),
+    ("Events", "Janes-Ev", -7.9, -14.6, -1.6),
+    ("Events", "SloBENCH COPA", 2.8, -0.4, 5.9),
+]
+
+FOREST_MARGIN = {
+    "xmin": -5,
+    "xmax": 5,
+    "label": "Equivalence margin (±5)",
+    "style": {"plot_vspan_edge_color": "#555555"},
+}
+
+FOREST_ZERO = {
+    "x": 0,
+    "style": {
+        "plot_vline_color": "#404040",
+        "plot_vline_width": 0.8,
+        "plot_vline_alpha": 1.0,
+        "plot_vline_style": "solid",
+    },
+}
+
+
+def forest_records(rows=FOREST_TESTS, grouped=True):
+    records = []
+    for group, label, estimate, low, high in rows:
+        record = {"label": label, "estimate": estimate, "low": low, "high": high}
+        if grouped:
+            record["group"] = group
+        records.append(record)
+    return records
+
+
+@case
+def forest_two_groups_band_values():
+    return ForestChart(
+        forest_records(FOREST_TESTS[:5]),
+        vspans=FOREST_MARGIN,
+        vlines=FOREST_ZERO,
+        show_legend=True,
+        show_values=True,
+        values_title="Difference [95% CI]",
+        value_format="{x:.1f}",
+        xlabel="Local model minus Claude (F1 points)",
+        title="Local model vs Claude",
+    )
+
+
+@case
+def forest_hard_case():
+    rows = sorted(FOREST_TESTS + FOREST_MORE, key=lambda row: row[0] == "Events")
+    records = forest_records(rows)
+    records[-1]["text"] = "excluded: leakage"
+    return ForestChart(
+        records,
+        vspans=FOREST_MARGIN,
+        vlines=FOREST_ZERO,
+        xmin=-11.5,
+        xmax=6.5,
+        emphasis_rule={"below": -7},
+        show_legend=True,
+        show_values=True,
+        values_title="Difference [95% CI]",
+        value_format="{x:.1f}",
+        xlabel="Local model minus Claude (F1 points)",
+        figsize=(7, 7),
+        title="Arrowhead, n/a, custom cell, muted rows",
+    )
+
+
+@case
+def forest_vertical_brackets():
+    return ForestChart(
+        forest_records(),
+        orientation="vertical",
+        hspans={"ymin": -5, "ymax": 5, "label": "Equivalence margin (±5)"},
+        hlines={"y": 0},
+        show_legend=True,
+        show_values=True,
+        values_title="Difference [95% CI]",
+        value_format="{x:.1f}",
+        ylabel="Local model minus Claude (F1 points)",
+        title="Vertical with group brackets",
+    )
+
+
+@case
+def forest_ungrouped_sorted():
+    return ForestChart(
+        forest_records(grouped=False),
+        sort=SORT.DESCENDING,
+        vlines={"x": 0},
+        show_values=True,
+        value_format="{x:+.1f}",
+        marker="D",
+        xlabel="Difference (F1 points)",
+        title="Ungrouped, sorted by estimate",
+    )
+
+
+@case
+def forest_grid_group_style():
+    return Grid(
+        [
+            [
+                ForestChart(
+                    forest_records(),
+                    group_style={
+                        "Relations": {
+                            "plot_forest_color": "#B5563A",
+                            "plot_forest_marker": "s",
+                        }
+                    },
+                    vlines={"x": 0},
+                    title="Group style",
+                ),
+                ForestChart(
+                    forest_records(),
+                    emphasis_rule={"top": 2},
+                    show_values=True,
+                    value_format="{x:.1f}",
+                    title="Top two",
+                ),
+            ]
+        ],
+        figsize=(11, 4.5),
     )
 
 

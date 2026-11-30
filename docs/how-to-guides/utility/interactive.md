@@ -83,6 +83,7 @@ The table lists, per chart, the mark that is picked and what its annotation show
 | [Pyramid Chart](../charts/pyramidchart.ipynb) | bar | legend label, category, the value as passed, positive |
 | [Gantt Chart](../charts/ganttchart.ipynb) | task bar | legend label, `task`, `start`, `end`, `duration` in days, and `progress` when set |
 | [Dumbbell Chart](../charts/dumbbellchart.ipynb) | start or end dot | legend label (the endpoint name), category, value |
+| [Forest Chart](../charts/forestchart.ipynb) | estimate marker | row name as the label, `estimate` and `interval` in the value format |
 | [Radial Chart](../charts/radialchart.ipynb) | point, bar, or bin | legend label, `angle` (the category, or a bin's degree range), `radius` |
 | [Histogram](../charts/histogram.ipynb) | bin | legend label, the bin's range, its count (or density) |
 | [Box Plot](../charts/boxplot.ipynb) | box | legend label, category, `median`, `q1`, `q3`, `min`, `max` |

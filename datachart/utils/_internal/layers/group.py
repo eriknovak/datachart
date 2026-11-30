@@ -1,15 +1,23 @@
-"""Grouped-distribution layers: box, swarm, dumbbell, violin, ridgeline."""
+"""Grouped-distribution layers: box, swarm, dumbbell, forest, violin, ridgeline."""
 
+import re
 import warnings
 from collections import defaultdict
-from typing import List, Optional
+from typing import Callable, List, Optional
 import numpy as np
-from matplotlib import cbook
+from matplotlib import cbook, rcParams
 import matplotlib.ticker as mticker
 from matplotlib.collections import LineCollection, PolyCollection
+from matplotlib.colors import to_rgba
 from matplotlib.mlab import GaussianKDE
 from matplotlib.patches import Patch
-from matplotlib.transforms import offset_copy
+from matplotlib.font_manager import FontProperties
+from matplotlib.transforms import (
+    Affine2D,
+    ScaledTranslation,
+    blended_transform_factory,
+    offset_copy,
+)
 from ..colors import create_color_cycle, get_discrete_colors
 from ..validate import (
     is_missing,
@@ -19,7 +27,9 @@ from ..validate import (
     validate_ridge_marks,
 )
 from ..config_helpers import (
+    resolve_font_family,
     get_dumbbell_style,
+    get_forest_style,
     get_box_style,
     get_box_outlier_style,
     get_box_median_style,
@@ -34,6 +44,7 @@ from ...stats import kde1d
 from ....constants import (
     COLORS,
     DUMBBELL_SORT_KEY,
+    FONT_WEIGHT,
     DUMBBELL_VALUE,
     ORIENTATION,
     RIDGELINE_SCALE,
@@ -49,6 +60,7 @@ from .base import (
     DrawContext,
     EMPHASIS_BACKGROUND,
     EMPHASIS_HIGHLIGHT,
+    EMPHASIS_Z_OFFSET,
     HIGHLIGHT_WIDTH_SCALE,
     Layer,
     MARKER_ROLE_ORDER,
@@ -60,6 +72,9 @@ from .base import (
     PointLabelMixin,
     TEXT_ANNOTATION_ZORDER,
     UnclippedMarksMixin,
+    _defer_fit,
+    _points_to_px,
+    _px_to_points,
     _aligned_roles,
     _annotate_value,
     _draw_scatter_marks,
@@ -70,6 +85,7 @@ from .base import (
     _point_resolver,
     _present_range,
     _rule_summary,
+    _text_width,
     _validated_record_roles,
     resolve_value_kind,
     theme_default,
@@ -802,8 +818,8 @@ RAINCLOUD_OUTLIER_SIZE = 4
 INNER_QUARTILE_WIDTH_SCALE = 5.0
 
 
-def dumbbell_records(chart: dict) -> list:
-    """The chart's dumbbell records, in drawing order."""
+def chart_records(chart: dict) -> list:
+    """The chart's record dicts, in input order (dumbbell and forest charts)."""
 
     data = chart.get("data")
     if not isinstance(data, list):
@@ -832,21 +848,34 @@ def sort_dumbbell_charts(charts: List[dict], settings: dict) -> List[dict]:
         return charts
     sign = -1 if sort == SORT.DESCENDING else 1
     ranked = [
-        sorted(dumbbell_records(chart), key=lambda r: sign * key(r)) for chart in charts
+        sorted(chart_records(chart), key=lambda r: sign * key(r)) for chart in charts
     ]
+    return [
+        {**chart, "data": records}
+        for chart, records in zip(charts, shared_axis_order(ranked, settings))
+    ]
+
+
+def shared_axis_order(ranked: List[list], settings: dict) -> List[list]:
+    """Each chart's ranked records, in the first chart's order when shared.
+
+    Subplots sharing the category axis show one set of tick labels, so it
+    must name every subplot's rows in one order (ADR 0050).
+    """
+
     horizontal = (
         settings.get("orientation") or DEFAULT_ORIENTATION
     ) == ORIENTATION.HORIZONTAL
-    if settings.get("subplots") and settings.get("sharey" if horizontal else "sharex"):
-        order = {}
-        for records in ranked:
-            for record in records:
-                order.setdefault(record["label"], len(order))
-        # a stable sort: a label the first chart lacks keeps its own rank
-        ranked = [
-            sorted(records, key=lambda r: order[r["label"]]) for records in ranked
-        ]
-    return [{**chart, "data": records} for chart, records in zip(charts, ranked)]
+    if not (
+        settings.get("subplots") and settings.get("sharey" if horizontal else "sharex")
+    ):
+        return ranked
+    order = {}
+    for records in ranked:
+        for record in records:
+            order.setdefault(record["label"], len(order))
+    # a stable sort: a label the first chart lacks keeps its own rank
+    return [sorted(records, key=lambda r: order[r["label"]]) for records in ranked]
 
 
 # how far a composed dumbbell's start dot fades toward white from its end dot
@@ -869,7 +898,7 @@ class DumbbellLayer(UnclippedMarksMixin, GroupLayer):
 
     def _resolve_style(self):
         # the front validated the records, their roles included
-        self.records = dumbbell_records(self.chart)
+        self.records = chart_records(self.chart)
         super()._resolve_style()
         self.starts = np.array([r["start"] for r in self.records], dtype=float)
         self.ends = np.array([r["end"] for r in self.records], dtype=float)
@@ -1168,6 +1197,807 @@ class DumbbellLayer(UnclippedMarksMixin, GroupLayer):
             zorder=TEXT_ANNOTATION_ZORDER,
             **self.value_font,
         )
+
+
+def forest_blocks(records: list) -> list:
+    """The `(group, records)` blocks, in first-seen group order (ADR 0092).
+
+    Records without a group form one block of their own.
+    """
+
+    blocks = {}
+    for record in records:
+        blocks.setdefault(record.get("group"), []).append(record)
+    return list(blocks.items())
+
+
+def sort_forest_charts(charts: List[dict], settings: dict) -> List[dict]:
+    """The charts with each group's records in `sort` order by estimate.
+
+    Groups keep their first-seen order, ties keep input order and a record
+    without an estimate sorts last. Subplots sharing the category axis take
+    the first chart's row order.
+    """
+
+    sort = settings.get("sort")
+    if sort is None:
+        return charts
+    sign = -1 if sort == SORT.DESCENDING else 1
+
+    def key(record):
+        estimate = record.get("estimate")
+        return (1, 0) if is_missing(estimate) else (0, sign * estimate)
+
+    ranked = [
+        [
+            r
+            for _, records in forest_blocks(chart_records(chart))
+            for r in sorted(records, key=key)
+        ]
+        for chart in charts
+    ]
+    return [
+        {**chart, "data": records}
+        for chart, records in zip(charts, shared_axis_order(ranked, settings))
+    ]
+
+
+# the space between the names and the frame, and around a vertical column
+FOREST_NAME_GAP = 4.0
+
+# the space between a cell's estimate and its bracket, in points
+FOREST_SUBCOLUMN_GAP = 4.0
+
+# the space between the vertical value heading and the frame, in points
+FOREST_HEADING_GAP = 8.0
+
+# the line spacing of a two-line cell or a wrapped name
+FOREST_CELL_LINE_SPACING = 1.25
+
+# a name too wide for its column even when wrapped turns this far, in degrees
+FOREST_NAME_ROTATION = 35
+
+# a slot reaches half a category unit either side of its position
+FOREST_SLOT_EDGE = 0.5
+
+# a group bracket: gap and line width, tick length (points), overhang (slots)
+FOREST_BRACKET_GAP = 5.0
+FOREST_BRACKET_WIDTH = 0.8
+FOREST_BRACKET_TICK = 3.0
+FOREST_BRACKET_INSET = 0.35
+
+# the rules between blocks sit over the grid and under the marks
+FOREST_RULE_ZORDER = 2
+
+# muted rows step back a quarter, so they stay above the 3.5 reference lines
+FOREST_Z_OFFSET = {**EMPHASIS_Z_OFFSET, EMPHASIS_BACKGROUND: -0.25}
+
+# an arrowhead ending a cut interval, in points per point of interval width
+FOREST_ARROW_SIZE = 5.0
+
+# the cell of a row without an estimate (ADR 0082)
+FOREST_MISSING_TEXT = "n/a"
+
+# points in an inch, the unit the figure's own scale transform takes
+POINTS_PER_INCH = 72
+
+# the minus sign matplotlib's own tick labels print
+TYPOGRAPHIC_MINUS = "\u2212"
+
+# axes attributes: the value column printed, the names fitted, the groups
+# bracketed, so overlaid forests draw each once
+FOREST_COLUMN_FLAG = "_forest_value_column"
+FOREST_NAMES_FLAG = "_forest_names_fitted"
+FOREST_BRACKETED_GROUPS = "_forest_bracketed_groups"
+
+
+class BlockSlot(str):
+    """A forest category slot holding no record: a header row, a gap, or the top slot.
+
+    It reads as its text but never equals a row label, so a group may share
+    its name with a row; forest charts naming the same group share its slot.
+    """
+
+    def __new__(cls, text: str, key: tuple):
+        slot = super().__new__(cls, text)
+        slot.key = key
+        return slot
+
+    def __eq__(self, other) -> bool:
+        return isinstance(other, BlockSlot) and other.key == self.key
+
+    def __ne__(self, other) -> bool:
+        return not self == other
+
+    def __hash__(self) -> int:
+        return hash(("forest-slot",) + self.key)
+
+    def __reduce__(self):
+        return (BlockSlot, (str(self), self.key))
+
+    @property
+    def is_header(self) -> bool:
+        return self.key[0] == "header"
+
+
+def _points_from(ax, x: float):
+    """A transform taking x in points from axes fraction `x`, y in data."""
+
+    fig = ax.figure
+    points = (
+        Affine2D().scale(1 / POINTS_PER_INCH, 1 / POINTS_PER_INCH)
+        + fig.dpi_scale_trans
+        + ScaledTranslation(x, 0, ax.transAxes)
+    )
+    return blended_transform_factory(points, ax.transData)
+
+
+def _two_lines(text: str) -> str:
+    """The text broken at the space nearest its middle, as the cells are.
+
+    A text already holding a line break, or no space, stays as given.
+    """
+
+    spaces = [i for i, char in enumerate(text) if char == " "]
+    if "\n" in text or not spaces:
+        return text
+    middle = min(spaces, key=lambda i: abs(i - len(text) / 2))
+    return f"{text[:middle]}\n{text[middle + 1:]}"
+
+
+def _column_printed(ax) -> bool:
+    """Whether a forest printed its value column on `ax` or a twin of it."""
+
+    return any(
+        twin.__dict__.get(FOREST_COLUMN_FLAG)
+        for twin in ax._twinned_axes.get_siblings(ax)
+    )
+
+
+class ForestLayer(UnclippedMarksMixin, GroupLayer):
+    """An estimate and its interval per row, on the category index (ADR 0092).
+
+    Each row draws a line from its low to its high bound, capped at both
+    ends, under a marker at its estimate. A row without an estimate keeps
+    its slot and draws nothing.
+    """
+
+    kind = "forest"
+
+    def _resolve_style(self):
+        # the front validated the records, their roles included
+        self.blocks = forest_blocks(chart_records(self.chart))
+        self.records = [r for _, records in self.blocks for r in records]
+        self.grouped = any(group is not None for group, _ in self.blocks)
+        super()._resolve_style()
+        self.estimates = self._column("estimate")
+        self.lows = self._column("low")
+        self.highs = self._column("high")
+        self.record_roles = [r.get("emphasis") for r in self.records]
+        self.forest_style = self._style_over(self.style)
+        # a group's own style lays over the chart's (ADR 0092)
+        self.group_styles = {
+            group: self._style_over({**self.style, **(own or {})})
+            for group, own in (self.settings.get("group_style") or {}).items()
+        }
+        self._resolve_value_labels()
+        # a highlight edge contrasts in the theme's own text color
+        self.highlight_edge_color = config.get("font_general_color") or "#000000"
+        self.values_title = self.settings.get("values_title")
+        # the names are measured in the family the panel snapshots at build
+        self.name_family = resolve_font_family()
+        # a theme's own x tick rotation stands, as an explicit one does
+        self.themed_rotation = config.get("axes_xticks_label_rotate") is not None
+        # the width the value column takes past the frame, set when drawn
+        self.column_width = 0.0
+
+    def _style_over(self, style: dict) -> dict:
+        """The forest style of `style`; the front's marker yields to the style's."""
+
+        resolved = get_forest_style(style)
+        marker = self.settings.get("marker")
+        if marker is not None and "plot_forest_marker" not in style:
+            resolved["marker"] = marker
+        return resolved
+
+    def _column(self, key: str) -> np.ndarray:
+        # a missing estimate leaves its bounds unread, so they read as NaN too
+        return np.array(
+            [
+                np.nan if is_missing(r.get("estimate")) else r.get(key)
+                for r in self.records
+            ],
+            dtype=float,
+        )
+
+    def labels(self) -> list:
+        return [record["label"] for record in self.records]
+
+    def category_labels(self) -> list:
+        """The rows in block order: a header slot opens each named block.
+
+        Horizontal, a block without a name opens with a gap slot after the
+        first block, and with no headers at all a top slot keeps the value
+        heading and the legend clear of the first row. Vertical blocks sit
+        side by side, each named by a bracket under its columns, so the
+        two-line cells above keep the full column width.
+        """
+
+        slots = []
+        first_unnamed = self.blocks[0][0] is None if self.blocks else False
+        heading = self.show_values and self.values_title is not None
+        legend = self.settings.get("show_legend")
+        if self.is_horizontal and first_unnamed and (heading or legend):
+            slots.append(BlockSlot("", ("top",)))
+        for number, (group, records) in enumerate(self.blocks):
+            opener = self._block_opener(number, group)
+            if opener is not None:
+                slots.append(opener)
+            slots.extend(record["label"] for record in records)
+        return slots
+
+    def _block_opener(self, number: int, group) -> Optional[BlockSlot]:
+        """The slot opening a horizontal block: its header, else a gap.
+
+        A vertical block opens with no slot: its bracket names it.
+        """
+
+        if self.is_horizontal and group is not None:
+            return BlockSlot(str(group), ("header", group))
+        if number and self.is_horizontal:
+            return BlockSlot("", ("gap", number))
+        return None
+
+    def value_data(self):
+        values = np.concatenate([self.lows, self.estimates, self.highs])
+        return list(values[np.isfinite(values)])
+
+    def draw(self, ax, ctx):
+        if not self.records:
+            return
+        index = ctx.category_index
+        positions = np.array([index[label] for label in self.labels()], dtype=float)
+        drawn = np.isfinite(self.estimates)
+        drawn_before = len(ax.collections)
+        roles = self._row_roles(ctx)
+        looks = [self._row_look(r, role, ctx) for r, role in zip(self.records, roles)]
+        view = self._value_view(ctx)
+        # the first unmuted marks carry the legend label
+        legend_taken = False
+        # one batch per role: highlights over plain rows, plain over muted
+        for role in MARKER_ROLE_ORDER:
+            members = np.array([r == role for r in roles]) & drawn
+            if not members.any():
+                continue
+            self._draw_intervals(ax, positions, members, looks, *view)
+            legend_taken = self._draw_estimates(
+                ax, positions, members, looks, ctx, role, legend_taken
+            )
+        # overlaid forests share one column, printed and ruled by the first
+        self.column_width = 0.0
+        if self.show_values and not _column_printed(ax):
+            ax.__dict__[FOREST_COLUMN_FLAG] = True
+            alphas = [look["text_alpha"] for look in looks]
+            if self.is_horizontal:
+                self._draw_value_column_beside(ax, positions, alphas)
+            else:
+                self._draw_value_column_above(ax, positions, alphas)
+
+        # the category axis spans every slot, headers and gaps, with no margin
+        slots = list(index.values())
+        first, last = min(slots) - FOREST_SLOT_EDGE, max(slots) + FOREST_SLOT_EDGE
+        for artist in ax.collections[drawn_before:]:
+            edges = (
+                artist.sticky_edges.y if self.is_horizontal else artist.sticky_edges.x
+            )
+            edges[:] = [first, last]
+        interval = ax.dataLim.intervaly if self.is_horizontal else ax.dataLim.intervalx
+        interval[:] = (min(interval[0], first), max(interval[1], last))
+
+    def _row_roles(self, ctx: DrawContext) -> list:
+        """Each row's emphasis role: the panel's or chart's, else its record's."""
+
+        return [
+            chart_role or record_role
+            for chart_role, record_role in zip(
+                self._group_roles(self.labels(), ctx.emphasis), self.record_roles
+            )
+        ]
+
+    def _row_look(self, record: dict, role: Optional[str], ctx: DrawContext) -> dict:
+        """How one row draws: its group's style under its emphasis role."""
+
+        style = self.group_styles.get(record.get("group"), self.forest_style)
+        color = style.get("color") or ctx.color or self.muted_color
+        line_color = style.get("interval_color") or color
+        alpha = style.get("alpha")
+        # one batch draws at one z-order, so a group style does not move it
+        base = self.forest_style.get("zorder", 0)
+        zorder = base if ctx.z_order is None else ctx.z_order
+        look = {
+            "marker": style.get("marker"),
+            "size": style["s"],
+            "edge_color": style.get("edgecolors"),
+            "edge_width": style.get("linewidths") or 0,
+            "width": style.get("interval_width") or 0,
+            "cap_size": style.get("cap_size") or 0,
+            "text_alpha": 1.0,
+        }
+        if role is not None:
+            zorder += FOREST_Z_OFFSET[role]
+        if role == EMPHASIS_BACKGROUND:
+            color = line_color = self.muted_color
+            alpha = look["text_alpha"] = self.muted_alpha
+            look["width"] *= MUTED_WIDTH_SCALE
+        elif role == EMPHASIS_HIGHLIGHT:
+            look["edge_color"] = self.highlight_edge_color
+            look["edge_width"] *= HIGHLIGHT_WIDTH_SCALE
+        look.update(
+            mark=to_rgba(color, alpha), line=to_rgba(line_color, alpha), zorder=zorder
+        )
+        return look
+
+    def _value_view(self, ctx: DrawContext) -> tuple:
+        """The value-axis limits the user set, low then high, and whether reversed.
+
+        Each end is open where unset; reversed limits flip the drawn axis.
+        """
+
+        limits = ctx.axis_limits or {}
+        axis = "x" if self.is_horizontal else "y"
+        ends = [limits.get(f"{axis}min"), limits.get(f"{axis}max")]
+        reversed_ = None not in ends and ends[0] > ends[1]
+        if reversed_:
+            ends = ends[::-1]
+        return (
+            -np.inf if ends[0] is None else ends[0],
+            np.inf if ends[1] is None else ends[1],
+            reversed_,
+        )
+
+    def _xy(self, values, positions) -> tuple:
+        """The drawn (x, y) of values at category positions."""
+
+        return (values, positions) if self.is_horizontal else (positions, values)
+
+    def _draw_intervals(self, ax, positions, members, looks, lo, hi, reversed_):
+        """A line from each member row's low to its high, capped at both ends.
+
+        An end past a user limit ends in an arrowhead at the frame instead of
+        its cap (ADR 0092).
+        """
+
+        rows = positions[members]
+        row_looks = [look for look, member in zip(looks, members) if member]
+        colors = np.array([look["line"] for look in row_looks])
+        widths = np.array([look["width"] for look in row_looks])
+        zorder = row_looks[0]["zorder"]
+        lows, highs = self.lows[members], self.highs[members]
+        segments = [
+            list(zip(*self._xy([low, high], [row, row])))
+            for low, high, row in zip(
+                np.clip(lows, lo, hi), np.clip(highs, lo, hi), rows
+            )
+        ]
+        ax.add_collection(
+            LineCollection(segments, colors=colors, linewidths=widths, zorder=zorder)
+        )
+
+        # caps where the end is shown; an arrowhead pointing out where it is cut
+        caps = np.array([look["cap_size"] for look in row_looks])
+        cap_marker = "|" if self.is_horizontal else "_"
+        arrows = ("<", ">") if self.is_horizontal else ("v", "^")
+        if reversed_:
+            # the low end sits at the far frame of a flipped axis
+            arrows = arrows[::-1]
+        for ends, cut, arrow, limit in (
+            (lows, lows < lo, arrows[0], lo),
+            (highs, highs > hi, arrows[1], hi),
+        ):
+            capped = ~cut & (caps > 0)
+            if capped.any():
+                drawn_caps = ax.scatter(
+                    *self._xy(ends[capped], rows[capped]),
+                    s=(2 * caps[capped]) ** 2,
+                    marker=cap_marker,
+                    linewidths=widths[capped],
+                    c=colors[capped],
+                    zorder=zorder,
+                    label=NO_LEGEND,
+                )
+                self.register_marks(ax, drawn_caps)
+            if cut.any():
+                ax.scatter(
+                    *self._xy(np.full(cut.sum(), limit), rows[cut]),
+                    s=(FOREST_ARROW_SIZE * np.maximum(widths[cut], 1)) ** 2,
+                    marker=arrow,
+                    linewidths=0,
+                    c=colors[cut],
+                    zorder=zorder,
+                    label=NO_LEGEND,
+                    clip_on=False,
+                )
+
+    def _draw_estimates(
+        self, ax, positions, members, looks, ctx, role, legend_taken: bool
+    ) -> bool:
+        """A marker at each member row's estimate, over its interval.
+
+        Rows of one marker draw as one collection, which hovers as its rows.
+        Returns whether a collection has taken the legend label, so the
+        layer names one only.
+        """
+
+        # a batch shares one marker and one edge width, as one collection does
+        keys = [(look["marker"], look["edge_width"]) for look in looks]
+        for key in dict.fromkeys(k for k, m in zip(keys, members) if m):
+            rows = np.array([m and k == key for k, m in zip(keys, members)])
+            row_looks = [look for look, row in zip(looks, rows) if row]
+            named = role != EMPHASIS_BACKGROUND and not legend_taken
+            legend_taken = legend_taken or named
+            label = (self.label(ctx) if named else None) or NO_LEGEND
+            marks = {
+                "c": [look["mark"] for look in row_looks],
+                "marker": key[0],
+                "edgecolors": [look["edge_color"] for look in row_looks],
+                "linewidths": key[1],
+                "zorder": row_looks[0]["zorder"],
+            }
+            collection = _draw_scatter_marks(
+                ax.scatter,
+                *self._xy(self.estimates[rows], positions[rows]),
+                [look["size"] for look in row_looks],
+                marks,
+                label,
+                role == EMPHASIS_HIGHLIGHT,
+            )
+            self.register_marks(ax, collection)
+            self.register_hover(collection, self._hover(np.flatnonzero(rows)))
+        return legend_taken
+
+    def _hover(self, indices) -> Callable[[int], dict]:
+        """The hover resolver of the rows at `indices`: name, estimate, interval."""
+
+        def resolve(index: int) -> dict:
+            record = self.records[indices[index]]
+            estimate, rest = self.cell_parts({**record, "text": None})
+            return {"label": record["label"], "estimate": estimate, "interval": rest}
+
+        return resolve
+
+    def cell_parts(self, record: dict) -> tuple:
+        """A row's value cell: its estimate and `[low, high]` bracket.
+
+        A record's `text`, or `n/a` for a missing estimate, fills the whole
+        cell instead, with no estimate part.
+        """
+
+        if record.get("text") is not None:
+            return None, record["text"]
+        if is_missing(record.get("estimate")):
+            return None, FOREST_MISSING_TEXT
+        low, high = (self._cell_number(record[k]) for k in ("low", "high"))
+        return self._cell_number(record["estimate"]), f"[{low}, {high}]"
+
+    def _cell_number(self, value) -> str:
+        """A number in `value_format`, with the typographic minus of the ticks."""
+
+        text = _format_value(self.value_format, value)
+        if rcParams["axes.unicode_minus"]:
+            return text.replace("-", TYPOGRAPHIC_MINUS)
+        return text
+
+    def _draw_value_column_beside(self, ax, positions, alphas) -> None:
+        """Print each row's cell past the far spine, under the column heading.
+
+        The estimates align right on one edge and the brackets left on the
+        next, so the column scans as numbers; a whole-cell text starts at the
+        column's left edge (ADR 0092).
+        """
+
+        font = self._cell_font()
+        measure = FontProperties(family=font.get("family"), size=font["fontsize"])
+        parts = [self.cell_parts(record) for record in self.records]
+        estimate_width = max(
+            (_text_width(est, measure) for est, _ in parts if est is not None),
+            default=0.0,
+        )
+        gap = self.forest_style.get("value_gap") or 0
+        rows = blended_transform_factory(ax.transAxes, ax.transData)
+        start = offset_copy(rows, fig=ax.figure, x=gap, units="points")
+        estimate_edge = offset_copy(
+            rows, fig=ax.figure, x=gap + estimate_width, units="points"
+        )
+        bracket_start = gap + estimate_width + FOREST_SUBCOLUMN_GAP
+        bracket_edge = offset_copy(rows, fig=ax.figure, x=bracket_start, units="points")
+        text = dict(font, clip_on=False, zorder=TEXT_ANNOTATION_ZORDER)
+        cell = dict(text, va="center")
+        widths = []
+        for position, (estimate, rest), alpha in zip(positions, parts, alphas):
+            if estimate is None:
+                ax.text(
+                    1, position, rest, transform=start, ha="left", alpha=alpha, **cell
+                )
+                widths.append(_text_width(rest, measure))
+                continue
+            ax.text(
+                1,
+                position,
+                estimate,
+                transform=estimate_edge,
+                ha="right",
+                alpha=alpha,
+                **cell,
+            )
+            ax.text(
+                1,
+                position,
+                rest,
+                transform=bracket_edge,
+                ha="left",
+                alpha=alpha,
+                **cell,
+            )
+            widths.append(bracket_start - gap + _text_width(rest, measure))
+
+        # the heading sits level with the top of the frame, in bold
+        if self.values_title is not None:
+            heading = FontProperties(
+                family=font.get("family"),
+                size=font["fontsize"],
+                weight=FONT_WEIGHT.BOLD,
+            )
+            ax.text(
+                1,
+                1,
+                self.values_title,
+                transform=offset_copy(
+                    ax.transAxes, fig=ax.figure, x=gap, units="points"
+                ),
+                ha="left",
+                va="top",
+                fontweight=FONT_WEIGHT.BOLD,
+                **text,
+            )
+            widths.append(_text_width(self.values_title, heading))
+        self.column_width = gap + max(widths, default=0.0)
+
+    def _cell_font(self) -> dict:
+        """The value cells' text kwargs: outside the frame, no halo and no tab."""
+
+        keep = ("fontsize", "color", "family")
+        return {k: v for k, v in self.value_font.items() if k in keep}
+
+    def _draw_value_column_above(self, ax, positions, alphas) -> None:
+        """Print each column's cell above the frame, its heading to the left.
+
+        A cell holds the estimate over its bracket, centred on its column;
+        a whole-cell text or `n/a` takes one line (ADR 0092).
+        """
+
+        font = self._cell_font()
+        gap = self.forest_style.get("value_gap") or 0
+        above = offset_copy(
+            blended_transform_factory(ax.transData, ax.transAxes),
+            fig=ax.figure,
+            y=gap,
+            units="points",
+        )
+        text = dict(
+            font,
+            va="bottom",
+            linespacing=FOREST_CELL_LINE_SPACING,
+            clip_on=False,
+            zorder=TEXT_ANNOTATION_ZORDER,
+        )
+        for position, record, alpha in zip(positions, self.records, alphas):
+            estimate, rest = self.cell_parts(record)
+            body = rest if estimate is None else f"{estimate}\n{rest}"
+            ax.text(
+                position, 1, body, transform=above, ha="center", alpha=alpha, **text
+            )
+        if self.values_title is not None:
+            left = offset_copy(
+                ax.transAxes,
+                fig=ax.figure,
+                x=-FOREST_HEADING_GAP,
+                y=gap,
+                units="points",
+            )
+            ax.text(
+                0,
+                1,
+                _two_lines(self.values_title),
+                transform=left,
+                ha="right",
+                fontweight=FONT_WEIGHT.BOLD,
+                **text,
+            )
+
+    def finish_category_axis(self, ax, index: dict) -> None:
+        """Lay the row names out as a table (ADR 0092).
+
+        Horizontal, every name sits flush left past the frame: a header in
+        bold, the rows under it indented. A thin rule then separates the
+        blocks across the names, the plot and the value column.
+        """
+
+        if not self.is_horizontal:
+            self._style_column_ticks(ax, index)
+            return
+        slots = sorted(index, key=index.get)
+        labels = ax.get_yticklabels()
+        style = self.forest_style
+        indent = (style.get("indent") or 0) if self.grouped else 0
+        weight = style.get("header_weight")
+
+        # measure the names first: a new pad resets the tick transforms
+        shifts, widths = [], []
+        for slot, label in zip(slots, labels):
+            header = isinstance(slot, BlockSlot) and slot.is_header
+            font = FontProperties(
+                family=self.name_family,
+                size=label.get_fontsize(),
+                weight=weight if header else label.get_fontweight(),
+            )
+            shift = 0 if isinstance(slot, BlockSlot) else indent
+            shifts.append(shift)
+            widths.append(shift + (_text_width(str(slot), font) if str(slot) else 0))
+        pad = max(widths, default=0) + FOREST_NAME_GAP
+        ax.tick_params(axis="y", which="both", length=0, pad=pad)
+
+        # place each name at the left edge, the rows indented
+        fig = ax.figure
+        for slot, label, shift in zip(slots, labels, shifts):
+            label.set_horizontalalignment("left")
+            if isinstance(slot, BlockSlot) and slot.is_header:
+                label.set_fontweight(weight)
+            if shift:
+                label.set_transform(
+                    label.get_transform()
+                    + ScaledTranslation(shift / POINTS_PER_INCH, 0, fig.dpi_scale_trans)
+                )
+        self._draw_rules(ax, index, pad)
+
+    def _style_column_ticks(self, ax, index: dict) -> None:
+        """Fit the column names under a vertical forest, then bracket its groups.
+
+        Once layout has sized the axes, a name too wide for its column wraps
+        at spaces and hyphens, and rotates when even that does not fit; a
+        bracket under the names then ties each group to its block.
+        """
+
+        ax.tick_params(axis="x", which="both", length=0)
+        rotated = self.chart.get("xtickrotate") is not None or self.themed_rotation
+        slots = sorted(index, key=index.get)
+        # overlaid forests share the names: the first fits them
+        first = not ax.__dict__.get(FOREST_NAMES_FLAG)
+        ax.__dict__[FOREST_NAMES_FLAG] = True
+
+        def fit(renderer) -> None:
+            labels = ax.get_xticklabels()
+            if first and not rotated:
+                self._fit_column_names(ax, labels, slots, renderer)
+            if self.grouped:
+                self._draw_group_brackets(ax, index, labels, renderer)
+
+        _defer_fit(ax, fit)
+
+    def _fit_column_names(self, ax, labels, slots, renderer) -> None:
+        """Wrap, then rotate, the names wider than their column."""
+
+        column = ax.bbox.width / max(len(slots), 1) - _points_to_px(ax, FOREST_NAME_GAP)
+
+        def widest() -> float:
+            return max((t.get_window_extent(renderer).width for t in labels), default=0)
+
+        if widest() <= column:
+            return
+        # the axis' formatter owns the texts; the labels keep their props
+        wrapped = [
+            "\n".join(p for p in re.split(r"(?<=-)|\s+", str(slot)) if p)
+            for slot in slots
+        ]
+        ax.xaxis.set_ticklabels(wrapped)
+        for label in labels:
+            label.set_linespacing(FOREST_CELL_LINE_SPACING)
+        if widest() <= column:
+            return
+        ax.xaxis.set_ticklabels([str(slot) for slot in slots])
+        for label in labels:
+            label.set_rotation(FOREST_NAME_ROTATION)
+            label.set_horizontalalignment("right")
+            label.set_rotation_mode("anchor")
+
+    def _draw_group_brackets(self, ax, index, labels, renderer) -> None:
+        """A bracket under each group's columns, its name in bold beneath."""
+
+        style = self.forest_style
+        lowest = min(
+            (t.get_window_extent(renderer).y0 for t in labels if t.get_text()),
+            default=ax.bbox.y0,
+        )
+        drop = _px_to_points(ax, ax.bbox.y0 - lowest) + FOREST_BRACKET_GAP
+        columns = blended_transform_factory(ax.transData, ax.transAxes)
+        under = offset_copy(columns, fig=ax.figure, y=-drop, units="points")
+        named = offset_copy(
+            columns, fig=ax.figure, y=-drop - FOREST_BRACKET_GAP, units="points"
+        )
+        color = labels[0].get_color() if labels else None
+        line = dict(color=color, clip_on=False)
+        # overlaid forests bracket each group once, whichever names it first
+        bracketed = ax.__dict__.setdefault(FOREST_BRACKETED_GROUPS, set())
+        for group, records in self.blocks:
+            if group is None or group in bracketed:
+                continue
+            bracketed.add(group)
+            first = index[records[0]["label"]] - FOREST_BRACKET_INSET
+            last = index[records[-1]["label"]] + FOREST_BRACKET_INSET
+            ax.plot(
+                [first, last],
+                [0, 0],
+                transform=under,
+                linewidth=FOREST_BRACKET_WIDTH,
+                **line,
+            )
+            ax.plot(
+                [first, last],
+                [0, 0],
+                transform=under,
+                linestyle="none",
+                marker="|",
+                markersize=FOREST_BRACKET_TICK,
+                markeredgewidth=FOREST_BRACKET_WIDTH,
+                **line,
+            )
+            ax.text(
+                (first + last) / 2,
+                0,
+                str(group),
+                transform=named,
+                ha="center",
+                va="top",
+                fontsize=labels[0].get_fontsize() if labels else None,
+                fontweight=style.get("header_weight"),
+                family=self.name_family,
+                color=color,
+                clip_on=False,
+            )
+
+    def _draw_rules(self, ax, index: dict, pad: float) -> None:
+        """A thin rule over each block but the first, names to value column."""
+
+        style = self.forest_style
+        width = style.get("rule_width") or 0
+        openers = [
+            self._block_opener(number, group)
+            for number, (group, _) in enumerate(self.blocks)
+        ][1:]
+        rows = [index[slot] - FOREST_SLOT_EDGE for slot in openers if slot in index]
+        if not width or not rows:
+            return
+        rule = {
+            "colors": style.get("rule_color"),
+            "linewidths": width,
+            "zorder": FOREST_RULE_ZORDER,
+            "clip_on": False,
+        }
+        # three pieces anchored to their frame edges survive a re-layout
+        pieces = [
+            (_points_from(ax, 0), -pad, 0),
+            (blended_transform_factory(ax.transAxes, ax.transData), 0, 1),
+            (_points_from(ax, 1), 0, self.column_width),
+        ]
+        for transform, start, end in pieces:
+            if end <= start:
+                continue
+            lines = LineCollection(
+                [[(start, row), (end, row)] for row in rows],
+                transform=transform,
+                **rule,
+            )
+            lines.set_in_layout(False)
+            ax.add_collection(lines, autolim=False)
 
 
 def inner_line_marks(inner: str, values) -> list:
@@ -1688,8 +2518,22 @@ def dumbbell_units(charts: List[dict], settings: dict, by) -> tuple:
 
     filled, units = [], []
     for chart in charts:
-        records = [{"emphasis": None, **r} for r in dumbbell_records(chart)]
+        records = [{"emphasis": None, **r} for r in chart_records(chart)]
         units += [(r["end"] - r["start"], _fill_role(r, "emphasis")) for r in records]
+        filled.append({**chart, "data": records})
+    return filled, units
+
+
+def forest_units(charts: List[dict], settings: dict, by) -> tuple:
+    """One unit per forest record, reading its estimate (ADR 0092).
+
+    A record without an estimate never matches a rule, so it draws muted.
+    """
+
+    filled, units = [], []
+    for chart in charts:
+        records = [{"emphasis": None, **r} for r in chart_records(chart)]
+        units += [(r["estimate"], _fill_role(r, "emphasis")) for r in records]
         filled.append({**chart, "data": records})
     return filled, units
 

@@ -75,6 +75,8 @@ __all__ = [
     "DumbbellStyleAttrs",
     "EmphasisRuleAttrs",
     "FontStyleAttrs",
+    "ForestRecordAttrs",
+    "ForestStyleAttrs",
     "GanttStyleAttrs",
     "GanttTaskRecordAttrs",
     "GridItemSettingAttrs",
@@ -858,6 +860,51 @@ class DumbbellStyleAttrs(TypedDict):
     plot_dumbbell_grid_minor: Union[int, None]
 
 
+class ForestStyleAttrs(TypedDict):
+    """The typing for the forest chart style.
+
+    The estimates take matplotlib scatter keys; the `interval_*` and `cap_size`
+    keys style the line from each record's `low` to its `high`, with interval
+    defaults copied from the scatter error bars so the two read alike. The
+    `header_weight`, `indent`, `rule_*` and `value_gap` keys lay out the group
+    blocks and the value column.
+
+    Attributes:
+        plot_forest_color (Union[str, None]): The color of the estimates and intervals; `None` takes the chart's color from the palette.
+        plot_forest_alpha (Union[float, None]): The alpha value of the estimates and intervals.
+        plot_forest_size (Union[int, float, None]): The size of the estimate markers, in points squared.
+        plot_forest_marker (Union[LINE_MARKER, str, None]): The marker of the estimates.
+        plot_forest_edge_width (Union[int, float, None]): The edge width of the estimate markers; `None` takes `plot_scatter_edge_width`.
+        plot_forest_edge_color (Union[str, None]): The edge color of the estimate markers; `None` takes `plot_scatter_edge_color`.
+        plot_forest_zorder (Union[int, float, None]): The zorder of the estimates and intervals; above the reference lines by default.
+        plot_forest_interval_color (Union[str, None]): The color of the intervals; `None` follows the estimate's color.
+        plot_forest_interval_width (Union[int, float, None]): The line width of the intervals.
+        plot_forest_cap_size (Union[int, float, None]): The half-length of the end caps, in points; 0 draws none.
+        plot_forest_header_weight (Union[FONT_WEIGHT, str, None]): The font weight of the header rows naming the groups.
+        plot_forest_indent (Union[int, float, None]): How far the row names sit right of their header row, in points.
+        plot_forest_rule_color (Union[str, None]): The color of the rules between group blocks.
+        plot_forest_rule_width (Union[int, float, None]): The line width of the rules between group blocks; 0 draws none.
+        plot_forest_value_gap (Union[int, float, None]): The space between the frame and the value column, in points.
+
+    """
+
+    plot_forest_color: Union[str, None]
+    plot_forest_alpha: Union[float, None]
+    plot_forest_size: Union[int, float, None]
+    plot_forest_marker: Union[LINE_MARKER, str, None]
+    plot_forest_edge_width: Union[int, float, None]
+    plot_forest_edge_color: Union[str, None]
+    plot_forest_zorder: Union[int, float, None]
+    plot_forest_interval_color: Union[str, None]
+    plot_forest_interval_width: Union[int, float, None]
+    plot_forest_cap_size: Union[int, float, None]
+    plot_forest_header_weight: Union[FONT_WEIGHT, str, None]
+    plot_forest_indent: Union[int, float, None]
+    plot_forest_rule_color: Union[str, None]
+    plot_forest_rule_width: Union[int, float, None]
+    plot_forest_value_gap: Union[int, float, None]
+
+
 class CalendarHeatmapStyleAttrs(TypedDict):
     """The typing for the calendar heatmap style.
 
@@ -1440,6 +1487,7 @@ class StyleAttrs(
     CalendarHeatmapStyleAttrs,
     GanttStyleAttrs,
     DumbbellStyleAttrs,
+    ForestStyleAttrs,
     ContourStyleAttrs,
     HexbinStyleAttrs,
     ImageStyleAttrs,
@@ -2090,6 +2138,34 @@ class DumbbellRecordAttrs(TypedDict):
     label: str
     start: Union[int, float]
     end: Union[int, float]
+    emphasis: NotRequired[Optional[Union[EMPHASIS, str]]]
+
+
+# ================================================
+# Forest Chart Attributes
+# ================================================
+
+
+class ForestRecordAttrs(TypedDict):
+    """The record attributes for the forest chart.
+
+    Attributes:
+        label (str): The name of the row (or column), unique within the chart.
+        estimate (Union[int, float, None]): The point estimate; `None` keeps the row with no mark and an `n/a` cell.
+        low (Union[int, float, None]): The low bound of the interval, at most `estimate`.
+        high (Union[int, float, None]): The high bound of the interval, at least `estimate`.
+        group (Optional[str]): The group block the row belongs to; blocks draw in first-seen order, each under a header row naming it.
+        text (Optional[str]): The row's value cell, in place of the formatted estimate and interval.
+        emphasis (Optional[Union[EMPHASIS, str]]): The record's own emphasis role ("background" or "highlight"); wins over the chart's `emphasis_rule`.
+
+    """
+
+    label: str
+    estimate: Union[int, float, None]
+    low: Union[int, float, None]
+    high: Union[int, float, None]
+    group: NotRequired[Optional[str]]
+    text: NotRequired[Optional[str]]
     emphasis: NotRequired[Optional[Union[EMPHASIS, str]]]
 
 

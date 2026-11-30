@@ -436,6 +436,30 @@ _Avoid_: trend arrow, arrowhead (for the whole mark)
 value label (`show_values="delta"`) printed at the connector midpoint.
 _Avoid_: change, difference, gap
 
+**Forest chart**:
+A comparison (`ForestChart`): per row, a marker at `estimate` and an interval
+from `low` to `high`, judged against reference bands and lines. A group layer on
+the category index; rows may be split into group blocks (ADR 0092).
+_Avoid_: forest plot (for the front name), coefficient plot, CI plot
+
+**Interval**:
+The line a forest chart draws from a record's `low` to its `high` bound; may be
+asymmetric around the estimate. Bounds, never distances (contrast scatter error
+bars, ADR 0057).
+_Avoid_: error bar, whisker, range (for the forest mark)
+
+**Group block**:
+The rows of a forest chart that share a `group`, drawn together in first-seen
+order under a header row naming the group (a bold tick label with no mark).
+Blocks share one colour; a group is not a series.
+_Avoid_: group header (that is the gantt term), section, cluster
+
+**Value column**:
+Under `show_values` on a forest chart, the column of text cells outside the far
+spine, one per row, under an optional `values_title` heading: a right-aligned
+estimate and a left-aligned `[low, high]` bracket, or the record's `text`.
+_Avoid_: table column, annotation column, side labels
+
 **End label**:
 A series' label (its `subtitle`) printed beside its first and/or last point in the
 text color with the value-label halo (`show_labels`, with `label_position` a

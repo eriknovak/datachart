@@ -133,6 +133,7 @@ theme faces out of the wheel.
 - [0047](0047-ridgeline-plot.md) — RidgelinePlot stacks per-label density ridges on the category index
 - [0049](0049-gantt-chart.md) — A gantt chart puts time on the value axis and stays a bare figure (amended by [0052](0052-chart-prefixed-constants.md))
 - [0050](0050-dumbbell-chart.md) — A dumbbell chart is a group layer on the category index, not a bar
+- [0092](0092-forest-chart.md) — A forest chart is a group layer of bounded intervals with a value column outside the frame
 - [0051](0051-scatter-matrix.md) — A scatter matrix is a grid figure composed from scatter and histogram cells (amended by [0052](0052-chart-prefixed-constants.md), [0091](0091-readable-text-floor.md))
 - [0057](0057-scatter-error-bars.md) — Scatter error bars are distances drawn in the point's colour
 - [0060](0060-image-chart.md) — An image is a chart front anchored by an extent, not a setting on other charts (amended by [0062](0062-basemap.md))

@@ -11,6 +11,7 @@ import numpy as np
 from datachart.charts import (
     CalendarHeatmap,
     DumbbellChart,
+    ForestChart,
     GanttChart,
     LineChart,
     ScatterChart,
@@ -247,6 +248,11 @@ class TestFrontsThroughTheBuilder(unittest.TestCase):
     def test_several_dumbbell_datasets_draw_one_subplot_each(self):
         rows = [{"label": "a", "start": 1, "end": 2}]
         figure = DumbbellChart([rows, rows], subplots=True)
+        self.assertEqual(len([ax for ax in figure.axes if ax.axison]), 2)
+
+    def test_several_forest_datasets_draw_one_subplot_each(self):
+        rows = [{"label": "a", "estimate": 1, "low": 0, "high": 2}]
+        figure = ForestChart([rows, rows], subplots=True)
         self.assertEqual(len([ax for ax in figure.axes if ax.axison]), 2)
 
     def test_remapped_gantt_matches_canonical(self):

@@ -19,6 +19,7 @@ from datachart.charts import (
     CalendarHeatmap,
     ContourChart,
     DumbbellChart,
+    ForestChart,
     GanttChart,
     Heatmap,
     Histogram,
@@ -141,6 +142,7 @@ POINTS = [{"x": float(i), "y": float(i % 3)} for i in range(10)]
 START = datetime(2024, 1, 1)
 TASKS = [{"task": "a", "start": START, "end": START + timedelta(days=2)}]
 RANGES = [{"label": "a", "start": 1, "end": 2}]
+FORESTS = [{"label": "a", "estimate": 1, "low": 0, "high": 2}]
 EDGES = {"edges": [{"source": "A", "target": "B"}]}
 CALENDAR = {"date": [date(2024, 1, 1), date(2024, 1, 2)], "value": [1, 2]}
 IMAGE = {"image": np.zeros((2, 2)), "extent": (0.0, 1.0, 0.0, 1.0)}
@@ -183,6 +185,7 @@ CASES = [
     ("value_kind", DumbbellChart, RANGES),
     ("sort_by", DumbbellChart, RANGES),
     ("connector_style", DumbbellChart, RANGES),
+    ("marker", ForestChart, FORESTS),
     ("layout", NetworkChart, EDGES),
     ("label_position", NetworkChart, EDGES),
     ("resolution", BasemapChart, "land"),
