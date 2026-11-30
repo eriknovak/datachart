@@ -12,7 +12,7 @@ from matplotlib import colors
 
 from datachart.charts import Heatmap
 from datachart.config import config
-from datachart.constants import COLOR_NORM, THEME
+from datachart.constants import COLOR_NORM, HEATMAP_ORDER, THEME
 from datachart.utils import Grid
 
 Z = [[1, 2, 3], [4, 5, 6]]
@@ -420,6 +420,209 @@ class TestMissingCells(unittest.TestCase):
         grid = Grid([Heatmap({"z": GAPPED})])
         (cells,) = _missing_cells(grid)
         self.assertEqual(len(cells.get_paths()), 2)
+
+
+# two blocks of rows, interleaved: rows 0 and 2 are alike, rows 1 and 3 too
+BLOCKS = {
+    "x": ["c0", "c1", "c2", "c3"],
+    "y": ["r0", "r1", "r2", "r3"],
+    "z": [[9, 1, 9, 1], [1, 8, 1, 8], [8, 2, 9, 1], [2, 9, 1, 9]],
+}
+
+
+# the alike rows and columns of BLOCKS, as pairs
+ROW_PAIRS = {frozenset({"r0", "r2"}), frozenset({"r1", "r3"})}
+COLUMN_PAIRS = {frozenset({"c0", "c2"}), frozenset({"c1", "c3"})}
+
+
+def _halves(labels):
+    """The two halves of four labels, as a set of pairs."""
+
+    return {frozenset(labels[:2]), frozenset(labels[2:])}
+
+
+def _pixels(figure):
+    figure.canvas.draw()
+    return np.asarray(figure.canvas.buffer_rgba()).copy()
+
+
+class TestHeatmapOrder(unittest.TestCase):
+    def tearDown(self):
+        plt.close("all")
+
+    def test_input_order_draws_the_same_figure(self):
+        unset = _pixels(Heatmap(BLOCKS, show_values=True))
+        given = _pixels(Heatmap(BLOCKS, show_values=True, order=HEATMAP_ORDER.INPUT))
+        np.testing.assert_array_equal(unset, given)
+
+    def test_an_unknown_order_raises(self):
+        with self.assertRaisesRegex(ValueError, "Invalid `order` value 'sorted'"):
+            Heatmap(BLOCKS, order="sorted")
+
+    def _drawn(self, figure):
+        """Each drawn cell keyed by its (y label, x label) pair."""
+
+        ax = figure.axes[0]
+        z = np.asarray(ax.images[0].get_array())
+        ys, xs = _tick_labels(ax, "y"), _tick_labels(ax, "x")
+        return (
+            ys,
+            xs,
+            {(y, x): z[i][j] for i, y in enumerate(ys) for j, x in enumerate(xs)},
+        )
+
+    def _input_cells(self):
+        return {
+            (y, x): BLOCKS["z"][i][j]
+            for i, y in enumerate(BLOCKS["y"])
+            for j, x in enumerate(BLOCKS["x"])
+        }
+
+    def test_cluster_rows_puts_alike_rows_together(self):
+        ys, xs, cells = self._drawn(Heatmap(BLOCKS, order=HEATMAP_ORDER.CLUSTER_ROWS))
+        self.assertEqual(xs, BLOCKS["x"])
+        self.assertEqual(_halves(ys), ROW_PAIRS)
+        self.assertEqual(cells, self._input_cells())
+
+    def test_cluster_columns_puts_alike_columns_together(self):
+        ys, xs, cells = self._drawn(
+            Heatmap(BLOCKS, order=HEATMAP_ORDER.CLUSTER_COLUMNS)
+        )
+        self.assertEqual(ys, BLOCKS["y"])
+        self.assertEqual(_halves(xs), COLUMN_PAIRS)
+        self.assertEqual(cells, self._input_cells())
+
+    def test_cluster_reorders_both_axes_and_repeats(self):
+        first = self._drawn(Heatmap(BLOCKS, order=HEATMAP_ORDER.CLUSTER))
+        second = self._drawn(Heatmap(BLOCKS, order=HEATMAP_ORDER.CLUSTER))
+        self.assertNotEqual(first[0], BLOCKS["y"])
+        self.assertNotEqual(first[1], BLOCKS["x"])
+        self.assertEqual(first[2], self._input_cells())
+        self.assertEqual(first[:2], second[:2])
+
+    def test_unnamed_cells_tick_at_their_input_index(self):
+        ax = Heatmap({"z": BLOCKS["z"]}, order=HEATMAP_ORDER.CLUSTER_ROWS).axes[0]
+        rows = [int(label) for label in _tick_labels(ax, "y")]
+        z = np.asarray(ax.images[0].get_array())
+        for i, row in enumerate(rows):
+            self.assertEqual(list(z[i]), BLOCKS["z"][row])
+
+    def test_cell_values_and_emphasis_follow_their_cells(self):
+        roles = [[None] * 4 for _ in range(4)]
+        roles[1][1] = "highlight"
+        figure = Heatmap(
+            {**BLOCKS, "emphasis": roles},
+            show_values=True,
+            order=HEATMAP_ORDER.CLUSTER,
+        )
+        ax = figure.axes[0]
+        ys, xs = _tick_labels(ax, "y"), _tick_labels(ax, "x")
+        for text in ax.texts:
+            j, i = text.get_position()
+            y, x = ys[round(i)], xs[round(j)]
+            expected = BLOCKS["z"][BLOCKS["y"].index(y)][BLOCKS["x"].index(x)]
+            self.assertEqual(text.get_text(), str(expected))
+        (outline,) = ax.patches
+        cell = (round(outline.get_y() + 0.5), round(outline.get_x() + 0.5))
+        self.assertEqual((ys[cell[0]], xs[cell[1]]), ("r1", "c1"))
+
+    def test_cell_names_given_as_tick_labels_move_with_their_cells(self):
+        figure = Heatmap(
+            {"z": BLOCKS["z"]},
+            yticklabels=BLOCKS["y"],
+            order=HEATMAP_ORDER.CLUSTER_ROWS,
+        )
+        ys, _, cells = self._drawn(figure)
+        self.assertEqual({y for y, _ in cells}, set(BLOCKS["y"]))
+        for i, y in enumerate(ys):
+            row = np.asarray(figure.axes[0].images[0].get_array())[i]
+            self.assertEqual(list(row), BLOCKS["z"][BLOCKS["y"].index(y)])
+
+    def test_tick_positions_on_a_clustered_axis_raise(self):
+        for labels in (["c0", "c2"], None):
+            with self.subTest(labels=labels):
+                with self.assertRaisesRegex(ValueError, "`xticks` would mark"):
+                    Heatmap(
+                        BLOCKS,
+                        xticks=[0, 2],
+                        xticklabels=labels,
+                        order=HEATMAP_ORDER.CLUSTER_COLUMNS,
+                    )
+
+    def test_tick_labels_not_one_per_cell_on_a_clustered_axis_raise(self):
+        with self.assertRaisesRegex(ValueError, "name each of the 4 cells, not 2"):
+            Heatmap(
+                {"z": BLOCKS["z"]},
+                yticklabels=np.array(["a", "b"]),
+                order=HEATMAP_ORDER.CLUSTER_ROWS,
+            )
+
+    def test_a_missing_cell_still_clusters_and_stays_missing(self):
+        z = [list(row) for row in BLOCKS["z"]]
+        z[2][1] = None
+        ys, _, cells = self._drawn(
+            Heatmap({**BLOCKS, "z": z}, order=HEATMAP_ORDER.CLUSTER_ROWS)
+        )
+        self.assertEqual(_halves(ys), ROW_PAIRS)
+        self.assertTrue(np.isnan(cells[("r2", "c1")]))
+
+    def test_a_single_row_keeps_its_axis_and_clusters_the_other(self):
+        data = {"x": BLOCKS["x"], "y": ["r0"], "z": [[9, 1, 8, 2]]}
+        ys, xs, _ = self._drawn(Heatmap(data, order=HEATMAP_ORDER.CLUSTER))
+        self.assertEqual(ys, ["r0"])
+        self.assertEqual(_halves(xs), COLUMN_PAIRS)
+
+    def test_a_single_cell_draws(self):
+        ys, xs, _ = self._drawn(Heatmap({"z": [[5]]}, order=HEATMAP_ORDER.CLUSTER))
+        self.assertEqual((ys, xs), (["0"], ["0"]))
+
+    def test_each_subplot_is_ordered_on_its_own(self):
+        # the second grid pairs rows 0 with 1 and 2 with 3
+        other = {
+            **BLOCKS,
+            "z": [[9, 1, 9, 1], [8, 2, 9, 1], [1, 8, 1, 8], [2, 9, 1, 9]],
+        }
+        figure = Heatmap(
+            [BLOCKS, other], subplots=True, order=HEATMAP_ORDER.CLUSTER_ROWS
+        )
+        expected = [ROW_PAIRS, {frozenset({"r0", "r1"}), frozenset({"r2", "r3"})}]
+        for ax, pairs in zip(figure.axes, expected):
+            self.assertEqual(_halves(_tick_labels(ax, "y")), pairs)
+
+    def test_an_empty_subplot_beside_a_filled_one_draws(self):
+        empty = {"z": [[None, None], [None, None]]}
+        figure = Heatmap([BLOCKS, empty], subplots=True, order=HEATMAP_ORDER.CLUSTER)
+        self.assertEqual(_tick_labels(figure.axes[1], "y"), ["0", "1"])
+
+    def test_a_grid_shaped_like_a_distance_matrix_clusters_quietly(self):
+        with warnings.catch_warnings():
+            warnings.simplefilter("error")
+            Heatmap(
+                {"z": [[0, 1, 2], [1, 0, 3], [2, 3, 0]]}, order=HEATMAP_ORDER.CLUSTER
+            )
+
+    def test_a_clustered_axis_the_subplots_share_raises(self):
+        for share, order in [
+            ("sharey", HEATMAP_ORDER.CLUSTER_ROWS),
+            ("sharex", HEATMAP_ORDER.CLUSTER_COLUMNS),
+            ("sharey", HEATMAP_ORDER.CLUSTER),
+        ]:
+            with self.subTest(share=share, order=order):
+                with self.assertRaisesRegex(ValueError, f"`{share}=True`"):
+                    # two datasets draw two subplots without `subplots=True`
+                    Heatmap([BLOCKS, BLOCKS], order=order, **{share: True})
+
+    def test_a_tuple_of_datasets_sharing_a_clustered_axis_raises(self):
+        with self.assertRaisesRegex(ValueError, "`sharey=True`"):
+            Heatmap((BLOCKS, BLOCKS), sharey=True, order=HEATMAP_ORDER.CLUSTER_ROWS)
+
+    def test_a_shared_axis_in_input_order_draws(self):
+        Heatmap(
+            [BLOCKS, BLOCKS],
+            subplots=True,
+            sharey=True,
+            order=HEATMAP_ORDER.CLUSTER_COLUMNS,
+        )
 
 
 if __name__ == "__main__":
