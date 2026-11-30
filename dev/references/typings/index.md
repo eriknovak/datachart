@@ -321,12 +321,12 @@ Bases: `TypedDict`
 
 The typing for the vertical line style.
 
-| ATTRIBUTE          | DESCRIPTION                                             |
-| ------------------ | ------------------------------------------------------- |
-| `plot_vline_color` | The color of the vertical line. **TYPE:** \`str         |
-| `plot_vline_style` | The style of the vertical line. **TYPE:** \`LINE_STYLE  |
-| `plot_vline_width` | The width of the vertical line. **TYPE:** \`int         |
-| `plot_vline_alpha` | The alpha value of the vertical line. **TYPE:** \`float |
+| ATTRIBUTE          | DESCRIPTION                                                                                 |
+| ------------------ | ------------------------------------------------------------------------------------------- |
+| `plot_vline_color` | The color of the vertical line. Defaults to the theme's general font color. **TYPE:** \`str |
+| `plot_vline_style` | The style of the vertical line. **TYPE:** \`LINE_STYLE                                      |
+| `plot_vline_width` | The width of the vertical line. **TYPE:** \`int                                             |
+| `plot_vline_alpha` | The alpha value of the vertical line. **TYPE:** \`float                                     |
 
 ### datachart.typings.HLineStyleAttrs
 
@@ -334,12 +334,12 @@ Bases: `TypedDict`
 
 The typing for the horizontal line style.
 
-| ATTRIBUTE          | DESCRIPTION                                               |
-| ------------------ | --------------------------------------------------------- |
-| `plot_hline_color` | The color of the horizontal line. **TYPE:** \`str         |
-| `plot_hline_style` | The style of the horizontal line. **TYPE:** \`LINE_STYLE  |
-| `plot_hline_width` | The width of the horizontal line. **TYPE:** \`int         |
-| `plot_hline_alpha` | The alpha value of the horizontal line. **TYPE:** \`float |
+| ATTRIBUTE          | DESCRIPTION                                                                                   |
+| ------------------ | --------------------------------------------------------------------------------------------- |
+| `plot_hline_color` | The color of the horizontal line. Defaults to the theme's general font color. **TYPE:** \`str |
+| `plot_hline_style` | The style of the horizontal line. **TYPE:** \`LINE_STYLE                                      |
+| `plot_hline_width` | The width of the horizontal line. **TYPE:** \`int                                             |
+| `plot_hline_alpha` | The alpha value of the horizontal line. **TYPE:** \`float                                     |
 
 ### datachart.typings.DLineStyleAttrs
 
@@ -347,12 +347,12 @@ Bases: `TypedDict`
 
 The typing for the diagonal line style.
 
-| ATTRIBUTE          | DESCRIPTION                                             |
-| ------------------ | ------------------------------------------------------- |
-| `plot_dline_color` | The color of the diagonal line. **TYPE:** \`str         |
-| `plot_dline_style` | The style of the diagonal line. **TYPE:** \`LINE_STYLE  |
-| `plot_dline_width` | The width of the diagonal line. **TYPE:** \`int         |
-| `plot_dline_alpha` | The alpha value of the diagonal line. **TYPE:** \`float |
+| ATTRIBUTE          | DESCRIPTION                                                                                 |
+| ------------------ | ------------------------------------------------------------------------------------------- |
+| `plot_dline_color` | The color of the diagonal line. Defaults to the theme's general font color. **TYPE:** \`str |
+| `plot_dline_style` | The style of the diagonal line. **TYPE:** \`LINE_STYLE                                      |
+| `plot_dline_width` | The width of the diagonal line. **TYPE:** \`int                                             |
+| `plot_dline_alpha` | The alpha value of the diagonal line. **TYPE:** \`float                                     |
 
 ### datachart.typings.BracketStyleAttrs
 
@@ -360,12 +360,12 @@ Bases: `TypedDict`
 
 The typing for the pairwise comparison bracket style.
 
-| ATTRIBUTE            | DESCRIPTION                                                       |
-| -------------------- | ----------------------------------------------------------------- |
-| `plot_bracket_color` | The color of the bracket line and its text. **TYPE:** \`str       |
-| `plot_bracket_width` | The width of the bracket line. **TYPE:** \`int                    |
-| `plot_bracket_tick`  | The length of the bracket's end ticks, in points. **TYPE:** \`int |
-| `plot_bracket_alpha` | The alpha value of the bracket. **TYPE:** \`float                 |
+| ATTRIBUTE            | DESCRIPTION                                                                                             |
+| -------------------- | ------------------------------------------------------------------------------------------------------- |
+| `plot_bracket_color` | The color of the bracket line and its text. Defaults to the theme's general font color. **TYPE:** \`str |
+| `plot_bracket_width` | The width of the bracket line. **TYPE:** \`int                                                          |
+| `plot_bracket_tick`  | The length of the bracket's end ticks, in points. **TYPE:** \`int                                       |
+| `plot_bracket_alpha` | The alpha value of the bracket. **TYPE:** \`float                                                       |
 
 ### datachart.typings.VSpanStyleAttrs
 

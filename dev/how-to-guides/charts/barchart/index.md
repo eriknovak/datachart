@@ -36,6 +36,7 @@ Every customization is either a keyword argument of `BarChart` or a `plot_bar_*`
 | add a title and axis labels                 | `title`, `xlabel`, `ylabel`                            | [Title, axis labels and ticks](#title-axis-labels-and-ticks)                                            |
 | rotate the tick labels                      | `xtickrotate`, `ytickrotate`                           | [Title, axis labels and ticks](#title-axis-labels-and-ticks)                                            |
 | fix the axis range                          | `xmin`, `xmax`, `ymin`, `ymax`                         | [Title, axis labels and ticks](#title-axis-labels-and-ticks)                                            |
+| zoom in on close values honestly            | a dumbbell chart instead of `ymin` above zero          | [Axis limits](#axis-limits)                                                                             |
 | resize the figure                           | `figsize`                                              | [Figure size and grid](#figure-size-and-grid)                                                           |
 | show grid lines                             | `show_grid`                                            | [Figure size and grid](#figure-size-and-grid)                                                           |
 | fix the aspect ratio of the axes            | `aspect_ratio`                                         | [Figure size and grid](#figure-size-and-grid)                                                           |
@@ -80,7 +81,7 @@ The full list of style attributes is in the [datachart.typings.BarStyleAttrs](ht
 
 ### Title, axis labels and ticks
 
-A chart without a title and axis labels leaves the reader guessing what the bars measure; `title`, `xlabel` and `ylabel` say it. Ten country names crowd the category axis, so `xtickrotate` (or `ytickrotate`) tilts them out of each other's way. `xmin`, `xmax`, `ymin` and `ymax` fix the axis range: bars encode value by length, so the value axis should start at zero, and a little headroom leaves space for labels added later.
+A chart without a title and axis labels leaves the reader guessing what the bars measure; `title`, `xlabel` and `ylabel` say it. Ten country names crowd the category axis, so `xtickrotate` (or `ytickrotate`) tilts them out of each other's way. `xmin`, `xmax`, `ymin` and `ymax` fix the axis range: bars encode value by length, so the value axis should start at zero ([Axis limits](#axis-limits) shows why), and a little headroom leaves space for labels added later.
 
 ```
 BarChart(
@@ -547,6 +548,48 @@ BarChart(
     # draw the error bars
     show_yerr=True,
     ymin=0,
+).show()
+```
+
+### Axis limits
+
+Close values tempt a cut axis. The Paris gold medals of the last six countries run from 16 down to 12, and on a full axis their bars look nearly level. Raising `ymin` (or `xmin` for horizontal bars) above zero zooms in, but a bar encodes its value by its length from zero, so every comparison now lies: with `ymin=10`, Britain's 14 golds draw twice as tall as Germany's 12. `BarChart` still draws the chart, and warns that the value axis is cut:
+
+```
+BarChart(
+    data=golds_2024,
+    title="Paris 2024 gold medals, on a cut axis",
+    xlabel="Country",
+    ylabel="Gold medals",
+    xtickrotate=45,
+    # a lower limit above zero cuts every bar
+    ymin=10,
+).show()
+```
+
+When the differences are the point, show them by position, not by length. A [dumbbell chart](https://eriknovak.github.io/datachart/dev/how-to-guides/charts/dumbbellchart/index.md) puts a dot at each value, so its axis may start near the data, and pairing each Paris count with the Tokyo 2020 one (`golds_2020`, from the overlay above) shows how each country moved. A cut on purpose is still possible: the standard `warnings` filters silence the warning.
+
+```
+from datachart.charts import DumbbellChart
+
+golds_change = [
+    {"label": tokyo["label"], "start": tokyo["y"], "end": paris["y"]}
+    for tokyo, paris in zip(golds_2020, golds_2024)
+]
+
+DumbbellChart(
+    data=golds_change,
+    # name the two ends in the legend
+    start_name="Tokyo 2020",
+    end_name="Paris 2024",
+    title="Gold medals, Tokyo 2020 to Paris 2024",
+    xlabel="Gold medals",
+    ylabel="Country",
+    # dots encode position, so the axis may start near the data
+    xmin=5,
+    # room past 40, so the leading dots draw whole
+    xmax=42,
+    legend={"location": LEGEND_LOCATION.LOWER_RIGHT},
 ).show()
 ```
 

@@ -43,6 +43,7 @@ Every customization is either a keyword argument of `BoxPlot` or a `plot_box_*` 
 | hide the outliers                             | `show_outliers`                                               | [Showing and hiding outliers](#showing-and-hiding-outliers)                                             |
 | check whether two medians differ              | `show_notch`                                                  | [Notched boxes](#notched-boxes)                                                                         |
 | print the median of each box                  | `show_values`, `value_format`                                 | [Value labels](#value-labels)                                                                           |
+| show how many values each box holds           | `show_count`, or a `RaincloudPlot`                            | [Sample size](#sample-size)                                                                             |
 | highlight some boxes, mute the rest           | `emphasis`, `emphasis_rule`                                   | [Emphasis](#emphasis)                                                                                   |
 | mark a threshold or a summary value           | `hlines`, `vlines`, `dlines`                                  | [Reference lines](#reference-lines)                                                                     |
 | compare two groups with a bracket             | `brackets`                                                    | [Brackets](#brackets)                                                                                   |
@@ -246,6 +247,42 @@ BoxPlot(
     ylabel="Body mass (g)",
     yticks_format=VALUE_FORMAT.THOUSANDS,
     figsize=FIG_SIZE.FULL_SHORT,
+    show_grid=SHOW_GRID.Y,
+).show()
+```
+
+### Sample size
+
+A box of 8 values looks as solid as a box of 1,000, so the reader cannot tell how far to trust each summary. `show_count=True` adds the number of values behind each box under its label, as `n = 151`, with a thousands separator for large groups. Only finite values count: a `None`, NaN or infinite value is left out of the count, as it is left out of the box. The counts follow the boxes through `sort` and `orientation`, are added to any `xticklabels` you pass, and stay in a [Panel](https://eriknovak.github.io/datachart/dev/how-to-guides/utility/panel/index.md) or a [Grid](https://eriknovak.github.io/datachart/dev/how-to-guides/utility/grid/index.md). Subplots that share the group axis share one set of tick labels, so there the counts are dropped with a warning. Here the counts say what the boxes alone hide: the Chinstrap box rests on 68 penguins, fewer than half of the 151 Adelie.
+
+```
+BoxPlot(
+    data=body_mass,
+    # add the number of penguins under each species
+    show_count=True,
+    title="Body mass of Palmer penguins, with the penguin counts",
+    xlabel="Species",
+    ylabel="Body mass (g)",
+    yticks_format=VALUE_FORMAT.THOUSANDS,
+    figsize=FIG_SIZE.FULL_SHORT,
+    show_grid=SHOW_GRID.Y,
+).show()
+```
+
+A count is a number to read. A [datachart.charts.RaincloudPlot](https://eriknovak.github.io/datachart/dev/references/charts/raincloudplot/#datachart.charts.RaincloudPlot) shows the sample size instead: it draws every value as a point beside a slim box, with the shape of the distribution on the other side. The sparse Chinstrap rain beside the dense Adelie rain shows the difference in size without a number. The two ways combine, since `show_count` works on the raincloud too; the [Raincloud Plot](https://eriknovak.github.io/datachart/dev/how-to-guides/charts/raincloudplot/index.md) guide covers the rest.
+
+```
+from datachart.charts import RaincloudPlot
+
+RaincloudPlot(
+    data=body_mass,
+    # the rain draws every penguin; the counts name its size
+    show_count=True,
+    title="Body mass of Palmer penguins, every penguin",
+    xlabel="Species",
+    ylabel="Body mass (g)",
+    yticks_format=VALUE_FORMAT.THOUSANDS,
+    figsize=FIG_SIZE.FULL_MEDIUM,
     show_grid=SHOW_GRID.Y,
 ).show()
 ```
