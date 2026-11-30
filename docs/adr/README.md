@@ -101,6 +101,7 @@ theme faces out of the wheel.
 
 - [0037](0037-temporal-axis.md) — The axis kind is a panel snapshot, and date strings are never parsed (amended by [0082](0082-missing-values-not-drawn.md))
 - [0056](0056-centred-norm-and-diverging-colormap.md) — A centred norm selects the theme's diverging colormap
+- [0093](0093-cut-value-axis-warning.md) — A user limit that cuts length-from-zero marks off from zero warns
 
 ## Annotations and reference marks
 
