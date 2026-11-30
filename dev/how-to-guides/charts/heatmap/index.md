@@ -54,12 +54,14 @@ Every customization is either a keyword argument of `Heatmap` or a `plot_heatmap
 | restyle or hide the no-data cells          | `style={"plot_heatmap_missing_color": ..., "plot_heatmap_missing_hatch": ...}` | [Missing cells](#missing-cells)                                                                         |
 | show only part of the table                | `xmin`, `xmax`, `ymin`, `ymax`                                                 | [Axis range](#axis-range)                                                                               |
 | use dates as row or column labels          | `date` objects as `x` or `y`, `xticks_format`, `yticks_format`                 | [Date labels](#date-labels)                                                                             |
+| put alike rows or columns together         | `order`                                                                        | [Row and column order](#row-and-column-order)                                                           |
 | save the chart to a file                   | `save_figure`                                                                  | [Saving Figures](https://eriknovak.github.io/datachart/dev/how-to-guides/utility/saving/index.md) guide |
 
 The parameters that accept a constant, with the class in [datachart.constants](https://eriknovak.github.io/datachart/dev/references/constants/index.md) that lists its values:
 
 | Parameter                                                       | Constant                                                                                                                                                                                                                                                                                                                                                           |
 | --------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `order`                                                         | [`HEATMAP_ORDER`](https://eriknovak.github.io/datachart/dev/references/constants/#datachart.constants.HEATMAP_ORDER)                                                                                                                                                                                                                                               |
 | `xticks_format`                                                 | [`VALUE_FORMAT`](https://eriknovak.github.io/datachart/dev/references/constants/#datachart.constants.VALUE_FORMAT), [`DATE_FORMAT`](https://eriknovak.github.io/datachart/dev/references/constants/#datachart.constants.DATE_FORMAT)                                                                                                                               |
 | `figsize`                                                       | [`FIG_SIZE`](https://eriknovak.github.io/datachart/dev/references/constants/#datachart.constants.FIG_SIZE)                                                                                                                                                                                                                                                         |
 | `legend={"location": ..., "alignment": ...}`                    | [`LEGEND_LOCATION`](https://eriknovak.github.io/datachart/dev/references/constants/#datachart.constants.LEGEND_LOCATION), [`LEGEND_ALIGN`](https://eriknovak.github.io/datachart/dev/references/constants/#datachart.constants.LEGEND_ALIGN)                                                                                                                       |
@@ -454,6 +456,39 @@ Heatmap(
     xticks_format=DATE_FORMAT.YEAR_MONTH,
     xtickrotate=45,
 ).show()
+```
+
+### Row and column order
+
+A table's rows rarely arrive in an order that helps the reader. Listed alphabetically, the six cities put Cairo next to Ljubljana and Reykjavik next to Singapore, so the eye has to jump across the chart to find the cities whose years look alike. `order` reorders the rows, the columns or both so that alike ones sit together, with a [HEATMAP_ORDER](https://eriknovak.github.io/datachart/dev/references/constants/#datachart.constants.HEATMAP_ORDER) member: `INPUT` keeps the order given (the default), `CLUSTER_ROWS` and `CLUSTER_COLUMNS` reorder one axis, and `CLUSTER` reorders both. The order comes from a hierarchical clustering of the rows or columns (average linkage on the Euclidean distance between their values), so the same table always gives the same order. The row and column names, the cell values and an `emphasis` grid move with their cells, and a missing cell stays missing.
+
+Here only the rows are clustered, because the months already have an order the reader expects. The three European cities with cold winters come together, and Sydney's mild southern winter puts it with Cairo and Singapore. Each subplot of a figure with several tables is ordered on its own, so clustering an axis the subplots share (`sharey` with clustered rows, `sharex` with clustered columns) raises an error. So do `xticks` or `yticks` on a clustered axis, because positions stay put while the cells move; name every cell through `x`, `y` or one tick label per cell instead.
+
+```
+from datachart.constants import HEATMAP_ORDER
+
+# the cities in alphabetical order, as a lookup table would list them
+alphabetical = sorted(zip(CITIES, TEMPERATURES))
+by_name = {
+    "x": MONTHS,
+    "y": [city for city, _ in alphabetical],
+    "z": [row for _, row in alphabetical],
+}
+
+for order in [HEATMAP_ORDER.INPUT, HEATMAP_ORDER.CLUSTER_ROWS]:
+    Heatmap(
+        data=by_name,
+        # put alike cities together; the months keep their calendar order
+        order=order,
+        style={"plot_heatmap_cmap": COLORS.Coolwarm},
+        vmin=-30,
+        vmax=30,
+        title=f"Mean monthly temperature (°C), '{order}' order",
+        xlabel="Month",
+        ylabel="City",
+        figsize=FIG_SIZE.FULL_MEDIUM,
+        show_colorbar=True,
+    ).show()
 ```
 
 ## Real-World Examples
