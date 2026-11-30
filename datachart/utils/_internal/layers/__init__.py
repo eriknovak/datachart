@@ -81,6 +81,7 @@ from .grid import (
     HEXBIN_REDUCERS,
     HeatmapLayer,
     HexbinLayer,
+    cluster_heatmap_charts,
     contour_levels,
     heatmap_units,
 )

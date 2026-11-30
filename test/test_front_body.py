@@ -338,6 +338,7 @@ class TestRenderSplit(unittest.TestCase):
                 "title": "T",
                 "show_colorbar": True,
                 "show_values": None,
+                "order": None,
                 "show_legend": None,
                 "subplots": None,
                 "xlabel": None,

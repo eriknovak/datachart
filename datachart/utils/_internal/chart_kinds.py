@@ -58,6 +58,7 @@ from .layers import (
     NetworkLayer,
     RADIAL_LAYER_TYPES,
     build_raincloud_layers,
+    cluster_heatmap_charts,
     rank_bump_charts,
     sort_dumbbell_charts,
     sort_forest_charts,
@@ -116,6 +117,7 @@ from ...constants import (
     GANTT_DATE_PERIOD,
     GANTT_SORT_KEY,
     GANTT_VALUE,
+    HEATMAP_ORDER,
     HEXBIN_REDUCE,
     LINE_MARKER,
     LINE_STYLE,
@@ -327,8 +329,8 @@ class ChartKind:
         emphasis_by: The rule's default summary of a unit's values.
         emphasis_ranks: The rule reads ranks, best when lowest.
         prepare: Rewrites the charts before the rule reads them.
-        order: Reorders the records after the rule, which breaks ties on
-            input order.
+        order: Reorders the records, or the cells of each, after the rule,
+            which breaks ties on input order.
     """
 
     name: str
@@ -957,6 +959,7 @@ _KINDS = (
         "heatmap",
         "heatmap",
         HeatmapLayer,
+        domains={"order": HEATMAP_ORDER},
         chart_keys=frozenset(
             {"colorbar", "norm", "value_format", "vcenter", "vmax", "vmin"}
         ),
@@ -974,6 +977,7 @@ _KINDS = (
         gridless=_always,
         warns_subplot_legend=False,
         emphasis_units=heatmap_units,
+        order=cluster_heatmap_charts,
     ),
     ChartKind(
         "contourchart",
@@ -1367,7 +1371,7 @@ def build_layers(chart_type: str, charts: List[dict], settings: dict) -> List[La
     if kind.prepare is not None:
         charts = kind.prepare(charts, settings)
     if kind.emphasis_units is not None:
-        # the rule breaks ties on input order, so it runs before the sort
+        # the rule breaks ties on input order, so it runs before the reorder
         charts = apply_emphasis_rule(kind, charts, settings)
     if kind.order is not None:
         charts = kind.order(charts, settings)

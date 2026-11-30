@@ -49,6 +49,7 @@ from ....constants import (
     CALENDAR_WEEKDAY,
     COLORBAR_LOCATION,
     CONTOUR_LEVELS,
+    HEATMAP_ORDER,
     HEXBIN_REDUCE,
     COLOR_NORM,
     ORIENTATION,
@@ -1610,3 +1611,132 @@ def heatmap_units(charts: List[dict], settings: dict, by) -> tuple:
                     units.append((value, _fill_role(roles[i], j)))
         filled.append({**chart, "data": {**chart["data"], "emphasis": roles}})
     return filled, units
+
+
+# the heatmap orders that cluster the rows and the columns
+CLUSTERED_ROWS = (HEATMAP_ORDER.CLUSTER, HEATMAP_ORDER.CLUSTER_ROWS)
+CLUSTERED_COLUMNS = (HEATMAP_ORDER.CLUSTER, HEATMAP_ORDER.CLUSTER_COLUMNS)
+
+
+def heatmap_leaf_order(z: np.ndarray) -> np.ndarray:
+    """The rows of `z` in the leaf order of their hierarchical clustering.
+
+    Average linkage on Euclidean distance; the same grid gives the same order.
+    A missing cell counts as its row's mean, or the grid's mean in a row with
+    no value. Fewer than two rows, or a grid with no value, keep their order.
+    """
+
+    from scipy.cluster.hierarchy import leaves_list, linkage
+    from scipy.spatial.distance import pdist
+
+    # fewer than two rows, or an empty subplot, have nothing to cluster
+    if len(z) < 2 or np.isnan(z).all():
+        return np.arange(len(z))
+
+    # fill the missing cells for the distance only
+    with warnings.catch_warnings():
+        # an all-missing row has no mean; it takes the grid's below
+        warnings.simplefilter("ignore", RuntimeWarning)
+        row_means = np.nanmean(z, axis=1, keepdims=True)
+    row_means = np.where(np.isnan(row_means), np.nanmean(z), row_means)
+    filled = np.where(np.isnan(z), row_means, z)
+
+    # distances given outright: a square grid is never taken for a distance matrix
+    return leaves_list(linkage(pdist(filled, metric="euclidean"), method="average"))
+
+
+def _ordered(values, indices) -> list:
+    """`values` at `indices`, in their order."""
+
+    return [values[k] for k in indices]
+
+
+def cluster_heatmap_charts(charts: List[dict], settings: dict) -> List[dict]:
+    """The charts with rows, columns or both in clustering order (`order`).
+
+    Each chart is ordered on its own. The `x` and `y` labels, the `emphasis`
+    grid, and tick labels given without positions move with their cells;
+    unnamed rows and columns are named by their input index. Raises
+    `ValueError` when a clustered axis is shared by subplots, has tick
+    positions, or has tick labels that are not one per cell, since each
+    would name other cells.
+    """
+
+    order = settings.get("order") or HEATMAP_ORDER.DEFAULT
+    if order == HEATMAP_ORDER.INPUT:
+        return charts
+
+    # names that cannot follow their cells raise rather than misname them
+    clustered_axes = [
+        axis
+        for axis, clustered in (("y", CLUSTERED_ROWS), ("x", CLUSTERED_COLUMNS))
+        if order in clustered
+    ]
+    for axis in clustered_axes:
+        # each subplot clusters on its own, so a shared axis shows one's names
+        if len(charts) > 1 and settings.get(f"share{axis}"):
+            raise ValueError(
+                f"Heatmap `order={order!r}` orders each subplot on its own, "
+                f"so it cannot take `share{axis}=True`."
+            )
+        # given positions stay where they are while the cells move
+        for chart in charts:
+            ticks = chart.get(f"{axis}ticks")
+            if ticks is not None and len(ticks) > 0:
+                raise ValueError(
+                    f"Heatmap `order={order!r}` moves the cells, so "
+                    f"`{axis}ticks` would mark other cells; name the cells "
+                    f"with `{axis}` or one `{axis}ticklabels` entry per cell."
+                )
+
+    ordered = []
+    for chart in charts:
+        # order the grid
+        z = get_chart_grid(chart, "heatmap", dtype=object)[2].tolist()
+        values = np.array(
+            [[np.nan if value is None else value for value in row] for row in z],
+            dtype=float,
+        )
+        n_rows, n_cols = values.shape
+        rows = (
+            heatmap_leaf_order(values) if order in CLUSTERED_ROWS else np.arange(n_rows)
+        )
+        cols = (
+            heatmap_leaf_order(values.T)
+            if order in CLUSTERED_COLUMNS
+            else np.arange(n_cols)
+        )
+
+        # move the cells and the names with them
+        roles = heatmap_cell_roles(chart, z)
+        x, y = (get_chart_data(axis, chart) for axis in ("x", "y"))
+        data = {
+            **chart["data"],
+            "z": [[z[i][j] for j in cols] for i in rows],
+            "emphasis": [[roles[i][j] for j in cols] for i in rows],
+            "x": _ordered(list(range(n_cols)) if x is None else list(x), cols),
+            "y": _ordered(list(range(n_rows)) if y is None else list(y), rows),
+        }
+        moved = {**chart, "data": data}
+        for axis, axis_order in (("x", cols), ("y", rows)):
+            labels = chart.get(f"{axis}ticklabels")
+            # a label list of another length falls back to position numbers
+            if (
+                axis in clustered_axes
+                and labels is not None
+                and len(labels) not in (0, len(axis_order))
+            ):
+                raise ValueError(
+                    f"Heatmap `order={order!r}` moves the cells, so "
+                    f"`{axis}ticklabels` must name each of the "
+                    f"{len(axis_order)} cells, not {len(labels)}."
+                )
+            # labels given without positions, one per cell, name the cells
+            if (
+                chart.get(f"{axis}ticks") is None
+                and labels is not None
+                and len(labels) == len(axis_order)
+            ):
+                moved[f"{axis}ticklabels"] = _ordered(list(labels), axis_order)
+        ordered.append(moved)
+    return ordered

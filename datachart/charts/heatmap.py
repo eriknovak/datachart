@@ -18,6 +18,7 @@ from ..constants import (
     SHOW_GRID,
     VALUE_FORMAT,
     DATE_FORMAT,
+    HEATMAP_ORDER,
 )
 
 # ================================================
@@ -44,6 +45,7 @@ def Heatmap(
     show_grid: Optional[Union[SHOW_GRID, str, bool]] = None,
     show_colorbar: Optional[bool] = None,
     show_values: Optional[bool] = None,
+    order: Optional[Union[HEATMAP_ORDER, str]] = None,
     aspect_ratio: Optional[Union[ASPECT_RATIO, str]] = None,
     subplots: Optional[bool] = None,
     max_cols: Optional[int] = None,
@@ -142,6 +144,18 @@ def Heatmap(
             widest value does not fit a cell at the theme's font size, no value
             is written and a warning suggests a larger figure or a shorter
             `value_format`.
+        order: Whether rows and columns keep the input order or are
+            reordered so that similar ones sit together, one of
+            [`HEATMAP_ORDER`][datachart.constants.HEATMAP_ORDER] (the input
+            order by default). A clustered axis follows a hierarchical
+            clustering (average linkage on Euclidean distance) of its rows or
+            columns; the `x` and `y` labels, the `emphasis` grid, and
+            `xticklabels` or `yticklabels` given without positions move with
+            their cells. Each subplot's grid is ordered on its own. A
+            clustered axis that the subplots share (`sharey` with clustered
+            rows, `sharex` with clustered columns), has `xticks` or `yticks`
+            positions, or has tick labels that are not one per cell, raises
+            `ValueError`, since its names could not follow their cells.
         aspect_ratio: The aspect ratio of the axes ("auto" or "equal"). See
             [`ASPECT_RATIO`][datachart.constants.ASPECT_RATIO].
         subplots: Whether to create separate subplots for each heatmap.

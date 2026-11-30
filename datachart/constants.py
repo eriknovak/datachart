@@ -93,6 +93,7 @@ Classes:
     DUMBBELL_VALUE:          `value_kind` of `DumbbellChart`.
     DUMBBELL_SORT_KEY:       `sort_by` of `DumbbellChart`.
     RIDGELINE_SCALE:         `ridge_scale` of `RidgelinePlot`.
+    HEATMAP_ORDER:           `order` of `Heatmap`.
     CONTOUR_LEVELS:          `levels` of `ContourChart`.
     HEXBIN_REDUCE:           `reduce` of `HexbinChart`.
     NETWORK_LAYOUT:          `layout` of `NetworkChart`.
@@ -156,6 +157,7 @@ __all__ = [
     "DUMBBELL_VALUE",
     "DUMBBELL_SORT_KEY",
     "RIDGELINE_SCALE",
+    "HEATMAP_ORDER",
     "CONTOUR_LEVELS",
     "HEXBIN_REDUCE",
     "NETWORK_LAYOUT",
@@ -1268,6 +1270,40 @@ class HEXBIN_REDUCE(Domain):
     MEDIAN = "median"
     MIN = "min"
     MAX = "max"
+
+
+class HEATMAP_ORDER(Domain):
+    """The supported heatmap row and column orders.
+
+    Passed as the `order` setting of heatmaps: whether rows and columns keep
+    the input order or are reordered so that similar ones sit together. A
+    clustered axis follows the leaf order of a hierarchical clustering
+    (average linkage on Euclidean distance) of its rows or columns, so a
+    matrix that holds blocks shows them as blocks. The `x` and `y` labels
+    move with their columns and rows.
+
+    Examples:
+        >>> from datachart.constants import HEATMAP_ORDER
+        >>> HEATMAP_ORDER.DEFAULT
+        "input"
+
+    Attributes:
+        DEFAULT (str): The default order. Same as `HEATMAP_ORDER.INPUT`.
+        INPUT (str): Rows and columns in the order given. Equals to `"input"`.
+        CLUSTER (str): Rows and columns both reordered by clustering.
+            Equals to `"cluster"`.
+        CLUSTER_ROWS (str): Rows reordered by clustering, columns kept.
+            Equals to `"cluster_rows"`.
+        CLUSTER_COLUMNS (str): Columns reordered by clustering, rows kept.
+            Equals to `"cluster_columns"`.
+
+    """
+
+    DEFAULT = "input"
+    INPUT = "input"
+    CLUSTER = "cluster"
+    CLUSTER_ROWS = "cluster_rows"
+    CLUSTER_COLUMNS = "cluster_columns"
 
 
 class BASEMAP_FEATURE(Domain):
