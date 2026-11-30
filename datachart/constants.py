@@ -100,6 +100,7 @@ Classes:
                              `chart_default_network_label_position` config
                              attribute.
     SCATTER_MATRIX_DIAGONAL: `diagonal` of `ScatterMatrix`.
+    REGRESSION_MODE:         `regression_mode` of `ScatterChart`.
     BASEMAP_FEATURE:         `data` of `BasemapChart`; the `feature` of its
                              `geometry`.
     BASEMAP_RESOLUTION:      `resolution` of `BasemapChart`.
@@ -160,6 +161,7 @@ __all__ = [
     "NETWORK_LAYOUT",
     "NETWORK_LABEL_POSITION",
     "SCATTER_MATRIX_DIAGONAL",
+    "REGRESSION_MODE",
     "BASEMAP_FEATURE",
     "BASEMAP_RESOLUTION",
 ]
@@ -1689,6 +1691,34 @@ class SCATTER_MATRIX_DIAGONAL(Domain):
     HIST = "hist"
     KDE = "kde"
     BLANK = "none"
+
+
+class REGRESSION_MODE(Domain):
+    """The supported scatter chart regression modes.
+
+    Passed as the `regression_mode` setting of the scatter chart: which
+    points each regression line and correlation readout is computed over.
+    Fitting each hue group on its own shows the trend inside the groups,
+    which a fit over the pooled points can reverse (Simpson's paradox).
+
+    ![REGRESSION_MODE at a glance](../assets/imgs/const-regression-mode.svg){ width="100%" }
+
+    Examples:
+        >>> from datachart.constants import REGRESSION_MODE
+        >>> REGRESSION_MODE.GROUP
+        "group"
+
+    Attributes:
+        DEFAULT (str): The default mode. Same as `REGRESSION_MODE.OVERALL`.
+        OVERALL (str): One fit over every drawn point. Equals to `"overall"`.
+        GROUP (str): One fit per hue group, drawn in the group's color;
+            without a `hue` column, the same as `OVERALL`. Equals to `"group"`.
+
+    """
+
+    DEFAULT = "overall"
+    OVERALL = "overall"
+    GROUP = "group"
 
 
 class GANTT_DATE_PERIOD(Domain):

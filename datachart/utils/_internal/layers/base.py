@@ -1367,8 +1367,6 @@ class PointLabelMixin:
 
     label_spots = POINT_LABEL_SPOTS
     labels_past_mark = True
-    # only the scatter layer reserves a correlation box among the obstacles
-    show_correlation = False
 
     def _init_point_labels(self) -> None:
         # point labels wear the text font; alignment comes from their spot

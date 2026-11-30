@@ -102,7 +102,7 @@ from .ticks import (
 )
 from .line import _stack_slots
 from .bar import _hist_stack_slots
-from .scatter import CORRELATION_BOX_CORNER, _axis_numbers
+from .scatter import _axis_numbers
 from .group import pack_swarms
 from .parallel import compute_parallel_stats
 from .radial import _radial_theta
@@ -120,13 +120,6 @@ POINT_LABEL_CLEAR = 1e-6
 
 # passes of the end-label spread per label; a chain resolves in about one each
 END_LABEL_SPREAD_PASSES = 10
-
-
-# the widest correlation readout, for reserving its corner box
-CORRELATION_BOX_TEXT = "r = -0.000"
-
-
-CORRELATION_BOX_PAD = 0.3
 
 
 # radial furniture defaults: compass and calendar conventions (ADR 0015)
@@ -2964,8 +2957,6 @@ class Panel:
                                     layer.label_spots,
                                 )
                             )
-                if layer.show_correlation:
-                    obstacles.append(self._correlation_box(top_ax, layer))
                 obstacles.extend(layer.label_obstacles(owner_ax))
         if entries:
             _draw_point_labels(top_ax, entries, obstacles)
@@ -2984,20 +2975,6 @@ class Panel:
         for labels in sides.values():
             if len(labels) > 1:
                 _spread_labels(labels, horizontal)
-
-    @staticmethod
-    def _correlation_box(ax, layer) -> tuple:
-        """The display-space box the layer's correlation readout occupies."""
-
-        px_per_pt = ax.figure.dpi / 72.0
-        fontsize = layer.correlation_font["fontsize"]
-        w, h = (v * px_per_pt for v in _text_size(fontsize, CORRELATION_BOX_TEXT))
-        # matplotlib pads a text box by 0.3 font sizes unless the boxstyle says
-        pad = CORRELATION_BOX_PAD * fontsize * px_per_pt
-        if layer.correlation_bbox is None:
-            pad = 0.0
-        x0, y1 = ax.transAxes.transform(CORRELATION_BOX_CORNER)
-        return (x0 - pad, y1 - h - pad, x0 + w + pad, y1 + pad)
 
     def _clearance_points(self, group_axes, horizontal):
         """The panel's data in display coordinates, for connector scoring."""
