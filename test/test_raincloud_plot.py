@@ -57,6 +57,11 @@ class TestRaincloudLayers(unittest.TestCase):
         self.assertEqual([l.kind for l in layers], ["violin", "swarm", "box"] * 2)
         self.assertIs(layers[0].chart, layers[2].chart)
 
+    def test_tick_labels_count_each_group_once(self):
+        ax = RaincloudPlot(group_data(n=12), show_count=True).axes[0]
+        texts = [t.get_text() for t in ax.get_xticklabels()]
+        self.assertEqual(texts, ["A\nn = 12", "B\nn = 12", "C\nn = 12"])
+
     def test_vertical_cloud_right_box_and_rain_left(self):
         figure = RaincloudPlot(group_data())
         ax = figure.axes[0]

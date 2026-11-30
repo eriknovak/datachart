@@ -54,6 +54,7 @@ def RaincloudPlot(
     show_grid: Optional[Union[SHOW_GRID, str, bool]] = None,
     show_outliers: Optional[bool] = None,
     show_values: Optional[bool] = None,
+    show_count: Optional[bool] = None,
     value_format: Optional[Union[VALUE_FORMAT, str]] = None,
     swarm_mode: Optional[Union[SWARM_MODE, str]] = None,
     jitter: Optional[float] = None,
@@ -192,6 +193,9 @@ def RaincloudPlot(
         show_outliers: Whether the box shows outliers.
         show_values: Whether to print each group's median beside its box, and
             its minimum and maximum beside the rain points holding them.
+        show_count: Whether to add each group's sample size under its label, as
+            `n = 1,000`: the number of finite values the raincloud summarises.
+            Ignored where subplots share the category axis.
         value_format: Format string for the value labels: a
             [`VALUE_FORMAT`][datachart.constants.VALUE_FORMAT] constant or any
             `"{x:.1f}"`, `"{:.1f}%"`, or `"%g"` style string.

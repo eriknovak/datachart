@@ -1206,6 +1206,7 @@ _SHARED = (
     SharedParameter("sort", Union[SORT, str]),
     SharedParameter("bar_mode", Union[BAR_MODE, str]),
     SharedParameter("show_values", bool, theme_default="chart_default_show_values"),
+    SharedParameter("show_count", bool),
     SharedParameter("value_step", int),
     SharedParameter("show_yerr", bool),
     SharedParameter("show_area", bool),

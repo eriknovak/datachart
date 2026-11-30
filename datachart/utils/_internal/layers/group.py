@@ -326,6 +326,12 @@ class BoxLayer(GroupLayer):
         self.median_style = get_box_median_style(self.style)
         self.whisker_style = get_box_whisker_style(self.style)
         self.cap_style = get_box_cap_style(self.style)
+        # the values the box summarises: missing ones are never drawn (ADR 0082)
+        self.counts = (
+            {label: [len(v)] for label, v in grouped_values(self.chart).items()}
+            if self.settings.get("show_count")
+            else {}
+        )
         self._resolve_value_labels()
         if self.settings.get("outline"):
             self._apply_outline()
@@ -427,6 +433,9 @@ class BoxLayer(GroupLayer):
 
     def legend_handles(self):
         return self.body_legend_handles()
+
+    def category_counts(self) -> dict:
+        return self.counts
 
     def _clip_to_side(self, bp: dict, positions: list) -> None:
         """Keep the box, median, and caps on one side of each box center."""
@@ -2043,6 +2052,20 @@ class ViolinLayer(GroupLayer):
             else None
         )
         self.split_values = []
+        self.counts = self._count_bodies() if self.settings.get("show_count") else {}
+
+    def _count_bodies(self) -> dict:
+        """Label -> the finite values per body, split halves in split order."""
+
+        _, grouped = self._group()
+        sides = self.split_values or [None]
+        return {
+            label: [len(grouped[label].get(side, ())) for side in sides]
+            for label in grouped
+        }
+
+    def category_counts(self) -> dict:
+        return self.counts
 
     def legend_handles(self):
         if self.color_by_group:
@@ -2565,6 +2588,8 @@ def build_raincloud_layers(chart: dict, settings: dict) -> List[Layer]:
             **settings,
             # the box prints the median and the rain the extremes (ADR 0033)
             "show_values": False,
+            # the box counts the same values once
+            "show_count": False,
             "inner": VIOLIN_INNER.NO_INNER,
             "split": None,
             "side": 1,

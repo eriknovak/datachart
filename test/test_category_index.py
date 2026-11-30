@@ -7,9 +7,9 @@ import matplotlib.pyplot as plt
 import numpy as np
 import pytest
 
-from datachart.charts import BarChart, BoxPlot, RadialChart
+from datachart.charts import BarChart, BoxPlot, RadialChart, ViolinPlot
 from datachart.constants import RADIAL_TYPE
-from datachart.utils import Panel
+from datachart.utils import Grid, Panel
 
 
 @pytest.fixture(autouse=True)
@@ -198,3 +198,53 @@ class TestRadial:
         )
         a, b = 0.0, round(np.pi, 6)
         assert extents == sorted([(a, 0, 1), (b, 0, 2), (a, 1, 2), (b, 2, 7)])
+
+
+class TestCategoryCounts:
+    def test_box_tick_labels_show_finite_counts(self):
+        data = [{"label": "A", "value": v} for v in range(1000)]
+        data += [
+            {"label": "B", "value": v} for v in (1, 2, None, float("nan"), float("inf"))
+        ]
+        ax = BoxPlot(data, show_count=True).axes[0]
+        assert [t.get_text() for t in ax.get_xticklabels()] == [
+            "A\nn = 1,000",
+            "B\nn = 2",
+        ]
+
+    def test_box_over_violin_of_same_values_counts_once(self):
+        data = [{"label": "A", "value": float(v)} for v in range(6)]
+        fig = Panel([ViolinPlot(data, show_count=True), BoxPlot(data, show_count=True)])
+        assert fig.axes[0].get_xticklabels()[0].get_text() == "A\nn = 6"
+
+    def test_shared_category_axis_warns_and_drops_counts(self):
+        small = [{"label": label, "value": v} for label in "AB" for v in range(5)]
+        large = [{"label": label, "value": v} for label in "AB" for v in range(9)]
+        with pytest.warns(UserWarning, match="show_count"):
+            fig = BoxPlot([small, large], subplots=True, sharex=True, show_count=True)
+        assert [t.get_text() for t in fig.axes[0].get_xticklabels()] == ["A", "B"]
+
+    def test_twin_value_axis_keeps_counts(self, recwarn):
+        box = [{"label": label, "value": v} for label in "AB" for v in range(5)]
+        bars = BarChart([{"label": "A", "y": 5000}, {"label": "B", "y": 9000}])
+        fig = Panel([BoxPlot(box, show_count=True), bars])
+        assert len(fig.axes) == 2
+        assert fig.axes[0].get_xticklabels()[0].get_text() == "A\nn = 5"
+        assert not [w for w in recwarn if "show_count" in str(w.message)]
+
+    def test_horizontal_counts_sit_on_the_category_axis(self):
+        data = [{"label": "A", "value": v} for v in range(4)]
+        ax = BoxPlot(data, show_count=True, orientation="horizontal").axes[0]
+        assert ax.get_yticklabels()[0].get_text() == "A\nn = 4"
+
+    def test_user_tick_labels_keep_their_text(self):
+        data = [{"label": label, "value": v} for label in "AB" for v in range(3)]
+        fig = BoxPlot(data, show_count=True, xticks=[0, 1], xticklabels=["x", "y"])
+        texts = [t.get_text() for t in fig.axes[0].get_xticklabels()]
+        assert texts == ["x\nn = 3", "y\nn = 3"]
+
+    def test_counts_survive_panel_and_grid(self):
+        data = [{"label": "A", "value": v} for v in range(6)]
+        box = BoxPlot(data, show_count=True)
+        for fig in (Panel([box]), Grid([[box, box]])):
+            assert fig.axes[0].get_xticklabels()[0].get_text() == "A\nn = 6"

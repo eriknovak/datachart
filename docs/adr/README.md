@@ -66,6 +66,7 @@ adds no tag; one that reverses, narrows, widens or replaces a commitment does.
 - [0042](0042-category-sort-and-emphasis-rules.md) — Bar-type fronts sort their categories, and a rule fills in per-record emphasis (amended by [0045](0045-emphasis-rules-on-every-front.md), [0079](0079-one-category-index-per-panel.md))
 - [0045](0045-emphasis-rules-on-every-front.md) — Emphasis rules reach every front, each selecting its own unit
 - [0079](0079-one-category-index-per-panel.md) — One category index per panel places bars, stacks, radial and group layers by label
+- [0093](0093-sample-size-on-category-labels.md) — Sample size is a second line of the category tick label, written by the panel
 
 ## Themes and styling
 
