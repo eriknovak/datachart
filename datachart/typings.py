@@ -583,7 +583,7 @@ class VLineStyleAttrs(TypedDict):
     """The typing for the vertical line style.
 
     Attributes:
-        plot_vline_color (Union[str, None]): The color of the vertical line.
+        plot_vline_color (Union[str, None]): The color of the vertical line. Defaults to the theme's general font color.
         plot_vline_style (Union[LINE_STYLE, str, None]): The style of the vertical line.
         plot_vline_width (Union[int, float, None]): The width of the vertical line.
         plot_vline_alpha (Union[float, None]): The alpha value of the vertical line.
@@ -600,7 +600,7 @@ class HLineStyleAttrs(TypedDict):
     """The typing for the horizontal line style.
 
     Attributes:
-        plot_hline_color (Union[str, None]): The color of the horizontal line.
+        plot_hline_color (Union[str, None]): The color of the horizontal line. Defaults to the theme's general font color.
         plot_hline_style (Union[LINE_STYLE, str, None]): The style of the horizontal line.
         plot_hline_width (Union[int, float, None]): The width of the horizontal line.
         plot_hline_alpha (Union[float, None]): The alpha value of the horizontal line.
@@ -617,7 +617,7 @@ class DLineStyleAttrs(TypedDict):
     """The typing for the diagonal line style.
 
     Attributes:
-        plot_dline_color (Union[str, None]): The color of the diagonal line.
+        plot_dline_color (Union[str, None]): The color of the diagonal line. Defaults to the theme's general font color.
         plot_dline_style (Union[LINE_STYLE, str, None]): The style of the diagonal line.
         plot_dline_width (Union[int, float, None]): The width of the diagonal line.
         plot_dline_alpha (Union[float, None]): The alpha value of the diagonal line.
@@ -634,7 +634,7 @@ class BracketStyleAttrs(TypedDict):
     """The typing for the pairwise comparison bracket style.
 
     Attributes:
-        plot_bracket_color (Union[str, None]): The color of the bracket line and its text.
+        plot_bracket_color (Union[str, None]): The color of the bracket line and its text. Defaults to the theme's general font color.
         plot_bracket_width (Union[int, float, None]): The width of the bracket line.
         plot_bracket_tick (Union[int, float, None]): The length of the bracket's end ticks, in points.
         plot_bracket_alpha (Union[float, None]): The alpha value of the bracket.

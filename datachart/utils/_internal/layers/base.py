@@ -359,6 +359,16 @@ REF_LINE_STYLES = {
 }
 
 
+def _reference_color() -> str:
+    """The color of an unstyled reference line or bracket: the general font color.
+
+    A reference mark is furniture; the first cycle color would read as a data
+    series (issue #370). A theme with no font color falls back to black.
+    """
+
+    return config.get("font_general_color") or "#000000"
+
+
 def _resolve_ref_lines(chart: dict, key: str) -> List[tuple]:
     """Resolve reference-line styles at build time."""
 
@@ -367,7 +377,13 @@ def _resolve_ref_lines(chart: dict, key: str) -> List[tuple]:
         return []
     lines = lines if isinstance(lines, list) else [lines]
     get_style = REF_LINE_STYLES[key]
-    return [(line, get_style(line.get("style", {}) or {})) for line in lines]
+    color = _reference_color()
+    resolved = []
+    for line in lines:
+        style = get_style(line.get("style", {}) or {})
+        style.setdefault("color", color)
+        resolved.append((line, style))
+    return resolved
 
 
 def _resolve_brackets(chart: dict) -> List[tuple]:
@@ -383,7 +399,7 @@ def _resolve_brackets(chart: dict) -> List[tuple]:
         style = bracket.get("style") or {}
         line = get_bracket_style(style)
         # a plotted line would otherwise take the next color of the axes cycle
-        line.setdefault("color", REF_CYCLE_COLOR)
+        line.setdefault("color", _reference_color())
         font = get_plot_text_style(style)
         # the text names the comparison the line draws, so it shares its color
         font["color"] = line["color"]
@@ -424,10 +440,6 @@ def _resolve_ref_spans(chart: dict, key: str, muted_color: str) -> List[tuple]:
 
 # annotations sit above the data marks (zorder 3), below the panel furniture
 TEXT_ANNOTATION_ZORDER = 5
-
-
-# an unset reference-line color: the first cycle color, without advancing it
-REF_CYCLE_COLOR = "C0"
 
 
 def _px_to_points(ax: plt.Axes, pixels: float) -> float:

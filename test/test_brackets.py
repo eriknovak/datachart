@@ -302,6 +302,14 @@ class TestText(unittest.TestCase):
         (text,) = bracket_texts(figure.axes[0])
         self.assertEqual(text.get_color(), "#AA0000")
 
+    def test_an_unstyled_bracket_draws_in_the_general_font_color(self):
+        figure = BoxPlot(data=EVEN, brackets={"from": "A", "to": "B", "text": "*"})
+        ax = figure.axes[0]
+        (line,) = bracket_lines(ax)
+        (text,) = bracket_texts(ax)
+        self.assertEqual(line.get_color(), config["font_general_color"])
+        self.assertEqual(text.get_color(), config["font_general_color"])
+
     def test_the_text_takes_the_text_font_size(self):
         figure = BoxPlot(data=EVEN, brackets={"from": "A", "to": "B", "text": "*"})
         (text,) = bracket_texts(figure.axes[0])
