@@ -67,6 +67,12 @@ Values along an axis or across categories: how a quantity moves and how the cate
 
   Two values per category and the gap between them: before and after, or a minimum and a maximum.
 
+- [Forest Chart](https://eriknovak.github.io/datachart/dev/how-to-guides/charts/forestchart/index.md)
+
+  [Panel](https://eriknovak.github.io/datachart/dev/how-to-guides/utility/panel/index.md) [Grid](https://eriknovak.github.io/datachart/dev/how-to-guides/utility/grid/index.md)
+
+  An estimate and its interval per row, in named blocks, judged against a margin band or a zero line.
+
 ## Distributions
 
 The spread of the values within each group, from a binned summary to every observation.

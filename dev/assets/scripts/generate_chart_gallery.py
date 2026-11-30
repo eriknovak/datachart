@@ -35,6 +35,7 @@ from datachart.charts import (
     CalendarHeatmap,
     ContourChart,
     DumbbellChart,
+    ForestChart,
     GanttChart,
     Heatmap,
     HexbinChart,
@@ -246,6 +247,53 @@ def dumbbell():
         end_name="2019",
         show_legend=True,
         xlabel="Life expectancy (years)",
+        figsize=FIGSIZE,
+    )
+
+
+def forest():
+    return ForestChart(
+        data=[
+            {
+                "label": "SSJ500k",
+                "estimate": -1.2,
+                "low": -3.4,
+                "high": 0.9,
+                "group": "Entities",
+            },
+            {
+                "label": "Janes-Tag",
+                "estimate": -3.8,
+                "low": -6.9,
+                "high": -0.6,
+                "group": "Entities",
+            },
+            {
+                "label": "SloREL",
+                "estimate": -6.1,
+                "low": -9.8,
+                "high": -2.5,
+                "group": "Relations",
+            },
+            {
+                "label": "Wiki-RE",
+                "estimate": -2.2,
+                "low": -5.0,
+                "high": 0.4,
+                "group": "Relations",
+            },
+            {
+                "label": "SloEvents",
+                "estimate": 1.5,
+                "low": -0.9,
+                "high": 4.2,
+                "group": "Events",
+            },
+        ],
+        vspans={"xmin": -5, "xmax": 5, "label": "Margin (±5)"},
+        vlines={"x": 0, "style": {"plot_vline_color": "#404040"}},
+        show_legend=True,
+        xlabel="Difference (F1 points)",
         figsize=FIGSIZE,
     )
 
@@ -678,6 +726,7 @@ CHARTS = (
     calendarheatmap,
     gantt,
     dumbbell,
+    forest,
     histogram,
     box,
     violin,
@@ -730,6 +779,7 @@ HOME = (
     grid,
     highlighting,
     annotate,
+    forest,
 )
 # split by the lead colour, which fills the single-series charts; the
 # hand-drawn SKETCH and QUILL read poorly at marquee size
