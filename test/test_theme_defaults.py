@@ -500,7 +500,7 @@ class TestDarkTheme(unittest.TestCase):
         texts = [t for t in figure.axes[0].texts if t.get_text()]
         self.assertTrue(texts)
         by_value = {t.get_text(): t for t in texts}
-        self.assertLess(self.luminance(by_value["1.0"].get_color()), 0.5)
+        self.assertLess(self.luminance(by_value["1"].get_color()), 0.5)
 
     def test_the_marks_keep_their_own_colours(self):
         """The palette is the theme's own, not a furniture colour."""

@@ -77,7 +77,8 @@ MAX_RULE_BINS = 1000
 DEFAULT_ORIENTATION = ORIENTATION.VERTICAL
 
 
-DEFAULT_VALUE_LABEL_FORMAT = "%g"
+# the default value label keeps this many significant figures (issue #351)
+VALUE_LABEL_SIGNIFICANT_FIGURES = 3
 
 
 # emphasis roles (ADR 0009): background mutes, highlight bolds, None is today
@@ -2091,6 +2092,29 @@ def _format_value(value_format, value) -> str:
     if "{" in value_format:
         return value_format.format(value)
     return value_format % (value,)
+
+
+def _significant_figures(value) -> str:
+    """A number rounded to `VALUE_LABEL_SIGNIFICANT_FIGURES`, never in exponent form.
+
+    Integer digits are never rounded away, and trailing zeros and a bare
+    decimal point are dropped: 23.4567 reads `23.5`, 1234567 `1234567`,
+    80.0 `80`.
+    """
+
+    if isinstance(value, (int, np.integer)):
+        return str(value)
+    if value == 0:
+        return "0"
+    if not math.isfinite(value):
+        return f"{value:g}"
+    integer_digits = math.floor(math.log10(abs(value))) + 1
+    decimals = max(VALUE_LABEL_SIGNIFICANT_FIGURES - integer_digits, 0)
+    text = f"{value:.{decimals}f}"
+    return text.rstrip("0").rstrip(".") if "." in text else text
+
+
+DEFAULT_VALUE_LABEL_FORMAT = _significant_figures
 
 
 def _default_value_step(ax, texts: list, fontsize, along_y: bool = False) -> int:

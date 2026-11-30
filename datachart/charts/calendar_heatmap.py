@@ -116,9 +116,9 @@ def CalendarHeatmap(
             full year at the default size, no value is written and a warning
             suggests a larger figure or a shorter `value_format`.
         value_format: The format of the cell values: a
-            [`VALUE_FORMAT`][datachart.constants.VALUE_FORMAT] constant (default
-            [`VALUE_FORMAT.DEFAULT`][datachart.constants.VALUE_FORMAT]) or any
-            `"{x:.1f}"`, `"{:.1f}"`, or `"%g"` style string.
+            [`VALUE_FORMAT`][datachart.constants.VALUE_FORMAT] constant or any
+            `"{x:.1f}"`, `"{:.1f}"`, or `"%g"` style string. By default a value
+            keeps three significant figures, so 12.3456 prints as `12.3`.
         style: Style configuration(s) for the calendar(s).
         norm: Value normalization method(s). `"centered"` and `"twoslope"`
             hold `vcenter` in the middle of the theme's diverging colormap;
