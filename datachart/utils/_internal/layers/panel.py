@@ -2550,7 +2550,7 @@ class Panel:
             for layer in layers:
                 configure_axis_ticks_position(ax, layer.chart, tick_labelers)
 
-        # counts go under the final labels, the caller's own too (ADR 0093)
+        # counts go under the final labels, the caller's own too (ADR 0094)
         if not polar:
             self._append_category_counts(ax, horizontal)
 
@@ -2630,7 +2630,7 @@ class Panel:
             (ax_right.set_xlim if horizontal else ax_right.set_ylim)(
                 s.get("ymin_right"), s.get("ymax_right")
             )
-        # warn once a user limit cuts length-from-zero marks (ADR 0093)
+        # warn once a user limit cuts length-from-zero marks (ADR 0095)
         if not bare and not polar:
             self._warn_cut_value_axes(
                 ax, ax_right, value_axes, value_scale, scale_right, stacked_hists

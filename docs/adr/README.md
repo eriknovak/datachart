@@ -29,6 +29,11 @@ adds no tag; one that reverses, narrows, widens or replaces a commitment does.
   the wheel never shipped, so there was no history to keep and only two records
   contradicting each other. Its citations moved to 0062. See 0064 for why this
   is the only fold.
+- **0093** — three parallel branches each took this number on 2026-11-30.
+  Before any release, the later two moved in merge order: the sample-size
+  record (PR #374) to [0094](0094-sample-size-on-category-labels.md) and the
+  cut-axis warning (PR #375) to [0095](0095-cut-value-axis-warning.md). Those
+  PRs and their commits still say 0093; read them as 0094 and 0095.
 
 ## Drawing seam and figure lifecycle
 
@@ -66,7 +71,7 @@ adds no tag; one that reverses, narrows, widens or replaces a commitment does.
 - [0042](0042-category-sort-and-emphasis-rules.md) — Bar-type fronts sort their categories, and a rule fills in per-record emphasis (amended by [0045](0045-emphasis-rules-on-every-front.md), [0079](0079-one-category-index-per-panel.md))
 - [0045](0045-emphasis-rules-on-every-front.md) — Emphasis rules reach every front, each selecting its own unit
 - [0079](0079-one-category-index-per-panel.md) — One category index per panel places bars, stacks, radial and group layers by label
-- [0093](0093-sample-size-on-category-labels.md) — Sample size is a second line of the category tick label, written by the panel
+- [0094](0094-sample-size-on-category-labels.md) — Sample size is a second line of the category tick label, written by the panel
 
 ## Themes and styling
 
@@ -102,7 +107,7 @@ theme faces out of the wheel.
 
 - [0037](0037-temporal-axis.md) — The axis kind is a panel snapshot, and date strings are never parsed (amended by [0082](0082-missing-values-not-drawn.md))
 - [0056](0056-centred-norm-and-diverging-colormap.md) — A centred norm selects the theme's diverging colormap
-- [0093](0093-cut-value-axis-warning.md) — A user limit that cuts length-from-zero marks off from zero warns
+- [0095](0095-cut-value-axis-warning.md) — A user limit that cuts length-from-zero marks off from zero warns
 
 ## Annotations and reference marks
 

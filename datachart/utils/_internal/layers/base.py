@@ -1515,7 +1515,7 @@ class BarSlotMixin:
 
 
 class LengthFromZeroMixin:
-    """Marks whose value is their length from zero, which a cut value axis distorts (ADR 0093)."""
+    """Marks whose value is their length from zero, which a cut value axis distorts (ADR 0095)."""
 
     def length_signs(self, stacked: bool = False) -> tuple:
         """Whether some mark reaches above zero, and whether some reaches below it.
