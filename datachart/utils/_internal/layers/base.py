@@ -1525,6 +1525,15 @@ class PackedMarksMixin:
 class CategoryGroupMixin:
     """Groups on the panel's shared category axis, which they label."""
 
+    def category_counts(self) -> dict:
+        """Label -> the sample size of each body drawn there; empty when off.
+
+        A body is one box or violin (a split violin draws two per label).
+        The panel writes the counts under the category labels.
+        """
+
+        return {}
+
 
 class MarkClipBox(TransformedBbox):
     """The axes box grown by `pad` points along `dims`, read live with the layout."""

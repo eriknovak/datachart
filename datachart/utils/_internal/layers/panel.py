@@ -2145,6 +2145,49 @@ class Panel:
         for layer in group_layers:
             layer.finish_category_axis(ax, index)
 
+    def _append_category_counts(self, ax, horizontal: bool) -> None:
+        """Add each category's counts as a second tick-label line.
+
+        Every counting layer adds one count per body drawn at a label, in
+        layer order; a layer whose counts repeat an earlier layer's there
+        (a box over a violin of the same values) adds nothing. A tick off
+        the category positions keeps its text. Subplots and grid cells
+        sharing the category axis share one tick formatter, which would
+        print one axes' counts on all of them, so they warn and draw none.
+        """
+
+        counts = defaultdict(list)
+        for layer in self.layers:
+            if isinstance(layer, CategoryGroupMixin):
+                for label, layer_counts in layer.category_counts().items():
+                    if layer_counts != counts[label][-len(layer_counts) :]:
+                        counts[label].extend(layer_counts)
+        if not counts:
+            return
+        # a twin value axis shares the category axis but no tick labels
+        twins = ax._twinned_axes.get_siblings(ax)
+        siblings = _shared_siblings(ax, "y" if horizontal else "x")
+        if any(sibling not in twins for sibling in siblings):
+            warnings.warn(
+                "`show_count` is ignored where subplots share the category axis: "
+                "they share one set of tick labels. Unshare that axis to show "
+                "each subplot's counts."
+            )
+            return
+        index = self.category_index(self.layers)
+        at_position = {index[label]: n for label, n in counts.items() if n}
+        axis = ax.yaxis if horizontal else ax.xaxis
+        texts = []
+        for loc, tick in zip(axis.get_majorticklocs(), axis.get_majorticklabels()):
+            label_counts = at_position.get(loc)
+            text = tick.get_text()
+            if label_counts is not None:
+                text += "\n" + " | ".join(f"n = {n:,}" for n in label_counts)
+            texts.append(text)
+        # hidden labels come back empty; an empty list would blank the axis
+        if texts:
+            axis.set_ticklabels(texts)
+
     def _resolve_scales(self, ax_right, group_axes) -> tuple:
         """The literal x, y and twin value-axis scales (ADR 0041).
 
@@ -2478,6 +2521,10 @@ class Panel:
                 ]
             for layer in layers:
                 configure_axis_ticks_position(ax, layer.chart, tick_labelers)
+
+        # counts go under the final labels, the caller's own too (ADR 0093)
+        if not polar:
+            self._append_category_counts(ax, horizontal)
 
         # value-label headroom: expand the value axis so bar labels stay
         # inside; diverging bars get padding on both ends

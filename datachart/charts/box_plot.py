@@ -53,6 +53,7 @@ def BoxPlot(
     show_outliers: Optional[bool] = None,
     show_notch: Optional[bool] = None,
     show_values: Optional[bool] = None,
+    show_count: Optional[bool] = None,
     value_format: Optional[Union[VALUE_FORMAT, str]] = None,
     aspect_ratio: Optional[Union[ASPECT_RATIO, str]] = None,
     orientation: Optional[Union[ORIENTATION, str]] = None,
@@ -187,6 +188,9 @@ def BoxPlot(
         show_outliers: Whether to show outliers. Defaults to True.
         show_notch: Whether to show notched boxes for median confidence interval.
         show_values: Whether to print each group's median beside its median line.
+        show_count: Whether to add each group's sample size under its label, as
+            `n = 1,000`: the number of finite values the box summarises.
+            Ignored where subplots share the category axis.
         value_format: Format string for the value labels: a
             [`VALUE_FORMAT`][datachart.constants.VALUE_FORMAT] constant or any
             `"{x:.1f}"`, `"{:.1f}%"`, or `"%g"` style string.
