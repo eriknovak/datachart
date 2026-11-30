@@ -72,7 +72,6 @@ from .base import (
     NO_LEGEND,
     PackedMarksMixin,
     PointLabelMixin,
-    REF_CYCLE_COLOR,
     SPAN_SIDES,
     TEXT_ANNOTATION_ZORDER,
     UnclippedMarksMixin,
@@ -712,10 +711,6 @@ def _draw_ref_lines(
             xmin, xmax = dline.get("xmin"), dline.get("xmax")
             kwargs = {
                 "label": dline.get("label", ""),
-                # an unset color is the first cycle color, as the other two
-                # families take; a plotted segment would otherwise draw the
-                # next color of the axes cycle and advance it
-                "color": REF_CYCLE_COLOR,
                 **{"zorder": REF_LINE_ZORDER, **style},
             }
             if xmin is None and xmax is None and straight:
