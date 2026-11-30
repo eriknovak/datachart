@@ -21,6 +21,7 @@ from .base import (
     EMPHASIS_BACKGROUND,
     EndLabelMixin,
     Layer,
+    LengthFromZeroMixin,
     LineStyleCycleMixin,
     MarkClipBox,
     POINT_LABEL_PAD,
@@ -405,7 +406,7 @@ class BumpLayer(LineLayer):
         self._draw_end_labels(ax, ctx, x, ranks, _mark_radius(line_style))
 
 
-class StackedAreaLayer(EndLabelMixin, Layer):
+class StackedAreaLayer(LengthFromZeroMixin, EndLabelMixin, Layer):
     """One series of a stack; the panel computes its band (ADR 0025)."""
 
     kind = "stackedarea"

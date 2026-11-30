@@ -1516,6 +1516,22 @@ class BarSlotMixin:
         return True
 
 
+class LengthFromZeroMixin:
+    """Marks whose value is their length from zero, which a cut value axis distorts (ADR 0093)."""
+
+    def length_signs(self, stacked: bool = False) -> tuple:
+        """Whether some mark reaches above zero, and whether some reaches below it.
+
+        Args:
+            stacked: Whether the panel draws the layer in a histogram stack.
+        """
+
+        extent = self.y_range()
+        if extent is None:
+            return (False, False)
+        return (bool(extent[1] > 0), bool(extent[0] < 0))
+
+
 class BinnedMarksMixin:
     """Binned counts the panel fades with its histogram overlay alpha."""
 

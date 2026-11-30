@@ -49,6 +49,7 @@ from .base import (
     EMPHASIS_BACKGROUND,
     HistSlot,
     Layer,
+    LengthFromZeroMixin,
     NO_LEGEND,
     TEXT_ANNOTATION_ZORDER,
     _annotate_value,
@@ -130,7 +131,7 @@ class _BandLabels(mticker.Formatter):
         return max(1, math.ceil((reach + BAND_LABEL_GAP) / band))
 
 
-class BarLayer(BarSlotMixin, Layer):
+class BarLayer(LengthFromZeroMixin, BarSlotMixin, Layer):
     kind = "bar"
     color_style = "bar_style"
     labels_past_mark = True
@@ -415,6 +416,10 @@ class GanttLayer(BarLayer):
     kind = "gantt"
     # task rows place themselves by task, off the category axis
     on_category_axis = False
+
+    def length_signs(self, stacked: bool = False) -> tuple:
+        # a task bar spans its dates, so a value axis off zero cuts no length
+        return (False, False)
 
     def _resolve_style(self):
         self.is_horizontal = True
@@ -876,7 +881,7 @@ class GanttLayer(BarLayer):
         return resolve
 
 
-class HistogramLayer(BinnedMarksMixin, Layer):
+class HistogramLayer(LengthFromZeroMixin, BinnedMarksMixin, Layer):
     kind = "histogram"
     color_style = "hist_style"
     labels_past_mark = True
@@ -911,6 +916,14 @@ class HistogramLayer(BinnedMarksMixin, Layer):
                 heights * np.diff(edges) if self.show_density else heights
             )
         return (float(np.min(heights)), float(np.max(heights)))
+
+    def length_signs(self, stacked: bool = False) -> tuple:
+        # an outline of cumulative counts reads as a curve, by position; a
+        # stack of outlines draws filled, from zero (ADR 0014)
+        is_step = self.hist_style.get("histtype") == HISTOGRAM_TYPE.STEP
+        if self.show_cumulative and is_step and not stacked:
+            return (False, False)
+        return super().length_signs(stacked)
 
     def draw(self, ax, ctx):
         x = self.x_values()

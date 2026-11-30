@@ -1,6 +1,8 @@
 """The Panel: every cross-layer concern, and the LayerGroup it draws."""
 
 import math
+import os
+import sys
 import warnings
 from collections import defaultdict
 from datetime import date, time, timedelta, tzinfo
@@ -67,6 +69,7 @@ from .base import (
     DrawContext,
     EndLabelMixin,
     Layer,
+    LengthFromZeroMixin,
     LineStyleCycleMixin,
     MarkerCycleMixin,
     NO_LEGEND,
@@ -104,6 +107,12 @@ from .group import pack_swarms
 from .parallel import compute_parallel_stats
 from .radial import _radial_theta
 from .relational import _marker_entry, _overlap_area
+
+# the package's own files, which a warning skips to name the caller's line
+PACKAGE_ROOT = (
+    os.path.dirname(os.path.abspath(sys.modules[__name__.partition(".")[0]].__file__))
+    + os.sep
+)
 
 # an overlap below this many square pixels counts as a clear spot
 POINT_LABEL_CLEAR = 1e-6
@@ -891,6 +900,19 @@ def _draw_ref_spans(
             ax.add_patch(rect)
         if any(sp.get(lo_key) is None or sp.get(hi_key) is None for sp, _ in spans):
             (data_ax.set_xlim if along_x else data_ax.set_ylim)(limits)
+
+
+def _caller_stacklevel() -> int:
+    """The `warnings.warn` stacklevel of the first frame outside the package.
+
+    Called from the function that warns, so the warning names the user's
+    line instead of an internal one.
+    """
+
+    frame, level = sys._getframe(1), 1
+    while frame is not None and frame.f_code.co_filename.startswith(PACKAGE_ROOT):
+        frame, level = frame.f_back, level + 1
+    return level
 
 
 def _user_limits(settings: dict) -> dict:
@@ -2086,7 +2108,14 @@ class Panel:
             self._apply_category_ticks(ax, category_index, group_layers, horizontal)
 
         self._finalize(
-            ax, ax_right, bar_layers, horizontal, scales, group_axes, limit_marks
+            ax,
+            ax_right,
+            bar_layers,
+            horizontal,
+            scales,
+            group_axes,
+            limit_marks,
+            set(hist_slots),
         )
 
     @staticmethod
@@ -2389,9 +2418,20 @@ class Panel:
         return 1 / math.cos(math.radians(middle))
 
     def _finalize(
-        self, ax, ax_right, bar_layers, horizontal, scales, group_axes, limit_marks
+        self,
+        ax,
+        ax_right,
+        bar_layers,
+        horizontal,
+        scales,
+        group_axes,
+        limit_marks,
+        stacked_hists,
     ) -> None:
-        """Apply the furniture; x/y keys are literal, `*_right` keys hit the twin."""
+        """Apply the furniture; x/y keys are literal, `*_right` keys hit the twin.
+
+        `stacked_hists` holds the ids of the histogram layers drawn as a stack.
+        """
 
         s = self.settings
         layers = self.layers
@@ -2558,10 +2598,7 @@ class Panel:
 
         # a stack from zero sits on the floor of its value axis, like bars
         # (ADR 0025, ADR 0080); a log value axis keeps its own floor
-        if (s.get("baseline") or STACKED_AREA_BASELINE.DEFAULT) in (
-            STACKED_AREA_BASELINE.ZERO,
-            STACKED_AREA_BASELINE.PERCENT,
-        ):
+        if self.stacks_from_zero:
             for owner_ax, owned in value_axes.items():
                 scale = scale_right if owner_ax is ax_right else value_scale
                 if scale != "log" and any(l.stacks for l in owned):
@@ -2599,6 +2636,11 @@ class Panel:
         ):
             (ax_right.set_xlim if horizontal else ax_right.set_ylim)(
                 s.get("ymin_right"), s.get("ymax_right")
+            )
+        # warn once a user limit cuts length-from-zero marks (ADR 0093)
+        if not bare and not polar:
+            self._warn_cut_value_axes(
+                ax, ax_right, value_axes, value_scale, scale_right, stacked_hists
             )
 
         # bump periods are discrete: one tick per period, none between, when
@@ -3162,6 +3204,75 @@ class Panel:
             )
         ax.set_xlim(*xlim)
         ax.set_ylim(*ylim)
+
+    @property
+    def stacks_from_zero(self) -> bool:
+        """Whether the panel's stacks rise from zero: a zero or percent baseline."""
+
+        return (self.settings.get("baseline") or STACKED_AREA_BASELINE.DEFAULT) in (
+            STACKED_AREA_BASELINE.ZERO,
+            STACKED_AREA_BASELINE.PERCENT,
+        )
+
+    def _warn_cut_value_axes(
+        self, ax, ax_right, value_axes, value_scale, scale_right, stacked_hists
+    ) -> None:
+        """Warn when a user limit on a linear value axis cuts marks off from zero.
+
+        Marks that encode value by length from zero (bars, bins, a stack from
+        zero) mislead once the value axis no longer reaches zero: positive
+        marks under a lower limit above zero, negative ones under an upper
+        limit below zero. Each message warns once per figure.
+        """
+
+        s = self.settings
+        name = "x" if self.horizontal else "y"
+        warned = getattr(ax.figure, "_warned_value_axis_cuts", None)
+        if warned is None:
+            warned = ax.figure._warned_value_axis_cuts = set()
+
+        for owner_ax, owned in value_axes.items():
+            # collect the signs of the length-from-zero marks on this axis
+            on_twin = owner_ax is ax_right
+            scale = scale_right if on_twin else value_scale
+            # a log or symlog axis draws no length from zero to cut
+            if scale not in (None, AXIS_SCALE.LINEAR):
+                continue
+            signs = [
+                layer.length_signs(stacked=id(layer) in stacked_hists)
+                for layer in owned
+                if isinstance(layer, LengthFromZeroMixin)
+                and (self.stacks_from_zero or not layer.stacks)
+            ]
+            above = any(up for up, _ in signs)
+            below = any(down for _, down in signs)
+
+            # compare the user limits on this axis with zero
+            key = "y{}_right" if on_twin else name + "{}"
+            lower, upper = s.get(key.format("min")), s.get(key.format("max"))
+            # a reversed pair still spans from its smaller value to its larger
+            if is_number(lower) and is_number(upper):
+                lower, upper = min(lower, upper), max(lower, upper)
+            # the role, which the composition fronts' keys name, and the letter
+            axis = f"{'secondary ' if on_twin else ''}value axis ({name})"
+            cuts = []
+            if above and is_number(lower) and lower > 0:
+                cuts.append(f"The {axis} lower limit is {lower}, above zero")
+            if below and is_number(upper) and upper < 0:
+                cuts.append(f"The {axis} upper limit is {upper}, below zero")
+
+            # warn each cut once per figure
+            for cut in cuts:
+                if cut in warned:
+                    continue
+                warned.add(cut)
+                warnings.warn(
+                    f"{cut}, so marks that show their value as length from zero "
+                    "are cut and no longer compare. Drop the limit, or show "
+                    "the values with a line or dumbbell chart.",
+                    UserWarning,
+                    stacklevel=_caller_stacklevel(),
+                )
 
     def _apply_pyramid_mirror(self, ax) -> None:
         """The pyramid's mirror furniture (ADR 0017).
