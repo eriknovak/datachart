@@ -422,5 +422,26 @@ class TestMissingCells(unittest.TestCase):
         self.assertEqual(len(cells.get_paths()), 2)
 
 
+class TestHeatmapCellText(unittest.TestCase):
+    def tearDown(self):
+        config.reset()
+        plt.close("all")
+
+    def test_default_cell_text_keeps_three_significant_figures(self):
+        figure = Heatmap({"z": [[23.4567, 0.012345], [80.0, -2.5]]}, show_values=True)
+        texts = [t.get_text() for t in figure.axes[0].texts]
+        self.assertEqual(texts, ["23.5", "0.0123", "80", "\u22122.5"])
+
+    def test_none_in_a_format_list_falls_back_to_the_default(self):
+        figure = Heatmap(
+            [{"z": [[23.4567]]}, {"z": [[23.4567]]}],
+            show_values=True,
+            value_format=[None, "{x:.2f}"],
+            subplots=True,
+        )
+        texts = [t.get_text() for ax in figure.axes for t in ax.texts]
+        self.assertEqual(texts, ["23.5", "23.46"])
+
+
 if __name__ == "__main__":
     unittest.main()

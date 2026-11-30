@@ -18,6 +18,7 @@ from datachart.charts import (
     ScatterChart,
     StackedAreaChart,
     SwarmPlot,
+    Treemap,
     ViolinPlot,
 )
 from datachart.config import config
@@ -46,6 +47,8 @@ DENSE = [
     {"label": "A", "value": float(v)}
     for v in np.random.default_rng(0).normal(10, 2, 200)
 ]
+# a value whose six-digit text the default label rounds away
+PRECISE = 23.4567
 
 
 def labels(ax):
@@ -190,6 +193,59 @@ def packed_points(ax):
     return {tuple(xy) for c in ax.collections for xy in np.asarray(c.get_offsets())}
 
 
+class TestSignificantFigures(ValueLabelCase):
+    def test_default_label_keeps_three_significant_figures(self):
+        cases = [
+            (23.4567, "23.5"),
+            (0.012345, "0.0123"),
+            (1234567, "1234567"),
+            (1234567.0, "1234567"),
+            (80.0, "80"),
+            (2.50, "2.5"),
+            (-23.4567, "-23.5"),
+            (99.96, "100"),
+        ]
+        for value, expected in cases:
+            with self.subTest(value=value):
+                figure = BarChart([{"label": "A", "y": value}], show_values=True)
+                self.assertEqual(texts(figure.axes[0]), [expected])
+
+    def test_box_and_violin_medians_keep_three_significant_figures(self):
+        group = [{"label": "A", "value": v} for v in (1.0, PRECISE, 50.0)]
+        for front in (BoxPlot, ViolinPlot):
+            with self.subTest(front=front.__name__):
+                figure = front(group, show_values=True)
+                self.assertEqual(texts(figure.axes[0]), ["23.5"])
+
+    def test_line_and_scatter_values_keep_three_significant_figures(self):
+        points = [{"x": 1, "y": PRECISE}, {"x": 2, "y": 0.012345}]
+        for front in (LineChart, ScatterChart):
+            with self.subTest(front=front.__name__):
+                figure = front(points, show_values=True)
+                self.assertEqual(texts(figure.axes[0]), ["23.5", "0.0123"])
+
+    def test_passed_format_string_is_used_unchanged(self):
+        figure = BarChart(
+            [{"label": "A", "y": PRECISE}], show_values=True, value_format="%g"
+        )
+        self.assertEqual(texts(figure.axes[0]), ["23.4567"])
+
+    def test_passed_format_callable_is_used_unchanged(self):
+        figure = BarChart(
+            [{"label": "A", "y": PRECISE}],
+            show_values=True,
+            value_format=lambda value: f"<{value}>",
+        )
+        self.assertEqual(texts(figure.axes[0]), ["<23.4567>"])
+
+    def test_treemap_prints_its_values_as_passed(self):
+        figure = Treemap(
+            {"data": [{"label": "A", "value": PRECISE}, {"label": "B", "value": 10}]},
+            show_values=True,
+        )
+        self.assertIn("23.4567", [t.get_text() for t in figure.axes[0].texts])
+
+
 class TestSwarm(ValueLabelCase):
     def test_labels_min_median_max_per_group(self):
         figure = SwarmPlot(GROUPS, show_values=True)
@@ -207,7 +263,11 @@ class TestSwarm(ValueLabelCase):
     def test_dense_group_still_prints_three_values(self):
         figure = SwarmPlot(DENSE, show_values=True)
         values = [p["value"] for p in DENSE]
-        expected = [f"{v:g}" for v in (min(values), np.median(values), max(values))]
+        # three significant figures, trailing zeros dropped
+        expected = [
+            f"{float(f'{v:.3g}'):g}"
+            for v in (min(values), np.median(values), max(values))
+        ]
         self.assertEqual(sorted(texts(figure.axes[0]), key=float), expected)
 
     def test_even_group_median_sits_on_the_nearest_point(self):

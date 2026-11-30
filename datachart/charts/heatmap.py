@@ -158,6 +158,8 @@ def Heatmap(
             the colormap (0 by default); ignored by every other norm.
         value_format: Format string(s) for cell values, with the value named `x`
             (e.g., `"{x:.1f}"`). See [`VALUE_FORMAT`][datachart.constants.VALUE_FORMAT].
+            By default a value keeps three significant figures, so 12.3456
+            prints as `12.3`.
         xticks: Custom x-axis tick positions.
         xticklabels: Custom x-axis tick labels.
         xtickrotate: Rotation angle for x-axis tick labels.
