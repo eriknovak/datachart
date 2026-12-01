@@ -4613,9 +4613,12 @@ are all configurable.</p>
 or a list of them for multiple heatmaps/subplots. <code>z</code> is the 2-D
 matrix of cell values (rows along <code>y</code>, columns along <code>x</code>; <code>None</code>
 cells draw as no-data cells); <code>x</code> and <code>y</code> are optional tick labels for its
-columns and rows (any values, the indices by default). An
+columns and rows (any values, the indices by default). Numbers
+or dates too many to label apart keep every k-th label, the
+smallest k that clears them; names keep every label and warn. An
 explicit <code>xticks</code>/<code>xticklabels</code> (<code>yticks</code>/<code>yticklabels</code>)
-overrides them. An optional <code>emphasis</code> grid aligned with <code>z</code>
+overrides them, and they and an explicit rotation keep every label
+as set. An optional <code>emphasis</code> grid aligned with <code>z</code>
 gives a cell its own role: "background" fades it to the theme's
 muted alpha, "highlight" outlines it, None leaves it unchanged.</p>
               </div>

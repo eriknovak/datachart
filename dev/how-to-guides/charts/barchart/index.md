@@ -41,6 +41,7 @@ Every customization is either a keyword argument of `BarChart` or a `plot_bar_*`
 | show grid lines                             | `show_grid`                                            | [Figure size and grid](#figure-size-and-grid)                                                           |
 | fix the aspect ratio of the axes            | `aspect_ratio`                                         | [Figure size and grid](#figure-size-and-grid)                                                           |
 | draw the bars horizontally                  | `orientation`                                          | [Horizontal bars](#horizontal-bars)                                                                     |
+| fix tick labels that overlap                | `orientation`, `xtickrotate`, `figsize`                | [Long category names](#long-category-names)                                                             |
 | order the categories by value               | `sort`, `sort_by`                                      | [Sorting](#sorting)                                                                                     |
 | print the value on each bar                 | `show_values`, `value_format`                          | [Value labels](#value-labels)                                                                           |
 | change the bar color, width, hatch, or edge | `style={"plot_bar_color": ..., "plot_bar_hatch": ...}` | [Bar style](#bar-style)                                                                                 |
@@ -141,6 +142,55 @@ BarChart(
     # and so does the grid
     show_grid=SHOW_GRID.X,
     # draw the bars horizontally
+    orientation=ORIENTATION.HORIZONTAL,
+    xmin=0,
+).show()
+```
+
+### Long category names
+
+Short names fit side by side under vertical bars; long ones run into each other. The medal table's official team names run up to 26 characters, too long for ten of them to sit unrotated on the default figure. The chart never drops a name to make room: it keeps every label and warns, naming the fixes. Labels that are numbers or dates are thinned instead, keeping every second, third or k-th label, as on a [heatmap](https://eriknovak.github.io/datachart/dev/how-to-guides/charts/heatmap/index.md) with many columns.
+
+```
+# the official team names of the medal table
+TEAM_NAMES = {
+    "USA": "United States of America",
+    "China": "People's Republic of China",
+    "Japan": "Japan",
+    "Australia": "Australia",
+    "France": "France",
+    "Neth.": "Netherlands",
+    "Britain": "Great Britain",
+    "S. Korea": "Republic of Korea",
+    "Italy": "Italy",
+    "Germany": "Germany",
+}
+medals_by_team = [
+    {"label": TEAM_NAMES[country], "y": sum(counts)}
+    for country, counts in MEDAL_TABLE.items()
+]
+
+# the names overlap, so the chart warns
+BarChart(
+    data=medals_by_team,
+    title="Paris 2024 medal table",
+    xlabel="Team",
+    ylabel="Medals",
+).show()
+```
+
+Horizontal bars are the fix that keeps every name readable: each name gets a line of its own, and the warning goes away. Rotating the labels with `xtickrotate` also clears it: an explicit rotation tells the chart the labels are as you want them, so it never warns about them. A wider `figsize` helps when the names are only a little too long; these would need a figure about three times as wide.
+
+```
+BarChart(
+    # reversed, so the first team ends up at the top
+    data=medals_by_team[::-1],
+    title="Paris 2024 medal table",
+    xlabel="Medals",
+    ylabel="Team",
+    figsize=FIG_SIZE.FULL_MEDIUM,
+    show_grid=SHOW_GRID.X,
+    # one line per name
     orientation=ORIENTATION.HORIZONTAL,
     xmin=0,
 ).show()
