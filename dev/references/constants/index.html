@@ -6732,7 +6732,7 @@ config.</p>
 <tr>
 <td style="text-align: left;"><a href="../charts/scatterchart/#datachart.charts.ScatterChart">ScatterChart</a></td>
 <td style="text-align: left;"><a href="#datachart.constants.REGRESSION_MODE"><code>REGRESSION_MODE</code></a></td>
-<td style="text-align: left;"><a href="#datachart.constants.FIG_SIZE"><code>FIG_SIZE</code></a>, <a href="#datachart.constants.EMPHASIS"><code>EMPHASIS</code></a>, <a href="#datachart.constants.LEGEND_ALIGN"><code>LEGEND_ALIGN</code></a>, <a href="#datachart.constants.LEGEND_LOCATION"><code>LEGEND_LOCATION</code></a>, <a href="#datachart.constants.VALUE_FORMAT"><code>VALUE_FORMAT</code></a>, <a href="#datachart.constants.DATE_FORMAT"><code>DATE_FORMAT</code></a>, <a href="#datachart.constants.SHOW_GRID"><code>SHOW_GRID</code></a>, <a href="#datachart.constants.AXIS_SCALE"><code>AXIS_SCALE</code></a>, <a href="#datachart.constants.ASPECT_RATIO"><code>ASPECT_RATIO</code></a></td>
+<td style="text-align: left;"><a href="#datachart.constants.FIG_SIZE"><code>FIG_SIZE</code></a>, <a href="#datachart.constants.EMPHASIS"><code>EMPHASIS</code></a>, <a href="#datachart.constants.LEGEND_ALIGN"><code>LEGEND_ALIGN</code></a>, <a href="#datachart.constants.LEGEND_LOCATION"><code>LEGEND_LOCATION</code></a>, <a href="#datachart.constants.COLOR_NORM"><code>COLOR_NORM</code></a>, <a href="#datachart.constants.ORIENTATION"><code>ORIENTATION</code></a>, <a href="#datachart.constants.VALUE_FORMAT"><code>VALUE_FORMAT</code></a>, <a href="#datachart.constants.DATE_FORMAT"><code>DATE_FORMAT</code></a>, <a href="#datachart.constants.SHOW_GRID"><code>SHOW_GRID</code></a>, <a href="#datachart.constants.AXIS_SCALE"><code>AXIS_SCALE</code></a>, <a href="#datachart.constants.ASPECT_RATIO"><code>ASPECT_RATIO</code></a>, <a href="#datachart.constants.COLORBAR_LOCATION"><code>COLORBAR_LOCATION</code></a></td>
 </tr>
 <tr>
 <td style="text-align: left;"><a href="../charts/heatmap/#datachart.charts.Heatmap">Heatmap</a></td>
@@ -14844,7 +14844,8 @@ which a fit over the pooled points can reverse (Simpson's paradox).</p>
             <td class="doc-attribute-details">
               <div class="doc-md-description">
                 <p>One fit per hue group, drawn in the group's color;
-without a <code>hue</code> column, the same as <code>OVERALL</code>. Equals to <code>"group"</code>.</p>
+without a <code>hue</code> column, or with a numeric one, the same as
+<code>OVERALL</code>. Equals to <code>"group"</code>.</p>
               </div>
               <p>
                   <span class="doc-attribute-annotation">

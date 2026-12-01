@@ -5195,7 +5195,7 @@ span.linenos.special { color: #000000; background-color: #ffffc0; padding-left: 
 </div>
 <div class="jp-InputArea jp-Cell-inputArea"><div class="jp-InputPrompt jp-InputArea-prompt">
 </div><div class="jp-RenderedHTMLCommon jp-RenderedMarkdown jp-MarkdownOutput" data-mime-type="text/markdown">
-<h1 id="colormaps">Colormaps<a class="anchor-link" href="#colormaps">¶</a></h1><p>A palette is named wherever a theme asks for colors: the two general palettes, the heatmap colormap, and the parallel-coordinates hues. The name is resolved through <a href="https://y-sunflower.github.io/pypalettes/">pypalettes</a>, which gives access to over 2500 palettes; the <a href="../../../references/constants/#datachart.constants.COLORS">COLORS</a> constant is a curated selection of them, rendered on this page. Which kind of palette a role wants:</p>
+<h1 id="colormaps">Colormaps<a class="anchor-link" href="#colormaps">¶</a></h1><p>A palette is named wherever a theme asks for colors: the two general palettes, the heatmap colormap, the parallel-coordinates hues, and the scatter chart's numeric hue. The name is resolved through <a href="https://y-sunflower.github.io/pypalettes/">pypalettes</a>, which gives access to over 2500 palettes; the <a href="../../../references/constants/#datachart.constants.COLORS">COLORS</a> constant is a curated selection of them, rendered on this page. Which kind of palette a role wants:</p>
 <table>
 <thead>
 <tr>
@@ -5211,7 +5211,7 @@ span.linenos.special { color: #000000; background-color: #ffffc0; padding-left: 
 <td style="text-align:left">Categorical</td>
 </tr>
 <tr>
-<td style="text-align:left">Single-color roles (network nodes, parallel ramp)</td>
+<td style="text-align:left">Single-color roles (network nodes, numeric hue ramps)</td>
 <td style="text-align:left"><code>color_general_singular</code></td>
 <td style="text-align:left">Sequential</td>
 </tr>
@@ -5221,7 +5221,7 @@ span.linenos.special { color: #000000; background-color: #ffffc0; padding-left: 
 <td style="text-align:left">Sequential</td>
 </tr>
 <tr>
-<td style="text-align:left">Heatmap cells under a centred norm</td>
+<td style="text-align:left">Heatmap cells and a numeric scatter hue under a centred norm</td>
 <td style="text-align:left"><code>plot_heatmap_cmap_diverging</code></td>
 <td style="text-align:left">Diverging</td>
 </tr>
@@ -5229,6 +5229,11 @@ span.linenos.special { color: #000000; background-color: #ffffc0; padding-left: 
 <td style="text-align:left">Parallel-coordinates hue</td>
 <td style="text-align:left"><code>color_parallel_hue</code>, <code>color_parallel_hue_continuous</code></td>
 <td style="text-align:left">Categorical, sequential</td>
+</tr>
+<tr>
+<td style="text-align:left">Scatter chart numeric hue</td>
+<td style="text-align:left"><code>color_scatter_hue_continuous</code></td>
+<td style="text-align:left">Sequential</td>
 </tr>
 </tbody>
 </table>

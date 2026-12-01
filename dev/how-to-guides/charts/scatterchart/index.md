@@ -41,6 +41,7 @@ Every customization is either a keyword argument of `ScatterChart` or a `plot_sc
 | show grid lines                               | `show_grid`                                                     | [Figure size and grid](#figure-size-and-grid)                                                           |
 | change the marker color, shape, size, or edge | `style={"plot_scatter_color": ..., "plot_scatter_marker": ...}` | [Scatter style](#scatter-style)                                                                         |
 | color the points by a category                | `hue`, `show_legend`                                            | [Hue grouping](#hue-grouping)                                                                           |
+| color the points by a number                  | `hue`, `norm`, `colorbar`, `show_colorbar`                      | [Numeric hue](#numeric-hue)                                                                             |
 | scale the markers by a third value            | `size`, `size_range`                                            | [Bubble chart](#bubble-chart)                                                                           |
 | name some or all of the points                | `annotation`, the `"annotation"` key of a data point            | [Point annotations](#point-annotations)                                                                 |
 | print the value beside each point             | `show_values`, `value_format`, `value_step`                     | [Value labels](#value-labels)                                                                           |
@@ -62,19 +63,21 @@ Every customization is either a keyword argument of `ScatterChart` or a `plot_sc
 
 The parameters that accept a constant, with the class in [datachart.constants](https://eriknovak.github.io/datachart/dev/references/constants/index.md) that lists its values:
 
-| Parameter                                    | Constant                                                                                                                                                                                                                                     |
-| -------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `regression_mode`                            | [`REGRESSION_MODE`](https://eriknovak.github.io/datachart/dev/references/constants/#datachart.constants.REGRESSION_MODE)                                                                                                                     |
-| `xticks_format`                              | [`VALUE_FORMAT`](https://eriknovak.github.io/datachart/dev/references/constants/#datachart.constants.VALUE_FORMAT), [`DATE_FORMAT`](https://eriknovak.github.io/datachart/dev/references/constants/#datachart.constants.DATE_FORMAT)         |
-| `emphasis`                                   | [`EMPHASIS`](https://eriknovak.github.io/datachart/dev/references/constants/#datachart.constants.EMPHASIS)                                                                                                                                   |
-| `figsize`                                    | [`FIG_SIZE`](https://eriknovak.github.io/datachart/dev/references/constants/#datachart.constants.FIG_SIZE)                                                                                                                                   |
-| `legend={"location": ..., "alignment": ...}` | [`LEGEND_LOCATION`](https://eriknovak.github.io/datachart/dev/references/constants/#datachart.constants.LEGEND_LOCATION), [`LEGEND_ALIGN`](https://eriknovak.github.io/datachart/dev/references/constants/#datachart.constants.LEGEND_ALIGN) |
-| `show_grid`                                  | [`SHOW_GRID`](https://eriknovak.github.io/datachart/dev/references/constants/#datachart.constants.SHOW_GRID)                                                                                                                                 |
-| `value_format`                               | [`VALUE_FORMAT`](https://eriknovak.github.io/datachart/dev/references/constants/#datachart.constants.VALUE_FORMAT)                                                                                                                           |
-| `aspect_ratio`                               | [`ASPECT_RATIO`](https://eriknovak.github.io/datachart/dev/references/constants/#datachart.constants.ASPECT_RATIO)                                                                                                                           |
-| `scalex`                                     | [`AXIS_SCALE`](https://eriknovak.github.io/datachart/dev/references/constants/#datachart.constants.AXIS_SCALE)                                                                                                                               |
-| `scaley`                                     | [`AXIS_SCALE`](https://eriknovak.github.io/datachart/dev/references/constants/#datachart.constants.AXIS_SCALE)                                                                                                                               |
-| `yticks_format`                              | [`VALUE_FORMAT`](https://eriknovak.github.io/datachart/dev/references/constants/#datachart.constants.VALUE_FORMAT), [`DATE_FORMAT`](https://eriknovak.github.io/datachart/dev/references/constants/#datachart.constants.DATE_FORMAT)         |
+| Parameter                                                       | Constant                                                                                                                                                                                                                                                                                                                                                           |
+| --------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `regression_mode`                                               | [`REGRESSION_MODE`](https://eriknovak.github.io/datachart/dev/references/constants/#datachart.constants.REGRESSION_MODE)                                                                                                                                                                                                                                           |
+| `xticks_format`                                                 | [`VALUE_FORMAT`](https://eriknovak.github.io/datachart/dev/references/constants/#datachart.constants.VALUE_FORMAT), [`DATE_FORMAT`](https://eriknovak.github.io/datachart/dev/references/constants/#datachart.constants.DATE_FORMAT)                                                                                                                               |
+| `emphasis`                                                      | [`EMPHASIS`](https://eriknovak.github.io/datachart/dev/references/constants/#datachart.constants.EMPHASIS)                                                                                                                                                                                                                                                         |
+| `figsize`                                                       | [`FIG_SIZE`](https://eriknovak.github.io/datachart/dev/references/constants/#datachart.constants.FIG_SIZE)                                                                                                                                                                                                                                                         |
+| `legend={"location": ..., "alignment": ...}`                    | [`LEGEND_LOCATION`](https://eriknovak.github.io/datachart/dev/references/constants/#datachart.constants.LEGEND_LOCATION), [`LEGEND_ALIGN`](https://eriknovak.github.io/datachart/dev/references/constants/#datachart.constants.LEGEND_ALIGN)                                                                                                                       |
+| `show_grid`                                                     | [`SHOW_GRID`](https://eriknovak.github.io/datachart/dev/references/constants/#datachart.constants.SHOW_GRID)                                                                                                                                                                                                                                                       |
+| `value_format`                                                  | [`VALUE_FORMAT`](https://eriknovak.github.io/datachart/dev/references/constants/#datachart.constants.VALUE_FORMAT)                                                                                                                                                                                                                                                 |
+| `aspect_ratio`                                                  | [`ASPECT_RATIO`](https://eriknovak.github.io/datachart/dev/references/constants/#datachart.constants.ASPECT_RATIO)                                                                                                                                                                                                                                                 |
+| `scalex`                                                        | [`AXIS_SCALE`](https://eriknovak.github.io/datachart/dev/references/constants/#datachart.constants.AXIS_SCALE)                                                                                                                                                                                                                                                     |
+| `scaley`                                                        | [`AXIS_SCALE`](https://eriknovak.github.io/datachart/dev/references/constants/#datachart.constants.AXIS_SCALE)                                                                                                                                                                                                                                                     |
+| `norm`                                                          | [`COLOR_NORM`](https://eriknovak.github.io/datachart/dev/references/constants/#datachart.constants.COLOR_NORM)                                                                                                                                                                                                                                                     |
+| `yticks_format`                                                 | [`VALUE_FORMAT`](https://eriknovak.github.io/datachart/dev/references/constants/#datachart.constants.VALUE_FORMAT), [`DATE_FORMAT`](https://eriknovak.github.io/datachart/dev/references/constants/#datachart.constants.DATE_FORMAT)                                                                                                                               |
+| `colorbar={"location": ..., "format": ..., "orientation": ...}` | [`COLORBAR_LOCATION`](https://eriknovak.github.io/datachart/dev/references/constants/#datachart.constants.COLORBAR_LOCATION), [`VALUE_FORMAT`](https://eriknovak.github.io/datachart/dev/references/constants/#datachart.constants.VALUE_FORMAT), [`ORIENTATION`](https://eriknovak.github.io/datachart/dev/references/constants/#datachart.constants.ORIENTATION) |
 
 The full list of style attributes is in the [datachart.typings.ScatterStyleAttrs](https://eriknovak.github.io/datachart/dev/references/charts/scatterchart/#datachart.typings.ScatterStyleAttrs) type; the full list of parameters is in the [datachart.charts.ScatterChart](https://eriknovak.github.io/datachart/dev/references/charts/scatterchart/#datachart.charts.ScatterChart) reference.
 
@@ -176,6 +179,32 @@ ScatterChart(
     show_grid=SHOW_GRID.BOTH,
     # name the regions
     show_legend=True,
+).show()
+```
+
+### Numeric hue
+
+Does a large population go with a long or a short life? A population is a number, not a group, and a palette color per value would send 49 countries through six colors, with no color reading as more than another. When every `hue` value is a number, the points instead take one sequential colormap, from the smallest value to the largest, and a colorbar on the right keys it. Populations run from 1.7 million to 1.4 billion, so `norm=COLOR_NORM.LOG`, a [COLOR_NORM](https://eriknovak.github.io/datachart/dev/references/constants/#datachart.constants.COLOR_NORM) member, spreads the colors evenly over the orders of magnitude; `colorbar` labels the bar and sets the format of its ticks, as [ColorbarSettingAttrs](https://eriknovak.github.io/datachart/dev/references/typings/#datachart.typings.ColorbarSettingAttrs) lists. The darkest points sit all along the income range: in this sample, a large population says little about how long people live.
+
+The scale spans every value unless `vmin` or `vmax` pins an end, and a point missing its value draws in the muted grey. For values with a sign, such as a change on last year, `norm=COLOR_NORM.CENTERED` holds `vcenter` (0 by default) in the middle of the theme's diverging colormap. `show_colorbar=False` hides the bar. Integer codes, such as cluster numbers, are numbers too: pass them as strings to keep one color per group.
+
+```
+from datachart.constants import COLOR_NORM
+
+ScatterChart(
+    data=countries,
+    # color the points by population, on a log scale
+    hue="population",
+    norm=COLOR_NORM.LOG,
+    colorbar={"label": "Population (millions)", "format": "{x:,.0f}"},
+    title="Life expectancy and income, colored by population, 2019",
+    xlabel="GDP per capita (USD, log scale)",
+    ylabel="Life expectancy (years)",
+    scalex=AXIS_SCALE.LOG,
+    xticks=GDP_TICKS,
+    xticklabels=GDP_TICK_LABELS,
+    figsize=FIG_SIZE.FULL_MEDIUM,
+    show_grid=SHOW_GRID.BOTH,
 ).show()
 ```
 

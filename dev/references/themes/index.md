@@ -45,7 +45,7 @@ derive_theme(
 
 Build a theme variant: the base's furniture with palettes rebuilt from the lead.
 
-A sequential lead becomes the value scale (`color_general_singular`, `plot_heatmap_cmap`); the series palette is six of its colors in lightness steps, interleaved dark and light, the parallel coords ramp four of them from light to dark, and the dumbbell pair its lightest and darkest sample. A categorical lead becomes the series palette, its first color the singular one, and the base keeps its value scale, ramp, and dumbbell pair. Each trait then sets its mark keys, in the order given, so a later trait wins a shared key; fonts, spines and rendering attributes are never touched. The result is a plain theme dictionary: apply it with `register_theme` or `override`; `TRAIT` lists the traits and the predefined themes built this way.
+A sequential lead becomes the value scale (`color_general_singular`, `plot_heatmap_cmap`); the series palette is six of its colors in lightness steps, interleaved dark and light, the numeric hue ramps of parallel coords and the scatter chart four of them from light to dark, and the dumbbell pair its lightest and darkest sample. A categorical lead becomes the series palette, its first color the singular one, and the base keeps its value scale, ramps, and dumbbell pair. Each trait then sets its mark keys, in the order given, so a later trait wins a shared key; fonts, spines and rendering attributes are never touched. The result is a plain theme dictionary: apply it with `register_theme` or `override`; `TRAIT` lists the traits and the predefined themes built this way.
 
 Examples:
 
@@ -137,12 +137,10 @@ MATERIAL_THEME: StyleAttrs = make_theme(
             "#19ACC1",
             "#7C48B5",
         ],
-        "color_parallel_hue_continuous": [
-            "#C6DAFC",
-            "#7BAAF7",
-            "#1A73E8",
-            "#174EA6",
-        ],
+        "color_parallel_hue_continuous": NUMERIC_HUE_RAMP,
+        "color_scatter_hue_continuous": list(
+            NUMERIC_HUE_RAMP
+        ),
         "font_general_sansserif": [
             "Roboto",
             "Arial",
@@ -188,12 +186,10 @@ MINIMAL_THEME: StyleAttrs = make_theme(
             "#D3E0EA",
             "#6D7983",
         ],
-        "color_parallel_hue_continuous": [
-            "#DCD3F7",
-            "#A796EE",
-            "#7048E8",
-            "#3B1E9E",
-        ],
+        "color_parallel_hue_continuous": NUMERIC_HUE_RAMP,
+        "color_scatter_hue_continuous": list(
+            NUMERIC_HUE_RAMP
+        ),
         "font_general_color": "#1F1F1F",
         "font_title_color": "#1F1F1F",
         "axes_spines_top_visible": False,
@@ -234,12 +230,8 @@ HARBOR_THEME: StyleAttrs = derive_theme(
     lead=COLORS.Harbor,
     traits=[TRAIT.FLAT],
     color_general_singular=COLORS.Cividis,
-    color_parallel_hue_continuous=[
-        "#BCAE6C",
-        "#7D7C78",
-        "#434E6C",
-        "#00224E",
-    ],
+    color_parallel_hue_continuous=NUMERIC_HUE_RAMP,
+    color_scatter_hue_continuous=list(NUMERIC_HUE_RAMP),
     plot_dumbbell_start_color="#EFC98C",
     plot_dumbbell_end_color="#1F4E79",
     plot_heatmap_cmap=COLORS.Cividis,
@@ -271,12 +263,10 @@ DARK_THEME: StyleAttrs = make_theme(
             "#A35CE8",
             "#E6E9F2",
         ],
-        "color_parallel_hue_continuous": [
-            "#009C95",
-            "#00BE7D",
-            "#98D84A",
-            "#FDE333",
-        ],
+        "color_parallel_hue_continuous": NUMERIC_HUE_RAMP,
+        "color_scatter_hue_continuous": list(
+            NUMERIC_HUE_RAMP
+        ),
         "muted_color": "#4A515B",
         "font_general_color": TEXT,
         "font_title_color": BRIGHT,
@@ -357,12 +347,10 @@ GREYSCALE_THEME: StyleAttrs = make_theme(
         "color_general_singular": COLORS.Greys,
         "color_general_multiple": GREYS,
         "color_parallel_hue": GREYS,
-        "color_parallel_hue_continuous": [
-            "#D9D9D9",
-            "#969696",
-            "#525252",
-            "#000000",
-        ],
+        "color_parallel_hue_continuous": NUMERIC_HUE_RAMP,
+        "color_scatter_hue_continuous": list(
+            NUMERIC_HUE_RAMP
+        ),
         "plot_hatch_cycle": ["", "//", "..", "xx", "\\"],
         "plot_linestyle_cycle": ["-", "--", "-.", ":", "-"],
         "plot_marker_cycle": ["o", "s", "^", "D", "v"],
@@ -416,12 +404,10 @@ INK_THEME: StyleAttrs = make_theme(
         "color_general_singular": COLORS.Blues,
         "color_general_multiple": COLORS.PaperYlGnBu,
         "color_parallel_hue": COLORS.PaperYlGnBu,
-        "color_parallel_hue_continuous": [
-            "#C7E9B4",
-            "#7FCDBB",
-            "#41B6C4",
-            "#225EA8",
-        ],
+        "color_parallel_hue_continuous": NUMERIC_HUE_RAMP,
+        "color_scatter_hue_continuous": list(
+            NUMERIC_HUE_RAMP
+        ),
         "font_general_sansserif": [
             "Helvetica",
             "Arial",
@@ -459,6 +445,7 @@ INK_THEME: StyleAttrs = make_theme(
         "plot_heatmap_frame_color": "#0B1F44",
         "plot_scatter_edge_width": 0.6,
         "plot_scatter_edge_color": "#0B1F44",
+        "plot_scatter_hue_edge_color": "#0B1F44",
         "plot_swarm_edge_width": 0.6,
         "plot_swarm_edge_color": "#0B1F44",
         "plot_regression_color": "#34495E",
@@ -484,12 +471,8 @@ HATCH_THEME: StyleAttrs = derive_theme(
     lead=COLORS.Rust,
     traits=[TRAIT.HATCHED, TRAIT.OUTLINED],
     color_general_singular=COLORS.YlOrBr,
-    color_parallel_hue_continuous=[
-        "#F3E0C3",
-        "#E0AE6A",
-        "#B5563A",
-        "#6B2E1A",
-    ],
+    color_parallel_hue_continuous=NUMERIC_HUE_RAMP,
+    color_scatter_hue_continuous=list(NUMERIC_HUE_RAMP),
     plot_dumbbell_start_color="#5A6F86",
     plot_dumbbell_end_color="#B5563A",
     plot_heatmap_cmap=COLORS.YlOrBr,
@@ -510,12 +493,8 @@ MUTED_THEME: StyleAttrs = derive_theme(
     lead=COLORS.TolMuted,
     traits=[TRAIT.PATTERNED, TRAIT.EDGED],
     color_general_singular=COLORS.YlOrBr,
-    color_parallel_hue_continuous=[
-        "#FEE391",
-        "#FE9929",
-        "#CC4C02",
-        "#662506",
-    ],
+    color_parallel_hue_continuous=NUMERIC_HUE_RAMP,
+    color_scatter_hue_continuous=list(NUMERIC_HUE_RAMP),
     plot_heatmap_cmap=COLORS.YlOrBr,
     **MUTED_FURNITURE,
     plot_heatmap_cmap_diverging=COLORS.RdBu
@@ -534,12 +513,8 @@ CONTRAST_THEME: StyleAttrs = derive_theme(
     lead=COLORS.Contrast,
     traits=[TRAIT.PATTERNED, TRAIT.HATCHED],
     color_general_singular=COLORS.Cividis,
-    color_parallel_hue_continuous=[
-        "#BCAE6C",
-        "#7D7C78",
-        "#434E6C",
-        "#00224E",
-    ],
+    color_parallel_hue_continuous=NUMERIC_HUE_RAMP,
+    color_scatter_hue_continuous=list(NUMERIC_HUE_RAMP),
     plot_line_width=1.4,
     plot_grid_color="#C8C8C8",
     plot_dumbbell_start_color="#D4B24C",
@@ -561,12 +536,8 @@ MUTEDHATCH_THEME: StyleAttrs = derive_theme(
     lead=COLORS.TolMuted,
     traits=[TRAIT.PATTERNED, TRAIT.HATCHED],
     color_general_singular=COLORS.BuPu,
-    color_parallel_hue_continuous=[
-        "#EDF8FB",
-        "#9EBCDA",
-        "#8856A7",
-        "#4D004B",
-    ],
+    color_parallel_hue_continuous=NUMERIC_HUE_RAMP,
+    color_scatter_hue_continuous=list(NUMERIC_HUE_RAMP),
     plot_heatmap_cmap=COLORS.BuPu,
     plot_heatmap_cmap_diverging=COLORS.BrBG,
     **MUTED_FURNITURE
@@ -585,12 +556,8 @@ SLATEHATCH_THEME: StyleAttrs = derive_theme(
     lead=COLORS.Slate,
     traits=[TRAIT.HATCHED, TRAIT.OUTLINED],
     color_general_singular=COLORS.PuBu,
-    color_parallel_hue_continuous=[
-        "#F1EEF6",
-        "#A6BDDB",
-        "#3690C0",
-        "#023858",
-    ],
+    color_parallel_hue_continuous=NUMERIC_HUE_RAMP,
+    color_scatter_hue_continuous=list(NUMERIC_HUE_RAMP),
     plot_dumbbell_start_color="#4F6D8F",
     plot_dumbbell_end_color="#743538",
     plot_heatmap_cmap=COLORS.PuBu,
@@ -616,12 +583,10 @@ SKETCH_THEME: StyleAttrs = make_theme(
             "#784AAD",
             "#90B376",
         ],
-        "color_parallel_hue_continuous": [
-            "#FDD49E",
-            "#FC8D59",
-            "#E4572E",
-            "#99000D",
-        ],
+        "color_parallel_hue_continuous": NUMERIC_HUE_RAMP,
+        "color_scatter_hue_continuous": list(
+            NUMERIC_HUE_RAMP
+        ),
         "font_general_family": "sans-serif",
         "font_general_sansserif": [
             "Comic Neue",
@@ -641,6 +606,7 @@ SKETCH_THEME: StyleAttrs = make_theme(
         "plot_bar_edge_width": 1.0,
         "plot_hist_edge_width": 1.0,
         "plot_scatter_edge_color": "#222222",
+        "plot_scatter_hue_edge_color": "#222222",
         "plot_dumbbell_start_color": "#3F84A3",
         "plot_dumbbell_end_color": "#E4572E",
         "plot_dumbbell_edge_color": "#222222",
@@ -666,12 +632,10 @@ QUILL_THEME: StyleAttrs = make_theme(
         "color_general_singular": COLORS.Greys,
         "color_general_multiple": [INK],
         "color_parallel_hue": [INK],
-        "color_parallel_hue_continuous": [
-            "#D9CCAA",
-            "#8C7E5E",
-            "#4A3C2A",
-            INK,
-        ],
+        "color_parallel_hue_continuous": NUMERIC_HUE_RAMP,
+        "color_scatter_hue_continuous": list(
+            NUMERIC_HUE_RAMP
+        ),
         "muted_color": "#C9B892",
         "font_general_family": "serif",
         "font_general_serif": [
@@ -806,6 +770,7 @@ QUILL_THEME: StyleAttrs = make_theme(
         "plot_hexbin_edge_color": INK,
         "plot_scatter_edge_width": 0.8,
         "plot_scatter_edge_color": INK,
+        "plot_scatter_hue_edge_color": INK,
         "plot_scatter_alpha": 0.8,
         "plot_swarm_edge_width": 0.6,
         "plot_swarm_edge_color": INK,

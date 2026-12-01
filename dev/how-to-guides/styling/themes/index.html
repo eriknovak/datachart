@@ -5795,7 +5795,7 @@ swatches(NEON_COLORS)
 </div>
 </div>
 </div>
-<div class="jp-Cell jp-MarkdownCell jp-Notebook-cell" id="cell-id=fbd13e3d">
+<div class="jp-Cell jp-MarkdownCell jp-Notebook-cell" id="cell-id=3236cbf6">
 <div class="jp-Cell-inputWrapper" tabindex="0">
 <div class="jp-Collapser jp-InputCollapser jp-Cell-inputCollapser">
 </div>
@@ -5806,7 +5806,7 @@ swatches(NEON_COLORS)
 </div>
 </div>
 </div><div class="jp-Cell jp-CodeCell jp-Notebook-cell">
-<div class="jp-Cell jp-CodeCell jp-Notebook-cell" id="cell-id=3ac5f355">
+<div class="jp-Cell jp-CodeCell jp-Notebook-cell" id="cell-id=52ff7f5d">
 <div class="jp-Cell-inputWrapper" tabindex="0">
 <div class="jp-Collapser jp-InputCollapser jp-Cell-inputCollapser">
 </div>
@@ -6163,7 +6163,7 @@ demo().show()
 <div class="jp-InputArea jp-Cell-inputArea"><div class="jp-InputPrompt jp-InputArea-prompt">
 </div><div class="jp-RenderedHTMLCommon jp-RenderedMarkdown jp-MarkdownOutput" data-mime-type="text/markdown">
 <h2 id="deriving-a-theme-from-a-colormap">Deriving a Theme from a Colormap<a class="anchor-link" href="#deriving-a-theme-from-a-colormap">¶</a></h2><p>Every predefined theme is a <em>lead</em> colormap plus the palettes sampled from it, and most of the colormaps in <a href="../../../references/constants/#datachart.constants.COLORS">COLORS</a> back no theme. <code>derive_theme</code> takes a base theme and a lead and rebuilds only the lead-dependent attributes, so a theme with a different hue is one call rather than a copied dictionary. The base is a <a href="../../../references/constants/#datachart.constants.THEME">THEME</a> constant, a registered name, or a theme dictionary; the lead is a <code>COLORS</code> constant, any pypalettes name, or a list of colors. Fonts, spines, hatches, and sketch or ink rendering stay as the base sets them.</p>
-<p>A <strong>sequential</strong> lead (its lightness runs one way, like <code>Greens</code> or <code>Viridis</code>) becomes the value scale, <code>color_general_singular</code> and <code>plot_heatmap_cmap</code>; the series palette is six of its colors in lightness steps, interleaved dark and light so neighbouring series stay apart, the parallel coords ramp is four of them, and the dumbbell pair its lightest and darkest sample. The result is a plain dictionary, so <code>override</code> tries it out:</p>
+<p>A <strong>sequential</strong> lead (its lightness runs one way, like <code>Greens</code> or <code>Viridis</code>) becomes the value scale, <code>color_general_singular</code> and <code>plot_heatmap_cmap</code>; the series palette is six of its colors in lightness steps, interleaved dark and light so neighbouring series stay apart, the numeric hue ramps of parallel coords and the scatter chart are four of them, and the dumbbell pair its lightest and darkest sample. The result is a plain dictionary, so <code>override</code> tries it out:</p>
 </div>
 </div>
 </div>
@@ -6237,7 +6237,7 @@ with config.override(forest):
 </div>
 <div class="jp-InputArea jp-Cell-inputArea"><div class="jp-InputPrompt jp-InputArea-prompt">
 </div><div class="jp-RenderedHTMLCommon jp-RenderedMarkdown jp-MarkdownOutput" data-mime-type="text/markdown">
-<p>A <strong>categorical</strong> lead (<code>Tab10</code>, <code>Set2</code>, <code>Dark2</code>, or your own list of swatches) becomes the series palette, its first color the singular one, and the base keeps its value scale, ramp, and dumbbell pair. A diverging map is neither: its lightness turns in the middle, so it reads as categorical and is not a lead.</p>
+<p>A <strong>categorical</strong> lead (<code>Tab10</code>, <code>Set2</code>, <code>Dark2</code>, or your own list of swatches) becomes the series palette, its first color the singular one, and the base keeps its value scale, ramps, and dumbbell pair. A diverging map is neither: its lightness turns in the middle, so it reads as categorical and is not a lead.</p>
 </div>
 </div>
 </div>
@@ -6351,7 +6351,7 @@ with config.override(derive_theme(THEME.DARK, lead=COLORS.Oranges)):
 </div>
 </div>
 </div>
-<div class="jp-Cell jp-MarkdownCell jp-Notebook-cell" id="cell-id=42278959">
+<div class="jp-Cell jp-MarkdownCell jp-Notebook-cell" id="cell-id=f8b7920a">
 <div class="jp-Cell-inputWrapper" tabindex="0">
 <div class="jp-Collapser jp-InputCollapser jp-Cell-inputCollapser">
 </div>
@@ -6362,7 +6362,7 @@ with config.override(derive_theme(THEME.DARK, lead=COLORS.Oranges)):
 </div>
 </div>
 </div><div class="jp-Cell jp-CodeCell jp-Notebook-cell">
-<div class="jp-Cell jp-CodeCell jp-Notebook-cell" id="cell-id=ef566355">
+<div class="jp-Cell jp-CodeCell jp-Notebook-cell" id="cell-id=01349df2">
 <div class="jp-Cell-inputWrapper" tabindex="0">
 <div class="jp-Collapser jp-InputCollapser jp-Cell-inputCollapser">
 </div>
