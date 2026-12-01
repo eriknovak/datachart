@@ -16,15 +16,18 @@ from typing import FrozenSet, List, Mapping, Optional, Tuple, Union, Dict, Any
 import numpy as np
 import matplotlib.pyplot as plt
 from matplotlib.gridspec import GridSpec, SubplotSpec
+from matplotlib.text import Text
 
 from ..constants import FIG_FORMAT, FIG_SIZE
 from ._internal.config_helpers import (
     configure_labels as _configure_labels,
     get_legend_style as _get_legend_style,
     get_text_style as _get_text_style,
+    get_title_alignment as _get_title_alignment,
     resolve_font_family as _resolve_font_family,
 )
 from ._internal.figures import (
+    anchor_title as _anchor_title,
     new_figure as _new_figure,
     parent_cell as _parent_cell,
     subgridspec as _subgridspec,
@@ -140,20 +143,13 @@ def _render_cell(
     cell: Dict[str, Any],
     target_ax: plt.Axes,
     overrides: Optional[Dict[str, Any]] = None,
-) -> Optional[plt.Axes]:
-    """Draw one transport cell into its pre-created axes.
+) -> Tuple[plt.Axes, Any]:
+    """Draw one panel cell into its pre-created axes.
 
     `overrides` are the enclosing grids' furniture, laid over the cell
     panel's own settings for this draw only; the stored panel keeps its own.
-    Returns the axes the panel drew into and the panel drawn; None for a
-    nested grid.
+    Returns the axes the panel drew into and the panel drawn.
     """
-    if "grid" in cell:
-        subplot_spec = target_ax.get_subplotspec()
-        target_ax.remove()
-        _render_grid_node(owner, cell["grid"], subplot_spec, overrides)
-        return None
-
     # each cell's axes carries its panel's projection; polar cells swap
     # the pre-created rectilinear axes for a polar one in the same slot
     if cell["panel"].layers and cell["panel"].projection == "polar":
@@ -176,15 +172,17 @@ def _render_subplot_panels(
     panels: List[Any],
     shape: Tuple[int, int],
     subplot_spec: SubplotSpec,
-) -> None:
+) -> List[plt.Axes]:
     """Draw a multi-subplot figure's per-subplot panels into `subplot_spec`.
 
     The panels fill a `shape` subgrid of the spec in render order, each on
     its own axes with its own projection; `Annotate` redraws a subplot
     figure this way, while a `Grid` cell rebuilds it as a grid node.
+    Returns the axes drawn, in render order.
     """
     nrows, ncols = shape
     sub_gs = _subgridspec(owner, subplot_spec, nrows, ncols)
+    axes = []
     for idx, panel in enumerate(panels):
         ax = owner.add_subplot(
             sub_gs[idx // ncols, idx % ncols],
@@ -192,6 +190,8 @@ def _render_subplot_panels(
         )
         ax.axis("off")
         panel.render(ax)
+        axes.append(ax)
+    return axes
 
 
 def _apply_figure_labels(
@@ -199,10 +199,14 @@ def _apply_figure_labels(
     title: Optional[str],
     xlabel: Optional[str],
     ylabel: Optional[str],
+    plot_axes: List[plt.Axes],
 ) -> None:
-    """Set the figure-level title and axis labels that are given, themed."""
+    """Set the figure-level title and axis labels that are given, themed.
+
+    The title aligns on the plot areas of `plot_axes`, as the theme says.
+    """
     labels = {"title": title, "xlabel": xlabel, "ylabel": ylabel}
-    _configure_labels(
+    drawn = _configure_labels(
         {key: text for key, text in labels.items() if text},
         [
             ("title", figure.suptitle),
@@ -210,6 +214,8 @@ def _apply_figure_labels(
             ("ylabel", figure.supylabel),
         ],
     )
+    if "title" in drawn:
+        _anchor_title(drawn["title"], _get_title_alignment(), plot_axes)
 
 
 def _render_grid_node(
@@ -217,7 +223,7 @@ def _render_grid_node(
     node: Dict[str, Any],
     subplot_spec: Optional[SubplotSpec],
     overrides: Optional[Dict[str, Any]] = None,
-) -> None:
+) -> List[plt.Axes]:
     """Rebuild a nested grid inside one parent cell, or fill the owner figure.
 
     The node is the nested grid figure's own metadata: its cell tree, layout
@@ -234,7 +240,9 @@ def _render_grid_node(
     label once. The
     node's `overrides` — and, over them, an enclosing grid's — are laid over
     every cell's panel settings, to any depth. A node with `fit_ticks` gives
-    every drawn cell short tick labels, only as many as stay apart.
+    every drawn cell short tick labels, only as many as stay apart. The
+    title aligns on the node's drawn cells as the theme aligns titles.
+    Returns the axes of every drawn chart cell, nested ones included.
     """
     overrides = {**node.get("overrides", {}), **(overrides or {})}
     nrows, ncols = node["shape"]
@@ -265,8 +273,9 @@ def _render_grid_node(
     col_offset = (1 if edge == "left" else 0) + (1 if ylabel else 0)
     body_rows = slice(row_offset, row_offset + nrows)
     body_cols = slice(col_offset, col_offset + ncols)
+    heading = None
     if title:
-        _label_axes(
+        heading = _label_axes(
             owner,
             sub_gs[0, body_cols],
             title,
@@ -336,10 +345,16 @@ def _render_grid_node(
         placed.append(ax)
 
     cell_axes = {}
+    plot_axes = []
     for index, (cell, ax) in enumerate(zip(node["cells"], placed)):
-        drawn = _render_cell(owner, cell, ax, overrides)
-        if drawn is None:
+        if "grid" in cell:
+            nested_spec = ax.get_subplotspec()
+            ax.remove()
+            plot_axes += _render_grid_node(owner, cell["grid"], nested_spec, overrides)
             continue
+        drawn = _render_cell(owner, cell, ax, overrides)
+        if drawn[1].layers:
+            plot_axes.append(drawn[0])
         if node.get("box_aspect"):
             drawn[0].set_box_aspect(node["box_aspect"])
         if node.get("fit_ticks") and drawn[0].axison:
@@ -366,6 +381,10 @@ def _render_grid_node(
         }[edge]
         _legend_axes(owner, spec, entries, legend)
 
+    if heading is not None:
+        _anchor_title(heading, _get_title_alignment(), plot_axes)
+    return plot_axes
+
 
 def _label_axes(
     owner: plt.Figure,
@@ -376,11 +395,11 @@ def _label_axes(
     va: str,
     text_type: str,
     rotation: int = 0,
-) -> None:
-    """An invisible axes in `spec` carrying one label of a nested grid."""
+) -> Text:
+    """An invisible axes in `spec` carrying one label of a nested grid; returns the label."""
     ax = owner.add_subplot(spec)
     ax.axis("off")
-    ax.text(
+    return ax.text(
         *xy,
         text,
         ha=ha,
@@ -710,13 +729,13 @@ def _figure_grid_layout_impl(
 
     combined_fig = _new_figure(figsize=figsize)
     # the labels are the figure's; nested, the node renders them in its cell
-    _render_grid_node(
+    plot_axes = _render_grid_node(
         combined_fig,
         {**node, "title": None, "xlabel": None, "ylabel": None},
         None,
         {"label_colors": label_colors} if label_colors else None,
     )
-    _apply_figure_labels(combined_fig, title, xlabel, ylabel)
+    _apply_figure_labels(combined_fig, title, xlabel, ylabel, plot_axes)
     _align_axes_columns(combined_fig)
 
     combined_fig._chart_metadata = node

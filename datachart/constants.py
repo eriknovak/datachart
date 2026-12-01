@@ -23,6 +23,7 @@ Classes:
 Classes:
     FONT_STYLE:  The `font_*_style` style attributes.
     FONT_WEIGHT: The `font_*_weight` style attributes.
+    TITLE_ALIGN: The `font_title_alignment` style attribute.
 
 **Line Constants**
 
@@ -119,6 +120,7 @@ __all__ = [
     "TRAIT",
     "FONT_STYLE",
     "FONT_WEIGHT",
+    "TITLE_ALIGN",
     "LINE_MARKER",
     "LINE_STYLE",
     "LINE_DRAW_STYLE",
@@ -424,6 +426,32 @@ class FONT_WEIGHT(Domain):
     EXTRA_BOLD = "extra bold"
     HEAVY = "heavy"
     BLACK = "black"
+
+
+class TITLE_ALIGN(Domain):
+    """The supported title alignments.
+
+    Used by the `font_title_alignment` style attribute; places the figure
+    title, the subplot subtitles, the grid cell titles and the nested grid
+    headings on the plot area they head, never on the whole figure.
+
+    ![TITLE_ALIGN at a glance](../assets/imgs/const-title-align.svg){ width="100%" }
+
+    Examples:
+        >>> from datachart.constants import TITLE_ALIGN
+        >>> TITLE_ALIGN.DEFAULT
+        "left"
+
+    Attributes:
+        DEFAULT (str): The default title alignment. Same as `TITLE_ALIGN.LEFT`.
+        LEFT (str): The title starts at the plot area's left edge. Equals to `"left"`.
+        CENTER (str): The title centres on the plot area. Equals to `"center"`.
+
+    """
+
+    DEFAULT = "left"
+    LEFT = "left"
+    CENTER = "center"
 
 
 class LINE_MARKER(Domain):

@@ -95,6 +95,10 @@ Which constants the parameters of each chart accept, by chart family. A constant
     options:
         heading_level: 3
 
+::: datachart.constants.TITLE_ALIGN
+    options:
+        heading_level: 3
+
 ## Line Constants
 
 ::: datachart.constants.LINE_MARKER

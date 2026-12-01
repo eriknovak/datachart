@@ -39,7 +39,10 @@ from ..validate import (
     validate_bracket_endpoint,
     validate_ticks_format,
 )
+from ..figures import anchor_title
 from ..config_helpers import (
+    axes_title_position,
+    get_title_alignment,
     resolve_font_family,
     expand_legend_location,
     get_text_style,
@@ -1625,11 +1628,15 @@ class Panel:
     def snapshot_label_styles() -> dict:
         """Capture label text styles from the config at build time.
 
-        Cell titles read as per-cell headings, hence the subtitle style.
+        Cell titles read as per-cell headings, hence the subtitle style,
+        placed on the plot area as the theme aligns titles.
         """
 
         return {
-            "title": get_text_style("subtitle"),
+            "title": {
+                **get_text_style("subtitle"),
+                **axes_title_position(get_title_alignment()),
+            },
             "xlabel": get_text_style("xlabel"),
             "ylabel": get_text_style("ylabel"),
         }
@@ -2813,7 +2820,10 @@ class Panel:
                     style["labelpad"] = (
                         RADIAL_YLABEL_PAD if key == "ylabel" else RADIAL_XLABEL_PAD
                     )
-                action(s[key], **style)
+                text = action(s[key], **style)
+                if key == "title":
+                    # a retitle through matplotlib keeps the title on its plot
+                    anchor_title(text, text.get_horizontalalignment(), [ax])
         if s.get("ylabel_right") and ax_right is not None:
             # the secondary value-axis label shares the primary label's text style
             (ax_right.set_xlabel if horizontal else ax_right.set_ylabel)(
