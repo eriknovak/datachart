@@ -16,7 +16,7 @@ from datachart.charts import (
     RadialChart,
 )
 from datachart.config import config
-from datachart.constants import THEME
+from datachart.constants import THEME, TITLE_ALIGN
 from datachart.config.configuration import THEMES
 from datachart.themes._base import BASE_THEME
 from datachart.utils import Grid, Panel
@@ -607,6 +607,22 @@ class TestDivergingColormapDefaults(unittest.TestCase):
         self.assertIsNone(config["plot_calendar_heatmap_cmap_diverging"])
 
 
+class TestLollipopThemeKeys(unittest.TestCase):
+    """Every predefined theme sets the lollipop stem and dot keys."""
+
+    KEYS = ("plot_bar_stem_width", "plot_bar_dot_size", "plot_bar_dot_edge_width")
+
+    def tearDown(self):
+        config.set_theme(THEME.DEFAULT)
+
+    def test_every_theme_sets_a_positive_stem_and_dot(self):
+        for theme in THEMES:
+            with self.subTest(theme=theme):
+                config.set_theme(theme)
+                for key in self.KEYS:
+                    self.assertGreater(config[key], 0, key)
+
+
 class TestRetiredThemeDefaultKeys(unittest.TestCase):
     """The pre-1.0 names of the theme-default keys are unknown keys."""
 
@@ -635,6 +651,20 @@ class TestRetiredThemeDefaultKeys(unittest.TestCase):
                 with self.assertWarnsRegex(UserWarning, "not valid"):
                     config.update({alias: config.get(key)})
                 self.assertIsNone(config.get(alias))
+
+
+class TestTitleAlignmentKey(unittest.TestCase):
+    """Every predefined theme names how titles align (issue #359)."""
+
+    def test_every_theme_sets_left_or_center(self):
+        for name, theme in THEMES.items():
+            with self.subTest(theme=name):
+                self.assertIn(theme.get("font_title_alignment"), TITLE_ALIGN.members())
+
+    def test_default_theme_aligns_left(self):
+        self.assertEqual(
+            THEMES[THEME.DEFAULT]["font_title_alignment"], TITLE_ALIGN.LEFT
+        )
 
 
 if __name__ == "__main__":

@@ -42,7 +42,7 @@ adds no tag; one that reverses, narrows, widens or replaces a commitment does.
 - [0003](0003-explicit-settings-seam.md) — Chart fronts pass explicit settings; the attrs dict is retired (amended by [0066](0066-front-body-one-call.md))
 - [0008](0008-unmanaged-figures.md) — Figures are unmanaged; showing is explicit via `Figure.show()` (amended by [0031](0031-interactive-show-hover-seam.md))
 - [0031](0031-interactive-show-hover-seam.md) — `show(interactive=True)` is the single interactive opt-in, fed by a per-layer hover seam
-- [0054](0054-draw-order-ladder.md) — Draw order is a fixed ladder: surfaces at the bottom, reference lines near the top (amended by [0060](0060-image-chart.md))
+- [0054](0054-draw-order-ladder.md) — Draw order is a fixed ladder: surfaces at the bottom, reference lines near the top (amended by [0060](0060-image-chart.md), [0097](0097-lollipop-bar-mark.md))
 - [0065](0065-chart-kind-descriptor.md) — A chart front's identity is one `ChartKind` row, not eight registries (amended by [0069](0069-record-reading-seam.md))
 - [0066](0066-front-body-one-call.md) — A chart front's body is one engine call; the row declares the key split (amended by [0067](0067-shared-parameter-table.md), [0069](0069-record-reading-seam.md))
 - [0067](0067-shared-parameter-table.md) — A shared parameter has one name, type and default; a table enforces it (amended by [0069](0069-record-reading-seam.md), [0083](0083-front-parameter-naming-rule.md))
@@ -57,7 +57,7 @@ adds no tag; one that reverses, narrows, widens or replaces a commitment does.
 - [0005](0005-nested-panel-flattening.md) — Nested Panel figures flatten losslessly into the outer Panel
 - [0006](0006-grid-in-grid-nesting.md) — Grid figures nest inside Grid via a recursive cell-tree transport (amended by [0007](0007-nested-grid-alignment.md))
 - [0007](0007-nested-grid-alignment.md) — Nested grids render in the parent gridspec, with a reserved heading row (amended by [0085](0085-one-private-matplotlib-touchpoint.md))
-- [0085](0085-one-private-matplotlib-touchpoint.md) — One private matplotlib touchpoint, guarded and locked, never a version cap
+- [0085](0085-one-private-matplotlib-touchpoint.md) — One private matplotlib touchpoint, guarded and locked, never a version cap (amended by [0099](0099-titles-align-on-the-plot-area.md))
 - [0012](0012-orientation-aware-panel.md) — A Panel has an orientation, inferred from its layers, and its value axis follows it (amended by [0017](0017-pyramid-chart.md))
 - [0041](0041-panel-axis-scales.md) — Panel takes axis scales, and a layer group carries its source figure's scale
 - [0070](0070-composition-furniture-vocabulary.md) — Panel and Grid take the chart fronts' furniture vocabulary; one grid layout path (amended by [0090](0090-grid-series-label-colours.md))
@@ -90,6 +90,7 @@ adds no tag; one that reverses, narrows, widens or replaces a commitment does.
 - [0081](0081-violin-and-ridge-theme-defaults.md) — Themes set the violin inner, the strip jitter and the ridge marks
 - [0088](0088-installed-themes-through-entry-points.md) — An installed package registers its themes and names the startup theme through entry points
 - [0091](0091-readable-text-floor.md) — Readable text has a 10.5 pt floor in every predefined theme, and text that does not fit is left out
+- [0099](0099-titles-align-on-the-plot-area.md) — Titles align on the plot area, left by default, through one theme key
 
 See also 0009, which names the themes for their look, and 0063, which moves the
 theme faces out of the wheel.
@@ -109,6 +110,7 @@ theme faces out of the wheel.
 - [0056](0056-centred-norm-and-diverging-colormap.md) — A centred norm selects the theme's diverging colormap
 - [0095](0095-cut-value-axis-warning.md) — A user limit that cuts length-from-zero marks off from zero warns
 - [0096](0096-numeric-scatter-hue.md) — A numeric scatter hue is one panel-wide colour scale with one colorbar
+- [0098](0098-overlapping-category-tick-labels.md) — Overlapping category tick labels thin when ordinal and warn when names
 
 ## Annotations and reference marks
 
@@ -149,6 +151,7 @@ theme faces out of the wheel.
 - [0062](0062-basemap.md) — The basemap draws unprojected outlines fetched into a cache (amended by [0063](0063-downloaded-theme-fonts.md))
 - [0076](0076-line-end-labels.md) — End labels are the line family's direct-label mode
 - [0089](0089-heatmap-missing-cells-drawn-as-no-data.md) — A missing heatmap cell is drawn as a hatched "No data" cell, named beside the colorbar
+- [0097](0097-lollipop-bar-mark.md) — A lollipop is a bar layer that draws a stem and a dot
 
 ## Distribution and packaging
 

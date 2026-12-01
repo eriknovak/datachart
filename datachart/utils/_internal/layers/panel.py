@@ -9,6 +9,7 @@ from datetime import date, time, timedelta, tzinfo
 from itertools import cycle as iter_cycle
 from typing import Any, List, NamedTuple, Optional, Tuple, Union
 import numpy as np
+import matplotlib as mpl
 import matplotlib.pyplot as plt
 import matplotlib.dates as mdates
 from matplotlib.font_manager import FontProperties
@@ -17,10 +18,12 @@ import matplotlib.ticker as mticker
 from matplotlib.ticker import MaxNLocator
 from matplotlib.collections import PathCollection, PolyCollection
 from matplotlib.container import BarContainer
+from matplotlib.lines import Line2D
 from matplotlib.patches import Rectangle
 from matplotlib.transforms import Bbox, ScaledTranslation, blended_transform_factory
 from matplotlib.legend import Legend
 from matplotlib.legend_handler import (
+    HandlerBase,
     HandlerPatch,
     HandlerPathCollection,
     HandlerPolyCollection,
@@ -39,7 +42,10 @@ from ..validate import (
     validate_bracket_endpoint,
     validate_ticks_format,
 )
+from ..figures import anchor_title
 from ..config_helpers import (
+    axes_title_position,
+    get_title_alignment,
     resolve_font_family,
     expand_legend_location,
     get_text_style,
@@ -89,6 +95,7 @@ from .base import (
     _text_size,
     axis_kind,
     get_chart_data,
+    is_temporal,
     resolve_bins,
 )
 from .ticks import (
@@ -98,10 +105,12 @@ from .ticks import (
     _auto_format,
     _tick_formatter,
     date_labels,
+    labels_overlap,
+    thin_labels,
     to_date_numbers,
 )
 from .line import _stack_slots
-from .bar import _hist_stack_slots
+from .bar import LollipopStems, _hist_stack_slots
 from .scatter import _axis_numbers
 from .group import pack_swarms
 from .parallel import compute_parallel_stats
@@ -113,6 +122,8 @@ PACKAGE_ROOT = (
     os.path.dirname(os.path.abspath(sys.modules[__name__.partition(".")[0]].__file__))
     + os.sep
 )
+# matplotlib's files, which a warning raised at draw time also skips
+MATPLOTLIB_ROOT = os.path.dirname(os.path.abspath(mpl.__file__)) + os.sep
 
 # an overlap below this many square pixels counts as a clear spot
 POINT_LABEL_CLEAR = 1e-6
@@ -203,11 +214,52 @@ class HandlerEtchedFill(HandlerPolyCollection):
         legend_handle.set_path_effects(orig_handle.get_path_effects())
 
 
+# a lollipop's legend dot is this share of its plotted size
+LOLLIPOP_LEGEND_DOT_SCALE = 0.8
+
+
+class HandlerLollipop(HandlerBase):
+    """Draws a lollipop series' legend key: a short stem with its dot at the end.
+
+    A dot at the stem's end, not its middle, keeps the key apart from a line
+    chart's marker line; the dot is hollow when the series draws error bars.
+    """
+
+    def create_artists(
+        self, legend, orig_handle, xdescent, ydescent, width, height, fontsize, trans
+    ):
+        color = orig_handle.get_colors()[0]
+        y = height / 2 - ydescent
+        stem = Line2D(
+            [-xdescent, width - xdescent],
+            [y, y],
+            color=color,
+            linewidth=orig_handle.get_linewidths()[0],
+            solid_capstyle="butt",
+        )
+        dot = Line2D(
+            [width - xdescent],
+            [y],
+            linestyle="none",
+            marker="o",
+            markersize=orig_handle.dot_size * LOLLIPOP_LEGEND_DOT_SCALE,
+            markerfacecolor=(
+                color if orig_handle.dot_face is None else orig_handle.dot_face
+            ),
+            markeredgecolor=color,
+            markeredgewidth=orig_handle.dot_edge_width,
+        )
+        for artist in (stem, dot):
+            artist.set_transform(trans)
+        return [stem, dot]
+
+
 # bubble charts size markers by data; their legend entries keep the base size
 LEGEND_HANDLER_MAP = {
     PathCollection: HandlerPathCollection(update_func=_scatter_legend_handle),
     BarContainer: HandlerBarSeries(),
     PolyCollection: HandlerEtchedFill(),
+    LollipopStems: HandlerLollipop(),
 }
 
 
@@ -953,15 +1005,100 @@ def _draw_ref_spans(
             (data_ax.set_xlim if along_x else data_ax.set_ylim)(limits)
 
 
-def _caller_stacklevel() -> int:
-    """The `warnings.warn` stacklevel of the first frame outside the package.
+class CategoryAxis(NamedTuple):
+    """A category axis whose overlapping tick labels the panel answers for."""
+
+    # "x" or "y"
+    name: str
+    # the category values as stored, before they print as tick text
+    values: list
+    # whether the chart can turn the categories onto the other axis
+    turns: bool
+
+
+def _is_ordinal(values: list) -> bool:
+    """Whether every category value is a number or a date, as stored.
+
+    A string is a name even when it reads as a number (ADR 0037).
+    """
+
+    return all(is_number(value) or is_temporal(value) for value in values)
+
+
+def _fit_category_labels(
+    ax: plt.Axes, category_axes: List[CategoryAxis], renderer
+) -> None:
+    """Answer the category axes whose neighbouring tick labels overlap.
+
+    Ordinal labels thin to the smallest step that clears them; names stay
+    and warn, each message once per figure, so cells or subplots with the
+    same axis and advice warn once. Runs at draw time, once constrained
+    layout has sized the axes (ADR 0098).
+    """
+
+    for category_axis in category_axes:
+        axis = getattr(ax, f"{category_axis.name}axis")
+        if not labels_overlap(axis, renderer):
+            continue
+        if _is_ordinal(category_axis.values):
+            thin_labels(axis, renderer)
+            continue
+        # names are never dropped: they warn
+        _warn_once(
+            ax.figure,
+            "_warned_category_label_overlaps",
+            _overlap_message(category_axis),
+            skip=(PACKAGE_ROOT, MATPLOTLIB_ROOT),
+        )
+
+
+def _overlap_message(category_axis: CategoryAxis) -> str:
+    """The warning for overlapping names: the axis and the ways to fix it."""
+
+    name = category_axis.name
+    fixes = [f"rotate them with `{name}tickrotate`"]
+    if name == "x":
+        fixes.append("widen the figure with `figsize`")
+        if category_axis.turns:
+            fixes.insert(
+                0, 'list the categories down the y axis with orientation="horizontal"'
+            )
+    else:
+        fixes.append("make the figure taller with `figsize`")
+    listed = ", ".join(fixes[:-1]) + ("," if len(fixes) > 2 else "")
+    return (
+        f"The {name}-axis tick labels overlap. To keep every label readable, "
+        f"{listed} or {fixes[-1]}."
+    )
+
+
+def _warn_once(
+    figure, registry: str, message: str, skip: Tuple[str, ...] = (PACKAGE_ROOT,)
+) -> None:
+    """Warn `message` unless the figure already warned it.
+
+    The figure keeps the messages it warned in its `registry` attribute.
+    The warning names the first frame outside `skip`, the caller's line.
+    """
+
+    warned = figure.__dict__.setdefault(registry, set())
+    if message in warned:
+        return
+    warned.add(message)
+    warnings.warn(message, UserWarning, stacklevel=_caller_stacklevel(skip))
+
+
+def _caller_stacklevel(skip: Tuple[str, ...] = (PACKAGE_ROOT,)) -> int:
+    """The `warnings.warn` stacklevel of the first frame outside `skip`.
 
     Called from the function that warns, so the warning names the user's
-    line instead of an internal one.
+    line instead of an internal one. `skip` holds the path prefixes of the
+    files to walk past: the package's by default, matplotlib's too at draw
+    time.
     """
 
     frame, level = sys._getframe(1), 1
-    while frame is not None and frame.f_code.co_filename.startswith(PACKAGE_ROOT):
+    while frame is not None and frame.f_code.co_filename.startswith(skip):
         frame, level = frame.f_back, level + 1
     return level
 
@@ -1683,11 +1820,15 @@ class Panel:
     def snapshot_label_styles() -> dict:
         """Capture label text styles from the config at build time.
 
-        Cell titles read as per-cell headings, hence the subtitle style.
+        Cell titles read as per-cell headings, hence the subtitle style,
+        placed on the plot area as the theme aligns titles.
         """
 
         return {
-            "title": get_text_style("subtitle"),
+            "title": {
+                **get_text_style("subtitle"),
+                **axes_title_position(get_title_alignment()),
+            },
             "xlabel": get_text_style("xlabel"),
             "ylabel": get_text_style("ylabel"),
         }
@@ -2583,8 +2724,9 @@ class Panel:
 
         # bar category ticks
         bar_ticks = s.get("bar_ticks")
+        own_rows = False
         if bar_ticks and bar_layers and not polar:
-            self._apply_bar_ticks(ax, bar_ticks, bar_layers)
+            own_rows = self._apply_bar_ticks(ax, bar_ticks, bar_layers)
 
         # angular category ticks: labels sit evenly around the circle, unless
         # tip labels carry them at the marks instead
@@ -2700,6 +2842,7 @@ class Panel:
             self._warn_cut_value_axes(
                 ax, ax_right, value_axes, value_scale, scale_right, stacked_hists
             )
+            self._draw_zero_lines(value_axes, horizontal)
 
         # bump periods are discrete: one tick per period, none between, when
         # the user gave no ticks and the periods are numbers or categories
@@ -2878,7 +3021,10 @@ class Panel:
                     style["labelpad"] = (
                         RADIAL_YLABEL_PAD if key == "ylabel" else RADIAL_XLABEL_PAD
                     )
-                action(s[key], **style)
+                text = action(s[key], **style)
+                if key == "title":
+                    # a retitle through matplotlib keeps the title on its plot
+                    anchor_title(text, text.get_horizontalalignment(), [ax])
         if s.get("ylabel_right") and ax_right is not None:
             # the secondary value-axis label shares the primary label's text style
             (ax_right.set_xlabel if horizontal else ax_right.set_ylabel)(
@@ -2989,6 +3135,34 @@ class Panel:
                     text.set_fontfamily(family)
                 if legend.get_title() is not None:
                     legend.get_title().set_fontfamily(family)
+
+        # overlapping category labels are answered once layout sizes the axes
+        category_axes = self._category_axes(horizontal, own_rows)
+        if category_axes and not bare and not polar:
+            _defer_fit(
+                ax, lambda renderer: _fit_category_labels(ax, category_axes, renderer)
+            )
+
+    def _category_axes(self, horizontal: bool, own_rows: bool) -> List[CategoryAxis]:
+        """The category axes whose tick labels the panel checks for overlap.
+
+        A layer that labels its own category ticks names its axes; the
+        panel's category index labels the category axis, unless the user set
+        its ticks, tick labels or rotation, or a layer placed its own rows
+        (`own_rows`), which space their labels themselves.
+        """
+
+        category_axes = [
+            CategoryAxis(name, values, turns=False)
+            for layer in self.layers
+            for name, values in layer.own_category_ticks().items()
+        ]
+        index = self.category_index(self.layers)
+        name = "y" if horizontal else "x"
+        user_set = any(layer.user_set_ticks(name) for layer in self.layers)
+        if index and not user_set and not own_rows:
+            category_axes.append(CategoryAxis(name, list(index), turns=True))
+        return category_axes
 
     def _place_point_labels(self, top_ax, group_axes) -> None:
         """Gather every labelled layer's points and place their labels together."""
@@ -3269,9 +3443,6 @@ class Panel:
 
         s = self.settings
         name = "x" if self.horizontal else "y"
-        warned = getattr(ax.figure, "_warned_value_axis_cuts", None)
-        if warned is None:
-            warned = ax.figure._warned_value_axis_cuts = set()
 
         for owner_ax, owned in value_axes.items():
             # collect the signs of the length-from-zero marks on this axis
@@ -3305,16 +3476,35 @@ class Panel:
 
             # warn each cut once per figure
             for cut in cuts:
-                if cut in warned:
-                    continue
-                warned.add(cut)
-                warnings.warn(
+                _warn_once(
+                    ax.figure,
+                    "_warned_value_axis_cuts",
                     f"{cut}, so marks that show their value as length from zero "
                     "are cut and no longer compare. Drop the limit, or show "
                     "the values with a line or dumbbell chart.",
-                    UserWarning,
-                    stacklevel=_caller_stacklevel(),
                 )
+
+    def _draw_zero_lines(self, value_axes: dict, horizontal: bool) -> None:
+        """Mark zero on each value axis whose zero-marking values cross it (ADR 0097).
+
+        Stems that run both ways from zero need the baseline drawn, since no
+        bar edge shows where one ends and the other begins. The signs pool
+        over every zero-marking layer on the axis.
+        """
+
+        for owner_ax, owned in value_axes.items():
+            marking = [
+                l
+                for l in owned
+                if isinstance(l, LengthFromZeroMixin) and l.zero_line_style is not None
+            ]
+            signs = [l.length_signs() for l in marking]
+            if not (any(up for up, _ in signs) and any(down for _, down in signs)):
+                continue
+            # the line runs under the lowest mark the layers drew, on any rung
+            zorder = min(l.zero_line_zorder for l in marking)
+            draw_line = owner_ax.axvline if horizontal else owner_ax.axhline
+            draw_line(0, **{"zorder": zorder, **marking[0].zero_line_style})
 
     def _apply_pyramid_mirror(self, ax) -> None:
         """The pyramid's mirror furniture (ADR 0017).
@@ -3365,16 +3555,18 @@ class Panel:
         if rotation:
             ax.xaxis.set_tick_params(labelrotation=rotation)
 
-    def _apply_bar_ticks(self, ax, bar_ticks, bar_layers) -> None:
+    def _apply_bar_ticks(self, ax, bar_ticks, bar_layers) -> bool:
+        """Label the bar categories; True when a layer placed its own rows."""
+
         # task rows skip the header and gap rows, so they place themselves
         for layer in bar_layers:
             rotation = self._tick_rotation("y", layer.chart.get("ytickrotate"))
             if layer.apply_row_ticks(ax, rotation):
-                return
+                return True
         # the panel's category index supplies the labels (ADR 0079)
         index = self.category_index(self.layers)
         if not index:
-            return
+            return False
         layer = bar_layers[0]
         # ticks sit on the category positions; slotted groups center on them
         ticks_loc = np.array(list(index.values()))
@@ -3400,6 +3592,7 @@ class Panel:
                 "x", layer.chart.get("xtickrotate"), rotation_default
             )
             ax.set_xticklabels(labels, rotation=rotation)
+        return False
 
     def _apply_radial_furniture(self, ax) -> None:
         """Apply start angle, direction, and inner radius; elevate the r labels."""

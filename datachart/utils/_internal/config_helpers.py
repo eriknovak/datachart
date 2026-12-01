@@ -7,8 +7,15 @@ import matplotlib.font_manager as font_manager
 import matplotlib.pyplot as plt
 
 from ...config import config, Config
-from ...constants import ARROW_STYLE, COLORBAR_LOCATION, LEGEND_LOCATION, ORIENTATION
+from ...constants import (
+    ARROW_STYLE,
+    COLORBAR_LOCATION,
+    LEGEND_LOCATION,
+    ORIENTATION,
+    TITLE_ALIGN,
+)
 from .fonts import FACES, ensure_face, font_available
+from .validate import validate_title_alignment
 
 # ================================================
 # Helper Functions
@@ -173,6 +180,37 @@ def get_text_style(text_type: str = "") -> dict:
     return style
 
 
+def get_title_alignment() -> str:
+    """How titles and subtitles align on the plot area, from the theme.
+
+    Returns:
+        A `TITLE_ALIGN` member; an unset key aligns left.
+
+    Raises:
+        ValueError: If the theme sets a value that is not a member.
+
+    """
+
+    return validate_title_alignment(config.get("font_title_alignment"))
+
+
+def axes_title_position(alignment: str) -> dict:
+    """The `set_title` arguments that place an axes title on its plot area.
+
+    The title stays in the axes' main title, so `get_title()` reads it.
+
+    Args:
+        alignment: `"left"` or `"center"`.
+
+    Returns:
+        The horizontal position and alignment, in axes coordinates.
+
+    """
+
+    x = 0.0 if alignment == TITLE_ALIGN.LEFT else 0.5
+    return {"x": x, "horizontalalignment": alignment}
+
+
 # -------------------------------------
 # Line Style
 # -------------------------------------
@@ -228,6 +266,28 @@ def get_bar_style(chart_style: dict, is_horizontal: bool = False) -> dict:
         ("edgecolor", "plot_bar_edge_color"),
         ("ecolor", "plot_bar_error_color"),
         ("zorder", "plot_bar_zorder"),
+    ]
+
+    return create_config_dict(chart_style, config_attrs)
+
+
+def get_lollipop_style(chart_style: dict) -> dict:
+    """Get the lollipop mark style: the stem width and the dot's size and edge.
+
+    The stem and dot take their color and alpha from the bar style.
+
+    Args:
+        chart_style: The chart style dictionary.
+
+    Returns:
+        The lollipop style setting.
+
+    """
+
+    config_attrs = [
+        ("stem_width", "plot_bar_stem_width"),
+        ("dot_size", "plot_bar_dot_size"),
+        ("dot_edge_width", "plot_bar_dot_edge_width"),
     ]
 
     return create_config_dict(chart_style, config_attrs)
@@ -2123,15 +2183,20 @@ def configure_axis_limits(ax: plt.Axes, settings: dict):
         ax.set_ylim(ymin=ymin, ymax=ymax)
 
 
-def configure_labels(settings: dict, actions: List[Tuple[str, callable]]):
+def configure_labels(settings: dict, actions: List[Tuple[str, callable]]) -> dict:
     """Configure chart labels.
 
     Args:
         settings: The chart settings.
         actions: The actions.
 
+    Returns:
+        What each action returned, by the label it set.
+
     """
 
+    drawn = {}
     for label, action in actions:
         if label in settings:
-            action(settings[label], **get_text_style(label))
+            drawn[label] = action(settings[label], **get_text_style(label))
+    return drawn

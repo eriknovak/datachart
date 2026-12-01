@@ -18,6 +18,7 @@ from ..constants import (
     LINE_DRAW_STYLE,
     LINE_STYLE,
     SHOW_GRID,
+    TITLE_ALIGN,
     TRAIT,
     VIOLIN_INNER,
 )
@@ -59,6 +60,8 @@ BASE_THEME: StyleAttrs = {
     "font_title_color": "#000000",
     "font_title_style": FONT_STYLE.NORMAL,
     "font_title_weight": FONT_WEIGHT.NORMAL,
+    # on the plot area, never the figure (ADR 0099)
+    "font_title_alignment": TITLE_ALIGN.LEFT,
     # subtitle size style
     "font_subtitle_size": 11,
     "font_subtitle_color": "#000000",
@@ -205,6 +208,10 @@ BASE_THEME: StyleAttrs = {
     "plot_bar_edge_width": 0.6,
     "plot_bar_edge_color": "#FFFFFF",
     "plot_bar_error_color": "#000000",
+    # the lollipop mark: a stem from zero and a dot at the value
+    "plot_bar_stem_width": 1.6,
+    "plot_bar_dot_size": 8,
+    "plot_bar_dot_edge_width": 1.6,
     # plot gantt style; the task bars take the plot_bar_* keys (ADR 0049)
     "plot_gantt_bar_height": 0.6,
     "plot_gantt_progress_color": None,

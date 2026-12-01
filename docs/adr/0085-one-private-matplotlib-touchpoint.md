@@ -1,5 +1,6 @@
 ---
 status: accepted
+amended-by: [0099]
 ---
 
 # One private matplotlib touchpoint, guarded and locked, never a version cap

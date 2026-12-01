@@ -63,6 +63,7 @@ from ....constants import (
     HISTOGRAM_BINS,
     LEGEND_LOCATION,
     ORIENTATION,
+    SHOW_GRID,
     VALUE_FORMAT,
 )
 from ....config import config
@@ -734,6 +735,13 @@ class Layer:
     _tips = ()
     # the layer's labels share the panel's one category axis (ADR 0079)
     on_category_axis: bool = False
+    # the style of the line the panel draws at zero when the values of the
+    # length-from-zero layers cross it, and the z under the layer's lowest
+    # drawn mark (ADR 0097); a None style draws none
+    zero_line_style: Optional[dict] = None
+    zero_line_zorder: float = 0.0
+    # the theme's grid keeps only its value-axis lines under the layer (ADR 0097)
+    category_gridless: bool = False
 
     # group policies, set from the front's `ChartKind` row at build
     tighten_xlim: bool = False
@@ -953,6 +961,23 @@ class Layer:
     def labels(self):
         """The layer's category labels; None for a layer without groups."""
         return None
+
+    def user_set_ticks(self, axis: str) -> bool:
+        """Whether the chart sets the `axis` ticks, tick labels or rotation."""
+
+        return any(
+            self.chart.get(f"{axis}{key}") is not None
+            for key in ("ticks", "ticklabels", "tickrotate")
+        )
+
+    def own_category_ticks(self) -> dict:
+        """Per axis name, the category values the layer's own ticks label.
+
+        Empty unless the layer labels its ticks itself, and then only for the
+        axes whose ticks, tick labels and rotation the user left unset.
+        """
+
+        return {}
 
     def category_labels(self) -> Optional[list]:
         """The labels the layer places on the panel's category axis; None off it."""
@@ -2315,3 +2340,14 @@ def value_axis_grid(show_grid, horizontal: bool):
     if not horizontal:
         return show_grid
     return {"x": "y", "y": "x"}.get(show_grid, show_grid)
+
+
+def value_axis_grid_only(show_grid, horizontal: bool):
+    """The value-axis part of a grid setting; None when it draws none there.
+
+    Lollipop stems run along the category grid lines, which would hide them
+    (ADR 0097).
+    """
+
+    value_axis = SHOW_GRID.X if horizontal else SHOW_GRID.Y
+    return value_axis if show_grid in (value_axis, SHOW_GRID.BOTH) else None

@@ -19,6 +19,7 @@ from ..typings import (
 from ..constants import (
     DATE_FORMAT,
     ASPECT_RATIO,
+    BAR_MARK,
     BAR_MODE,
     EMPHASIS,
     FIG_SIZE,
@@ -56,6 +57,7 @@ def BarChart(
     aspect_ratio: Optional[Union[ASPECT_RATIO, str]] = None,
     orientation: Optional[Union[ORIENTATION, str]] = None,
     bar_mode: Optional[Union[BAR_MODE, str]] = None,
+    bar_mark: Optional[Union[BAR_MARK, str]] = None,
     sort: Optional[Union[SORT, str]] = None,
     sort_by: Optional[str] = None,
     emphasis_rule: Optional[EmphasisRuleAttrs] = None,
@@ -189,6 +191,10 @@ def BarChart(
         bar_mode: How multiple bar series share the axis: "group" (side-by-side),
             "stack" (stacked), or "overlay" (overlapping). See
             [`BAR_MODE`][datachart.constants.BAR_MODE].
+        bar_mark: How each value is drawn: "bar" (a filled bar) or "lollipop"
+            (a thin stem from zero with a dot at the value). Lollipops show a
+            many-category ranking with less ink; they take no "stack" mode.
+            See [`BAR_MARK`][datachart.constants.BAR_MARK].
         sort: The order the categories are drawn in: None (input order),
             "ascending", or "descending" by value. One order serves every
             series, keyed by the total across them; ties keep input order.

@@ -23,6 +23,7 @@ Classes:
 Classes:
     FONT_STYLE:  The `font_*_style` style attributes.
     FONT_WEIGHT: The `font_*_weight` style attributes.
+    TITLE_ALIGN: The `font_title_alignment` style attribute.
 
 **Line Constants**
 
@@ -77,6 +78,7 @@ Classes:
 **Chart-Specific Constants**
 
 Classes:
+    BAR_MARK:                `bar_mark` of `BarChart`.
     STACKED_AREA_BASELINE:   `baseline` of `StackedAreaChart`.
     BUMP_RANK:               `rank_by` of `BumpChart`.
     LINE_LABEL_POSITION:     `label_position` of `LineChart`, `StackedAreaChart`
@@ -119,6 +121,7 @@ __all__ = [
     "TRAIT",
     "FONT_STYLE",
     "FONT_WEIGHT",
+    "TITLE_ALIGN",
     "LINE_MARKER",
     "LINE_STYLE",
     "LINE_DRAW_STYLE",
@@ -147,6 +150,7 @@ __all__ = [
     "STACKED_AREA_BASELINE",
     "BUMP_RANK",
     "LINE_LABEL_POSITION",
+    "BAR_MARK",
     "RADIAL_TYPE",
     "RADIAL_DIRECTION",
     "CALENDAR_WEEKDAY",
@@ -424,6 +428,32 @@ class FONT_WEIGHT(Domain):
     EXTRA_BOLD = "extra bold"
     HEAVY = "heavy"
     BLACK = "black"
+
+
+class TITLE_ALIGN(Domain):
+    """The supported title alignments.
+
+    Used by the `font_title_alignment` style attribute; places the figure
+    title, the subplot subtitles, the grid cell titles and the nested grid
+    headings on the plot area they head, never on the whole figure.
+
+    ![TITLE_ALIGN at a glance](../assets/imgs/const-title-align.svg){ width="100%" }
+
+    Examples:
+        >>> from datachart.constants import TITLE_ALIGN
+        >>> TITLE_ALIGN.DEFAULT
+        "left"
+
+    Attributes:
+        DEFAULT (str): The default title alignment. Same as `TITLE_ALIGN.LEFT`.
+        LEFT (str): The title starts at the plot area's left edge. Equals to `"left"`.
+        CENTER (str): The title centres on the plot area. Equals to `"center"`.
+
+    """
+
+    DEFAULT = "left"
+    LEFT = "left"
+    CENTER = "center"
 
 
 class LINE_MARKER(Domain):
@@ -814,6 +844,30 @@ class BAR_MODE(Domain):
     GROUP = "group"
     STACK = "stack"
     OVERLAY = "overlay"
+
+
+class BAR_MARK(Domain):
+    """The supported bar chart marks.
+
+    Passed as the `bar_mark` setting of bar charts: how each value is drawn.
+    A lollipop is a thin stem from zero to the value with a dot at its end;
+    it shows a many-category ranking with less ink than filled bars.
+
+    Examples:
+        >>> from datachart.constants import BAR_MARK
+        >>> BAR_MARK.DEFAULT
+        "bar"
+
+    Attributes:
+        DEFAULT (str): The default mark. Same as `BAR_MARK.BAR`.
+        BAR (str): Each value is a filled bar. Equals to `"bar"`.
+        LOLLIPOP (str): Each value is a stem with a dot at its end. Equals to `"lollipop"`.
+
+    """
+
+    DEFAULT = "bar"
+    BAR = "bar"
+    LOLLIPOP = "lollipop"
 
 
 class SORT(Domain):

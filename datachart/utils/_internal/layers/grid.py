@@ -421,6 +421,8 @@ class HeatmapLayer(Layer):
             for axis, labels in (("x", x), ("y", y))
             if axis_kind(labels) == AXIS_TEMPORAL
         }
+        # the axes whose ticks name the cells by their stored values
+        self.category_ticks = {}
         self._label_axes(x, y)
 
     def _resolve_cell_values(self) -> None:
@@ -450,6 +452,8 @@ class HeatmapLayer(Layer):
                 continue
             if labels is None:
                 labels = list(range(count))
+            if not self.user_set_ticks(axis):
+                self.category_ticks[axis] = list(labels)
             chart[f"{axis}ticks"] = list(range(len(labels)))
             chart[f"{axis}ticklabels"] = chart.get(f"{axis}ticklabels") or (
                 date_labels(labels, self.settings.get(f"{axis}ticks_format"))
@@ -457,6 +461,9 @@ class HeatmapLayer(Layer):
                 else [str(label) for label in labels]
             )
         self.chart = chart
+
+    def own_category_ticks(self) -> dict:
+        return self.category_ticks
 
     def date_label_axes(self):
         return self.date_axes

@@ -46,6 +46,7 @@ from .constants import (
     NETWORK_LABEL_POSITION,
     ORIENTATION,
     SHOW_GRID,
+    TITLE_ALIGN,
     VALUE_FORMAT,
     VIOLIN_INNER,
 )
@@ -185,6 +186,9 @@ class FontStyleAttrs(TypedDict):
         font_title_color (Union[str, None]): The title font color.
         font_title_style (Union[FONT_STYLE, str, None]): The title font style.
         font_title_weight (Union[FONT_WEIGHT, str, None]): The title font weight.
+        font_title_alignment (Union[TITLE_ALIGN, str, None]): How the title and
+            subtitles align on the plot area: `"left"` shares its left edge,
+            `"center"` its centre.
 
         font_subtitle_size (Union[int, float, str, None]): The subtitle font size.
         font_subtitle_color (Union[str, None]): The subtitle font color.
@@ -216,6 +220,7 @@ class FontStyleAttrs(TypedDict):
     font_title_color: Union[str, None]
     font_title_style: Union[FONT_STYLE, str, None]
     font_title_weight: Union[FONT_WEIGHT, str, None]
+    font_title_alignment: Union[TITLE_ALIGN, str, None]
     # subtitle font style
     font_subtitle_size: Union[int, float, str, None]
     font_subtitle_color: Union[str, None]
@@ -520,6 +525,9 @@ class BarStyleAttrs(TypedDict):
         plot_bar_edge_width (Union[int, float, None]): The edge width of the bar.
         plot_bar_edge_color (Union[str, None]): The edge color of the bar.
         plot_bar_error_color (Union[str, None]): The color of the error line of the bar.
+        plot_bar_stem_width (Union[int, float, None]): The line width of a lollipop's stem.
+        plot_bar_dot_size (Union[int, float, None]): The size of a lollipop's dot, in points.
+        plot_bar_dot_edge_width (Union[int, float, None]): The edge width of a lollipop's dot.
 
     """
 
@@ -531,6 +539,9 @@ class BarStyleAttrs(TypedDict):
     plot_bar_edge_width: Union[int, float, None]
     plot_bar_edge_color: Union[str, None]
     plot_bar_error_color: Union[str, None]
+    plot_bar_stem_width: Union[int, float, None]
+    plot_bar_dot_size: Union[int, float, None]
+    plot_bar_dot_edge_width: Union[int, float, None]
 
 
 class ValueLabelStyleAttrs(TypedDict):
