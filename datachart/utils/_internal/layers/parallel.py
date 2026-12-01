@@ -5,8 +5,8 @@ from typing import Callable, List, Optional, Tuple
 import numpy as np
 import matplotlib.pyplot as plt
 from matplotlib.ticker import MaxNLocator
-from ..colors import create_color_cycle, create_colormap, get_colormap
-from ..validate import AXIS_TEMPORAL, is_number
+from ..colors import create_color_cycle, numeric_hue_colormap
+from ..validate import AXIS_TEMPORAL, is_missing, is_number
 from ..config_helpers import (
     get_parallel_coords_style,
     get_parallel_axis_style,
@@ -97,24 +97,16 @@ class ParallelCoordsLayer(Layer):
             for d in chart.get("data", []):
                 all_hues.append(d.get(hue_attr, None))
 
-        non_null_hues = [h for h in all_hues if h is not None]
-        self.continuous_hue = bool(non_null_hues) and all(
-            is_number(h) for h in non_null_hues
+        hue_cmap = numeric_hue_colormap(
+            all_hues, "color_parallel_hue_continuous", config
         )
+        self.continuous_hue = hue_cmap is not None
         if self.continuous_hue:
-            ramp = (
-                config.get("color_parallel_hue_continuous")
-                or config.get("color_general_singular")
-                or "Blues"
-            )
-            self.hue_cmap = (
-                create_colormap(list(ramp))
-                if isinstance(ramp, list)
-                else get_colormap(ramp)
-            )
+            self.hue_cmap = hue_cmap
             # the ramp spans every record: a rule mutes, it never rescales
-            self.hue_min = float(min(non_null_hues))
-            self.hue_max = float(max(non_null_hues))
+            present = [h for h in all_hues if not is_missing(h)]
+            self.hue_min = float(min(present))
+            self.hue_max = float(max(present))
             self.hue_colors = {}
             self.default_color = self.hue_cmap(0.5)
             self.unique_hues = []
@@ -125,7 +117,7 @@ class ParallelCoordsLayer(Layer):
             {
                 h
                 for h, role in zip(all_hues, self.row_emphasis)
-                if h is not None and role != EMPHASIS_BACKGROUND
+                if not is_missing(h) and role != EMPHASIS_BACKGROUND
             }
         )
 
@@ -142,7 +134,7 @@ class ParallelCoordsLayer(Layer):
         self.unique_hues = unique_hues
 
     def _hue_color(self, hue_val):
-        if self.continuous_hue and hue_val is not None:
+        if self.continuous_hue and not is_missing(hue_val):
             span = self.hue_max - self.hue_min
             t = 0.5 if span == 0 else (float(hue_val) - self.hue_min) / span
             return self.hue_cmap(t)
@@ -208,7 +200,7 @@ class ParallelCoordsLayer(Layer):
             self.register_hover(
                 line,
                 _row_resolver(
-                    self.label(ctx) if hue_val is None else str(hue_val),
+                    self.label(ctx) if is_missing(hue_val) else str(hue_val),
                     dimensions,
                     data_point,
                 ),

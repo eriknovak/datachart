@@ -16,6 +16,8 @@ Methods:
         Create a color cycle.
     cycling_colors(name):
         The colors a palette cycles through, or None when it interpolates.
+    numeric_hue_colormap(values, key, settings):
+        The colormap a numeric hue draws in, or None for a categorical hue.
     warn_palette_overflow(name, count, what):
         Warn when more units than colors draw from a cycling palette.
     is_plain_color(name):
@@ -28,7 +30,7 @@ Methods:
 import warnings
 from cycler import cycler
 from collections import defaultdict
-from typing import List, Union, Dict, Literal
+from typing import List, Mapping, Optional, Sequence, Union, Dict, Literal
 
 import numpy as np
 import matplotlib.colors as colors
@@ -36,6 +38,7 @@ import matplotlib.colors as colors
 from pypalettes import load_palette
 
 from ...constants import COLORS
+from .validate import is_missing, is_number
 
 # ===============================================
 # Constants
@@ -43,6 +46,9 @@ from ...constants import COLORS
 
 DEFAULT_COLOR = COLORS.Spectral
 DEFAULT_MAX_COLOR = 5
+
+# the ramp a numeric hue draws in when the theme names none
+DEFAULT_HUE_RAMP = "Blues"
 
 # datachart-defined palettes, consulted before pypalettes
 CUSTOM_PALETTES: Dict[str, List[str]] = {
@@ -288,6 +294,35 @@ def get_colormap(
     if cmap_type == "discrete":
         return colors.ListedColormap(scale, name)
     return create_colormap(scale, name)
+
+
+def numeric_hue_colormap(
+    values: Sequence, key: str, settings: Mapping
+) -> Optional[colors.Colormap]:
+    """The colormap a numeric hue draws in, or None for a categorical hue.
+
+    A hue is numeric when every value that is not missing is a number, bools
+    excluded; one with no values is categorical. The colormap is the one
+    `key` names in `settings`, else the theme's singular ramp.
+
+    Args:
+        values: The hue value of each record; None, NaN or an infinity
+            marks a missing one.
+        key: The theme key naming the chart's numeric-hue colormap.
+        settings: The style config the key is read from.
+
+    Returns:
+        The colormap, or None when the hue is categorical.
+
+    """
+
+    present = [value for value in values if not is_missing(value)]
+    if not present or not all(is_number(value) for value in present):
+        return None
+    ramp = (
+        settings.get(key) or settings.get("color_general_singular") or DEFAULT_HUE_RAMP
+    )
+    return get_colormap(ramp)
 
 
 def cycling_colors(name: Union[str, List[str]]) -> Union[List[str], None]:

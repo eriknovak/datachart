@@ -3,12 +3,16 @@ from ..constants import COLORS, TRAIT
 from .default import DEFAULT_THEME
 from .derive import derive_theme
 
+# the numeric hue ramp parallel coords and the scatter chart share
+NUMERIC_HUE_RAMP = ["#BCAE6C", "#7D7C78", "#434E6C", "#00224E"]
+
 CONTRAST_THEME: StyleAttrs = derive_theme(
     DEFAULT_THEME,
     lead=COLORS.Contrast,
     traits=[TRAIT.PATTERNED, TRAIT.HATCHED],
     color_general_singular=COLORS.Cividis,
-    color_parallel_hue_continuous=["#BCAE6C", "#7D7C78", "#434E6C", "#00224E"],
+    color_parallel_hue_continuous=NUMERIC_HUE_RAMP,
+    color_scatter_hue_continuous=list(NUMERIC_HUE_RAMP),
     plot_line_width=1.4,
     plot_grid_color="#C8C8C8",
     plot_dumbbell_start_color="#D4B24C",

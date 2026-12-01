@@ -2,17 +2,16 @@ from ._base import make_theme
 from ..typings import StyleAttrs
 from ..constants import LINE_STYLE, COLORS
 
+# the numeric hue ramp parallel coords and the scatter chart share
+NUMERIC_HUE_RAMP = ["#C7E9B4", "#7FCDBB", "#41B6C4", "#225EA8"]
+
 INK_THEME: StyleAttrs = make_theme(
     {
         "color_general_singular": COLORS.Blues,
         "color_general_multiple": COLORS.PaperYlGnBu,
         "color_parallel_hue": COLORS.PaperYlGnBu,
-        "color_parallel_hue_continuous": [
-            "#C7E9B4",
-            "#7FCDBB",
-            "#41B6C4",
-            "#225EA8",
-        ],
+        "color_parallel_hue_continuous": NUMERIC_HUE_RAMP,
+        "color_scatter_hue_continuous": list(NUMERIC_HUE_RAMP),
         "font_general_sansserif": [
             "Helvetica",
             "Arial",
@@ -50,6 +49,7 @@ INK_THEME: StyleAttrs = make_theme(
         "plot_heatmap_frame_color": "#0B1F44",
         "plot_scatter_edge_width": 0.6,
         "plot_scatter_edge_color": "#0B1F44",
+        "plot_scatter_hue_edge_color": "#0B1F44",
         "plot_swarm_edge_width": 0.6,
         "plot_swarm_edge_color": "#0B1F44",
         "plot_regression_color": "#34495E",

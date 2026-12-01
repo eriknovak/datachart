@@ -23,6 +23,9 @@ from ..constants import (
     VIOLIN_INNER,
 )
 
+# the numeric hue ramp parallel coords and the scatter chart share
+NUMERIC_HUE_RAMP = ["#C6DBEF", "#6BAED6", "#2171B5", "#08306B"]
+
 BASE_THEME: StyleAttrs = {
     # general color style
     "color_general_singular": COLORS.Blues,
@@ -38,7 +41,9 @@ BASE_THEME: StyleAttrs = {
     ],
     # None: parallel coords hue categories take color_general_multiple
     "color_parallel_hue": None,
-    "color_parallel_hue_continuous": ["#C6DBEF", "#6BAED6", "#2171B5", "#08306B"],
+    "color_parallel_hue_continuous": NUMERIC_HUE_RAMP,
+    # a numeric scatter hue takes the parallel coords ramp (issue #352)
+    "color_scatter_hue_continuous": list(NUMERIC_HUE_RAMP),
     # muted style, applied to background-emphasis layers (ADR 0009)
     "muted_color": "#CFCFCF",
     "muted_alpha": 0.5,
@@ -404,6 +409,8 @@ BASE_THEME: StyleAttrs = {
     "plot_scatter_zorder": 3,
     "plot_scatter_edge_width": 0.5,
     "plot_scatter_edge_color": "#FFFFFF",
+    # a grey outline keeps the pale end of a numeric hue visible on the page
+    "plot_scatter_hue_edge_color": "#8C8C8C",
     # a None error color follows the point it belongs to (ADR 0057)
     "plot_scatter_error_color": None,
     "plot_scatter_error_width": 1.0,
@@ -539,6 +546,7 @@ TRAITS: Dict[str, StyleAttrs] = {
         "plot_heatmap_frame_color": "#000000",
         "plot_scatter_edge_width": 0.6,
         "plot_scatter_edge_color": "#000000",
+        "plot_scatter_hue_edge_color": "#000000",
         "plot_swarm_edge_width": 0.6,
         "plot_swarm_edge_color": "#000000",
         "plot_violin_edgecolor": "#000000",

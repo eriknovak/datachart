@@ -2,6 +2,9 @@ from ._base import make_theme
 from ..typings import StyleAttrs
 from ..constants import LINE_STYLE, COLORS
 
+# the numeric hue ramp parallel coords and the scatter chart share
+NUMERIC_HUE_RAMP = ["#D9D9D9", "#969696", "#525252", "#000000"]
+
 # five slate greys 0.16 apart: six of one hue cannot pass the gate (ADR 0073)
 GREYS = [
     "#1A232B",  # near-black slate
@@ -16,12 +19,8 @@ GREYSCALE_THEME: StyleAttrs = make_theme(
         "color_general_singular": COLORS.Greys,
         "color_general_multiple": GREYS,
         "color_parallel_hue": GREYS,
-        "color_parallel_hue_continuous": [
-            "#D9D9D9",
-            "#969696",
-            "#525252",
-            "#000000",
-        ],
+        "color_parallel_hue_continuous": NUMERIC_HUE_RAMP,
+        "color_scatter_hue_continuous": list(NUMERIC_HUE_RAMP),
         "plot_hatch_cycle": ["", "//", "..", "xx", "\\"],
         "plot_linestyle_cycle": ["-", "--", "-.", ":", "-"],
         "plot_marker_cycle": ["o", "s", "^", "D", "v"],

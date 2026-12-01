@@ -1,5 +1,6 @@
 ---
 status: accepted
+amended-by: [0096]
 ---
 
 # Ink rendering attributes in themes

@@ -18,7 +18,11 @@ from datachart.charts import (
 from datachart.config import config
 from datachart.constants import THEME, TITLE_ALIGN
 from datachart.config.configuration import THEMES
+from datachart.themes._base import BASE_THEME
 from datachart.utils import Grid, Panel
+
+# the themes whose scatter points carry an ink outline, numeric hues included
+INK_OUTLINED_THEMES = {"ink", "hatch", "slatehatch", "sketch", "quill"}
 
 BAR = [{"label": label, "y": y} for label, y in zip("ABC", [3.0, 5.0, 4.0])]
 BAR2 = [{"label": label, "y": y} for label, y in zip("ABC", [2.0, 6.0, 1.0])]
@@ -73,6 +77,24 @@ class TestThemeDefaults(unittest.TestCase):
         """The theme grid default never applies to heatmaps."""
         figure = Heatmap(HEAT)
         self.assertFalse(grid_visible(figure.axes[0], "y"))
+
+    def test_predefined_themes_set_the_scatter_hue_keys(self):
+        """Every predefined theme colors a numeric scatter hue on its own ramp."""
+        predefined = {getattr(THEME, a) for a in dir(THEME) if a.isupper()} - {None}
+        for name in sorted(predefined):
+            theme = THEMES[name]
+            with self.subTest(theme=name):
+                self.assertEqual(
+                    theme["color_scatter_hue_continuous"],
+                    theme["color_parallel_hue_continuous"],
+                )
+                # an ink-outlined theme keeps its ink; the rest outline in grey
+                expected = (
+                    theme["plot_scatter_edge_color"]
+                    if name in INK_OUTLINED_THEMES
+                    else BASE_THEME["plot_scatter_hue_edge_color"]
+                )
+                self.assertEqual(theme["plot_scatter_hue_edge_color"], expected)
 
     def test_predefined_themes_leave_values_off(self):
         """No predefined theme turns value labels on by default."""

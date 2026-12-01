@@ -14,13 +14,17 @@ PAPER = "#FFFFFF"
 # iron-gall ink faded to brown, for the hairlines behind the marks
 FADED_INK = "#6B5A3C"
 
+# the numeric hue ramp parallel coords and the scatter chart share
+NUMERIC_HUE_RAMP = ["#D9CCAA", "#8C7E5E", "#4A3C2A", INK]
+
 QUILL_THEME: StyleAttrs = make_theme(
     {
         # one ink: series differ by line style, marker and etching, never color
         "color_general_singular": COLORS.Greys,
         "color_general_multiple": [INK],
         "color_parallel_hue": [INK],
-        "color_parallel_hue_continuous": ["#D9CCAA", "#8C7E5E", "#4A3C2A", INK],
+        "color_parallel_hue_continuous": NUMERIC_HUE_RAMP,
+        "color_scatter_hue_continuous": list(NUMERIC_HUE_RAMP),
         "muted_color": "#C9B892",
         "font_general_family": "serif",
         # IM FELL downloads on first use; the fallbacks cover an offline miss
@@ -161,6 +165,7 @@ QUILL_THEME: StyleAttrs = make_theme(
         "plot_hexbin_edge_color": INK,
         "plot_scatter_edge_width": 0.8,
         "plot_scatter_edge_color": INK,
+        "plot_scatter_hue_edge_color": INK,
         "plot_scatter_alpha": 0.8,
         "plot_swarm_edge_width": 0.6,
         "plot_swarm_edge_color": INK,

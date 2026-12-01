@@ -49,7 +49,13 @@ def single_plot_axes_labels(kind: ChartKind, layers: List[Layer]) -> tuple:
 
     if kind.projection == "polar":
         return ("xlabel", "ylabel")
-    edges = {layer.colorbar_edge for layer in layers}
+    # the first numeric-hue layer draws the panel's one hue colorbar
+    numeric = [layer for layer in layers if layer.numeric_hue_values() is not None]
+    edges = {
+        layer.colorbar_edge
+        for layer in layers
+        if layer.numeric_hue_values() is None or layer is numeric[0]
+    }
     return tuple(
         key
         for key, edge in [

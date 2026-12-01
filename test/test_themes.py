@@ -40,6 +40,7 @@ LEAD_KEYS = (
     "color_general_singular",
     "color_general_multiple",
     "color_parallel_hue_continuous",
+    "color_scatter_hue_continuous",
     "plot_heatmap_cmap",
     "plot_dumbbell_start_color",
     "plot_dumbbell_end_color",
@@ -83,6 +84,10 @@ class TestDeriveTheme(unittest.TestCase):
         # the ramp runs light to dark, as every predefined theme's does
         ramp = [lightness(c) for c in theme["color_parallel_hue_continuous"]]
         self.assertEqual(ramp, sorted(ramp, reverse=True))
+        # the scatter ramp holds the same colors in a list of its own
+        scatter = theme["color_scatter_hue_continuous"]
+        self.assertEqual(scatter, theme["color_parallel_hue_continuous"])
+        self.assertIsNot(scatter, theme["color_parallel_hue_continuous"])
         # the dumbbell pair spans the palette, light start to dark end
         self.assertGreater(
             lightness(theme["plot_dumbbell_start_color"]),
@@ -220,6 +225,9 @@ class TestTraits(unittest.TestCase):
             color_parallel_hue_continuous=MUTEDHATCH_THEME[
                 "color_parallel_hue_continuous"
             ],
+            color_scatter_hue_continuous=MUTEDHATCH_THEME[
+                "color_scatter_hue_continuous"
+            ],
             plot_heatmap_cmap=COLORS.BuPu,
             plot_heatmap_cmap_diverging=COLORS.BrBG,
         )
@@ -230,6 +238,9 @@ class TestTraits(unittest.TestCase):
             color_general_singular=COLORS.PuBu,
             color_parallel_hue_continuous=SLATEHATCH_THEME[
                 "color_parallel_hue_continuous"
+            ],
+            color_scatter_hue_continuous=SLATEHATCH_THEME[
+                "color_scatter_hue_continuous"
             ],
             plot_dumbbell_start_color="#4F6D8F",
             plot_dumbbell_end_color="#743538",

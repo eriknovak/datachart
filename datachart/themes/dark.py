@@ -2,6 +2,9 @@ from ._base import make_theme
 from ..typings import StyleAttrs
 from ..constants import COLORS
 
+# the numeric hue ramp parallel coords and the scatter chart share
+NUMERIC_HUE_RAMP = ["#009C95", "#00BE7D", "#98D84A", "#FDE333"]
+
 # the two-tone ground: a near-black page with the plotting area a step lighter
 PAGE = "#14171C"
 AXES_FACE = "#1C2027"
@@ -38,12 +41,8 @@ DARK_THEME: StyleAttrs = make_theme(
             "#E6E9F2",
         ],
         # the same bright stops, as the numeric hue ramp of parallel coords
-        "color_parallel_hue_continuous": [
-            "#009C95",
-            "#00BE7D",
-            "#98D84A",
-            "#FDE333",
-        ],
+        "color_parallel_hue_continuous": NUMERIC_HUE_RAMP,
+        "color_scatter_hue_continuous": list(NUMERIC_HUE_RAMP),
         # a background-emphasis layer recedes towards the panel, not away from it
         "muted_color": "#4A515B",
         "font_general_color": TEXT,
