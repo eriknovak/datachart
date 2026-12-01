@@ -45,6 +45,7 @@ Every customization is either a keyword argument of `BarChart` or a `plot_bar_*`
 | order the categories by value               | `sort`, `sort_by`                                      | [Sorting](#sorting)                                                                                     |
 | print the value on each bar                 | `show_values`, `value_format`                          | [Value labels](#value-labels)                                                                           |
 | change the bar color, width, hatch, or edge | `style={"plot_bar_color": ..., "plot_bar_hatch": ...}` | [Bar style](#bar-style)                                                                                 |
+| draw each value as a stem and a dot         | `bar_mark`                                             | [Lollipops](#lollipops)                                                                                 |
 | highlight some bars, mute the rest          | `emphasis_rule`, the `"emphasis"` key of a data point  | [Emphasis](#emphasis)                                                                                   |
 | mark a threshold or a boundary              | `hlines`, `vlines`, `dlines`                           | [Reference lines and bands](#reference-lines-and-bands)                                                 |
 | shade a range or a group of bars            | `hspans`, `vspans`                                     | [Reference lines and bands](#reference-lines-and-bands)                                                 |
@@ -64,6 +65,7 @@ The parameters that accept a constant, with the class in [datachart.constants](h
 
 | Parameter                                    | Constant                                                                                                                                                                                                                                     |
 | -------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `bar_mark`                                   | [`BAR_MARK`](https://eriknovak.github.io/datachart/dev/references/constants/#datachart.constants.BAR_MARK)                                                                                                                                   |
 | `xticks_format`                              | [`VALUE_FORMAT`](https://eriknovak.github.io/datachart/dev/references/constants/#datachart.constants.VALUE_FORMAT), [`DATE_FORMAT`](https://eriknovak.github.io/datachart/dev/references/constants/#datachart.constants.DATE_FORMAT)         |
 | `emphasis`                                   | [`EMPHASIS`](https://eriknovak.github.io/datachart/dev/references/constants/#datachart.constants.EMPHASIS)                                                                                                                                   |
 | `figsize`                                    | [`FIG_SIZE`](https://eriknovak.github.io/datachart/dev/references/constants/#datachart.constants.FIG_SIZE)                                                                                                                                   |
@@ -285,6 +287,48 @@ BarChart(
     figsize=FIG_SIZE.FULL_SHORT,
     show_grid=SHOW_GRID.Y,
     ymin=0,
+).show()
+```
+
+### Lollipops
+
+A ranking of many categories as bars is a wall of long, similar stripes: most of the ink repeats what the bar ends already say, and the eye slips between rows. `bar_mark=BAR_MARK.LOLLIPOP` ([BAR_MARK](https://eriknovak.github.io/datachart/dev/references/constants/#datachart.constants.BAR_MARK)) draws each value as a thin stem from zero with a dot at the value. The ranking stays, the ink drops, and the rows stay apart. The share of renewables in the energy use of the 27 EU countries shows the difference: both charts hold the same ranking, and the lollipops leave the space between rows clear.
+
+The stem width and the dot size and edge come from the `plot_bar_stem_width`, `plot_bar_dot_size` and `plot_bar_dot_edge_width` style attributes. With `show_yerr=True` the dots draw hollow, so a short error bar stays visible inside the ring. Lollipops group and overlay like bars, but they do not stack, since stacked stems cannot be read.
+
+```
+from datachart.constants import BAR_MARK
+from datachart.utils import Grid
+
+# share of renewables in gross final energy use, 2023, % (Eurostat, table nrg_ind_ren)
+renewables = {
+    "Sweden": 66.4, "Finland": 50.8, "Denmark": 43.7, "Latvia": 43.2,
+    "Austria": 41.6, "Estonia": 41.0, "Portugal": 35.2, "Lithuania": 31.9,
+    "Croatia": 28.1, "Romania": 25.8, "Greece": 25.3, "Slovenia": 25.1,
+    "Spain": 25.0, "Bulgaria": 23.2, "France": 22.5, "Germany": 21.5,
+    "Cyprus": 20.2, "Italy": 19.2, "Czechia": 18.6, "Netherlands": 17.6,
+    "Hungary": 17.1, "Slovakia": 17.0, "Poland": 16.7, "Malta": 15.4,
+    "Ireland": 15.2, "Belgium": 14.7, "Luxembourg": 14.3,
+}
+renewables_share = [{"label": country, "y": share} for country, share in renewables.items()]
+
+
+def ranking(mark, title):
+    # the same ranking, drawn with the given mark
+    return BarChart(
+        data=renewables_share,
+        title=title,
+        xlabel="Share of renewables (%)",
+        orientation=ORIENTATION.HORIZONTAL,
+        sort=SORT.ASCENDING,
+        bar_mark=mark,
+    )
+
+
+Grid(
+    [[ranking(BAR_MARK.BAR, "As bars"), ranking(BAR_MARK.LOLLIPOP, "As lollipops")]],
+    title="Sweden draws two thirds of its energy from renewables",
+    figsize=FIG_SIZE.FULL_TALL,
 ).show()
 ```
 

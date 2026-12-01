@@ -4712,6 +4712,17 @@
 </li>
         
           <li class="md-nav__item">
+  <a href="#datachart.constants.BAR_MARK" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        <code class="doc-symbol doc-symbol-toc doc-symbol-class"></code>&nbsp;BAR_MARK
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
   <a href="#datachart.constants.RADIAL_TYPE" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -5753,6 +5764,17 @@
 </li>
         
           <li class="md-nav__item">
+  <a href="#datachart.constants.BAR_MARK" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        <code class="doc-symbol doc-symbol-toc doc-symbol-class"></code>&nbsp;BAR_MARK
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
   <a href="#datachart.constants.RADIAL_TYPE" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -6373,6 +6395,14 @@ config.</p>
       </thead>
       <tbody>
           <tr class="doc-section-item">
+            <td><code><a class="autorefs autorefs-internal" title="&lt;code class=&quot;doc-symbol doc-symbol-heading doc-symbol-class&quot;&gt;&lt;/code&gt;            &lt;span class=&quot;doc doc-object-name doc-class-name&quot;&gt;datachart.constants.BAR_MARK&lt;/span&gt;" href="#datachart.constants.BAR_MARK">BAR_MARK</a></code></td>
+            <td class="doc-class-details">
+              <div class="doc-md-description">
+                <p><code>bar_mark</code> of <code>BarChart</code>.</p>
+              </div>
+            </td>
+          </tr>
+          <tr class="doc-section-item">
             <td><code><a class="autorefs autorefs-internal" title="&lt;code class=&quot;doc-symbol doc-symbol-heading doc-symbol-class&quot;&gt;&lt;/code&gt;            &lt;span class=&quot;doc doc-object-name doc-class-name&quot;&gt;datachart.constants.STACKED_AREA_BASELINE&lt;/span&gt;" href="#datachart.constants.STACKED_AREA_BASELINE">STACKED_AREA_BASELINE</a></code></td>
             <td class="doc-class-details">
               <div class="doc-md-description">
@@ -6612,7 +6642,7 @@ config.</p>
 </tr>
 <tr>
 <td style="text-align: left;"><a href="../charts/barchart/#datachart.charts.BarChart">BarChart</a></td>
-<td style="text-align: left;">—</td>
+<td style="text-align: left;"><a href="#datachart.constants.BAR_MARK"><code>BAR_MARK</code></a></td>
 <td style="text-align: left;"><a href="#datachart.constants.FIG_SIZE"><code>FIG_SIZE</code></a>, <a href="#datachart.constants.EMPHASIS"><code>EMPHASIS</code></a>, <a href="#datachart.constants.LEGEND_ALIGN"><code>LEGEND_ALIGN</code></a>, <a href="#datachart.constants.LEGEND_LOCATION"><code>LEGEND_LOCATION</code></a>, <a href="#datachart.constants.BAR_MODE"><code>BAR_MODE</code></a>, <a href="#datachart.constants.SORT"><code>SORT</code></a>, <a href="#datachart.constants.ORIENTATION"><code>ORIENTATION</code></a>, <a href="#datachart.constants.VALUE_FORMAT"><code>VALUE_FORMAT</code></a>, <a href="#datachart.constants.DATE_FORMAT"><code>DATE_FORMAT</code></a>, <a href="#datachart.constants.SHOW_GRID"><code>SHOW_GRID</code></a>, <a href="#datachart.constants.AXIS_SCALE"><code>AXIS_SCALE</code></a>, <a href="#datachart.constants.ASPECT_RATIO"><code>ASPECT_RATIO</code></a></td>
 </tr>
 <tr>
@@ -13186,6 +13216,118 @@ present there. Ties keep input order.</p>
             <td class="doc-attribute-details">
               <div class="doc-md-description">
                 <p><code>y</code> is the rank, a positive integer. Equals to <code>"given"</code>.</p>
+              </div>
+              <p>
+                  <span class="doc-attribute-annotation">
+                    <b>TYPE:</b>
+                      <code><span title="str">str</span></code>
+                  </span>
+              </p>
+            </td>
+          </tr>
+      </tbody>
+    </table>
+
+
+
+
+
+
+
+
+
+
+
+<div class="doc doc-children">
+
+
+
+
+
+
+
+
+
+
+
+
+  </div>
+
+    </div>
+
+</div>
+
+<div class="doc doc-object doc-class">
+
+
+
+<h3 id="datachart.constants.BAR_MARK" class="doc doc-heading">
+<code class="doc-symbol doc-symbol-heading doc-symbol-class"></code>            <span class="doc doc-object-name doc-class-name">datachart.constants.BAR_MARK</span>
+
+
+</h3>
+
+
+    <div class="doc doc-contents first">
+            <p class="doc doc-class-bases">
+              Bases: <code><a class="autorefs autorefs-internal" title="&lt;code class=&quot;doc-symbol doc-symbol-heading doc-symbol-class&quot;&gt;&lt;/code&gt;            &lt;span class=&quot;doc doc-object-name doc-class-name&quot;&gt;datachart.constants.Domain&lt;/span&gt;" href="#datachart.constants.Domain">Domain</a></code></p>
+
+
+
+        <p>The supported bar chart marks.</p>
+<p>Passed as the <code>bar_mark</code> setting of bar charts: how each value is drawn.
+A lollipop is a thin stem from zero to the value with a dot at its end;
+it shows a many-category ranking with less ink than filled bars.</p>
+
+
+<p><span class="doc-section-title">Examples:</span></p>
+    <div class="highlight"><pre><span></span><code><a id="__codelineno-0-1" name="__codelineno-0-1" href="#__codelineno-0-1"></a><span class="gp">&gt;&gt;&gt; </span><span class="kn">from</span><span class="w"> </span><span class="nn">datachart.constants</span><span class="w"> </span><span class="kn">import</span> <span class="n">BAR_MARK</span>
+<a id="__codelineno-0-2" name="__codelineno-0-2" href="#__codelineno-0-2"></a><span class="gp">&gt;&gt;&gt; </span><span class="n">BAR_MARK</span><span class="o">.</span><span class="n">DEFAULT</span>
+<a id="__codelineno-0-3" name="__codelineno-0-3" href="#__codelineno-0-3"></a><span class="go">"bar"</span>
+</code></pre></div>
+
+
+<table>
+      <thead>
+        <tr>
+          <th><span class="doc-section-title">ATTRIBUTE</span></th>
+          <th><span>DESCRIPTION</span></th>
+        </tr>
+      </thead>
+      <tbody>
+          <tr class="doc-section-item">
+            <td><code><span title="datachart.constants.BAR_MARK.DEFAULT">DEFAULT</span></code></td>
+            <td class="doc-attribute-details">
+              <div class="doc-md-description">
+                <p>The default mark. Same as <code>BAR_MARK.BAR</code>.</p>
+              </div>
+              <p>
+                  <span class="doc-attribute-annotation">
+                    <b>TYPE:</b>
+                      <code><span title="str">str</span></code>
+                  </span>
+              </p>
+            </td>
+          </tr>
+          <tr class="doc-section-item">
+            <td><code><span title="datachart.constants.BAR_MARK.BAR">BAR</span></code></td>
+            <td class="doc-attribute-details">
+              <div class="doc-md-description">
+                <p>Each value is a filled bar. Equals to <code>"bar"</code>.</p>
+              </div>
+              <p>
+                  <span class="doc-attribute-annotation">
+                    <b>TYPE:</b>
+                      <code><span title="str">str</span></code>
+                  </span>
+              </p>
+            </td>
+          </tr>
+          <tr class="doc-section-item">
+            <td><code><span title="datachart.constants.BAR_MARK.LOLLIPOP">LOLLIPOP</span></code></td>
+            <td class="doc-attribute-details">
+              <div class="doc-md-description">
+                <p>Each value is a stem with a dot at its end. Equals to <code>"lollipop"</code>.</p>
               </div>
               <p>
                   <span class="doc-attribute-annotation">

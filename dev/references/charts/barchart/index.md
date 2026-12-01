@@ -31,6 +31,7 @@ BarChart(
     aspect_ratio: ASPECT_RATIO | str | None = None,
     orientation: ORIENTATION | str | None = None,
     bar_mode: BAR_MODE | str | None = None,
+    bar_mark: BAR_MARK | str | None = None,
     sort: SORT | str | None = None,
     sort_by: str | None = None,
     emphasis_rule: EmphasisRuleAttrs | None = None,
@@ -176,6 +177,7 @@ Examples:
 | `value_format`  | Format string for bar value labels: a VALUE_FORMAT constant or any "{x:.1f}", "{:.1f}%", or "%g" style string. **TYPE:** \`VALUE_FORMAT                                                                                                                                                                         |
 | `aspect_ratio`  | The aspect ratio of the axes ("auto" or "equal"). See ASPECT_RATIO. **TYPE:** \`ASPECT_RATIO                                                                                                                                                                                                                    |
 | `bar_mode`      | How multiple bar series share the axis: "group" (side-by-side), "stack" (stacked), or "overlay" (overlapping). See BAR_MODE. **TYPE:** \`BAR_MODE                                                                                                                                                               |
+| `bar_mark`      | How each value is drawn: "bar" (a filled bar) or "lollipop" (a thin stem from zero with a dot at the value). Lollipops show a many-category ranking with less ink; they take no "stack" mode. See BAR_MARK. **TYPE:** \`BAR_MARK                                                                                |
 | `sort`          | The order the categories are drawn in: None (input order), "ascending", or "descending" by value. One order serves every series, keyed by the total across them; ties keep input order. See SORT. **TYPE:** \`SORT                                                                                              |
 | `sort_by`       | The subtitle of the one series whose values key the sort instead of the total. A category that series lacks sorts last. **TYPE:** \`str                                                                                                                                                                         |
 | `emphasis_rule` | A one-key dict that highlights the bars matching it and mutes the rest: {"above": v} or {"below": v} (strict), {"between": (lo, hi)} (inclusive), {"top": n} or {"bottom": n}. Reads each bar's own value; a record's own emphasis key wins over the rule. See EmphasisRuleAttrs. **TYPE:** \`EmphasisRuleAttrs |
@@ -237,16 +239,19 @@ Bases: `TypedDict`
 
 The typing for the bar chart style.
 
-| ATTRIBUTE              | DESCRIPTION                                             |
-| ---------------------- | ------------------------------------------------------- |
-| `plot_bar_color`       | The bar color. **TYPE:** \`str                          |
-| `plot_bar_alpha`       | The alpha value of the bar. **TYPE:** \`float           |
-| `plot_bar_width`       | The width of the bar. **TYPE:** \`int                   |
-| `plot_bar_zorder`      | The zorder of the bar. **TYPE:** \`int                  |
-| `plot_bar_hatch`       | The hatch style of the bar. **TYPE:** \`HATCH_STYLE     |
-| `plot_bar_edge_width`  | The edge width of the bar. **TYPE:** \`int              |
-| `plot_bar_edge_color`  | The edge color of the bar. **TYPE:** \`str              |
-| `plot_bar_error_color` | The color of the error line of the bar. **TYPE:** \`str |
+| ATTRIBUTE                 | DESCRIPTION                                              |
+| ------------------------- | -------------------------------------------------------- |
+| `plot_bar_color`          | The bar color. **TYPE:** \`str                           |
+| `plot_bar_alpha`          | The alpha value of the bar. **TYPE:** \`float            |
+| `plot_bar_width`          | The width of the bar. **TYPE:** \`int                    |
+| `plot_bar_zorder`         | The zorder of the bar. **TYPE:** \`int                   |
+| `plot_bar_hatch`          | The hatch style of the bar. **TYPE:** \`HATCH_STYLE      |
+| `plot_bar_edge_width`     | The edge width of the bar. **TYPE:** \`int               |
+| `plot_bar_edge_color`     | The edge color of the bar. **TYPE:** \`str               |
+| `plot_bar_error_color`    | The color of the error line of the bar. **TYPE:** \`str  |
+| `plot_bar_stem_width`     | The line width of a lollipop's stem. **TYPE:** \`int     |
+| `plot_bar_dot_size`       | The size of a lollipop's dot, in points. **TYPE:** \`int |
+| `plot_bar_dot_edge_width` | The edge width of a lollipop's dot. **TYPE:** \`int      |
 
 ## Constants
 
@@ -254,6 +259,7 @@ The parameters that accept a constant, with the class in [datachart.constants](h
 
 | Parameter                                    | Constant                                                                                                                                                                                                                                     |
 | -------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `bar_mark`                                   | [`BAR_MARK`](https://eriknovak.github.io/datachart/dev/references/constants/#datachart.constants.BAR_MARK)                                                                                                                                   |
 | `xticks_format`                              | [`VALUE_FORMAT`](https://eriknovak.github.io/datachart/dev/references/constants/#datachart.constants.VALUE_FORMAT), [`DATE_FORMAT`](https://eriknovak.github.io/datachart/dev/references/constants/#datachart.constants.DATE_FORMAT)         |
 | `emphasis`                                   | [`EMPHASIS`](https://eriknovak.github.io/datachart/dev/references/constants/#datachart.constants.EMPHASIS)                                                                                                                                   |
 | `figsize`                                    | [`FIG_SIZE`](https://eriknovak.github.io/datachart/dev/references/constants/#datachart.constants.FIG_SIZE)                                                                                                                                   |

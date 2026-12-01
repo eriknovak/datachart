@@ -5000,7 +5000,8 @@ polar panel, which has no secondary axis.</p>
                 <p>How bar and histogram series share the axis: "group" (side-by-side
 bars; histograms overlay), "stack" (stacked), or "overlay" (overlapping).
 Default: the mode of the first figure that was built with one, then
-the config (overlay_bar_mode, default "group"). See
+the config (overlay_bar_mode, default "group"). Lollipop bar
+figures take no "stack" mode. See
 <a class="autorefs autorefs-internal" title="&lt;code class=&quot;doc-symbol doc-symbol-heading doc-symbol-class&quot;&gt;&lt;/code&gt;            &lt;span class=&quot;doc doc-object-name doc-class-name&quot;&gt;datachart.constants.BAR_MODE&lt;/span&gt;" href="../constants/#datachart.constants.BAR_MODE"><code>BAR_MODE</code></a>.</p>
               </div>
               <p>
@@ -5111,8 +5112,9 @@ count ranks across every composed series. See
                 <p>If charts is empty, an item is not a figure or a valid dict
 (an unknown key, a <code>y_axis</code> other than "left", "right" or "auto",
 a non-integer <code>z_order</code>), the legend location is unknown, a figure
-cannot be overlaid (missing metadata, Grid figure), or the figures
-mix horizontal and vertical orientations.</p>
+cannot be overlaid (missing metadata, Grid figure), the figures
+mix horizontal and vertical orientations, or the panel stacks a
+lollipop bar figure.</p>
               </div>
             </td>
           </tr>

@@ -2664,6 +2664,7 @@ Every customization is either a keyword argument of `BarChart` or a `plot_bar_*`
 | order the categories by value               | `sort`, `sort_by`                                      | [Sorting](#sorting)                                                                                     |
 | print the value on each bar                 | `show_values`, `value_format`                          | [Value labels](#value-labels)                                                                           |
 | change the bar color, width, hatch, or edge | `style={"plot_bar_color": ..., "plot_bar_hatch": ...}` | [Bar style](#bar-style)                                                                                 |
+| draw each value as a stem and a dot         | `bar_mark`                                             | [Lollipops](#lollipops)                                                                                 |
 | highlight some bars, mute the rest          | `emphasis_rule`, the `"emphasis"` key of a data point  | [Emphasis](#emphasis)                                                                                   |
 | mark a threshold or a boundary              | `hlines`, `vlines`, `dlines`                           | [Reference lines and bands](#reference-lines-and-bands)                                                 |
 | shade a range or a group of bars            | `hspans`, `vspans`                                     | [Reference lines and bands](#reference-lines-and-bands)                                                 |
@@ -2683,6 +2684,7 @@ The parameters that accept a constant, with the class in [datachart.constants](h
 
 | Parameter                                    | Constant                                                                                                                                                                                                                                     |
 | -------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `bar_mark`                                   | [`BAR_MARK`](https://eriknovak.github.io/datachart/dev/references/constants/#datachart.constants.BAR_MARK)                                                                                                                                   |
 | `xticks_format`                              | [`VALUE_FORMAT`](https://eriknovak.github.io/datachart/dev/references/constants/#datachart.constants.VALUE_FORMAT), [`DATE_FORMAT`](https://eriknovak.github.io/datachart/dev/references/constants/#datachart.constants.DATE_FORMAT)         |
 | `emphasis`                                   | [`EMPHASIS`](https://eriknovak.github.io/datachart/dev/references/constants/#datachart.constants.EMPHASIS)                                                                                                                                   |
 | `figsize`                                    | [`FIG_SIZE`](https://eriknovak.github.io/datachart/dev/references/constants/#datachart.constants.FIG_SIZE)                                                                                                                                   |
@@ -2904,6 +2906,48 @@ BarChart(
     figsize=FIG_SIZE.FULL_SHORT,
     show_grid=SHOW_GRID.Y,
     ymin=0,
+).show()
+```
+
+### Lollipops
+
+A ranking of many categories as bars is a wall of long, similar stripes: most of the ink repeats what the bar ends already say, and the eye slips between rows. `bar_mark=BAR_MARK.LOLLIPOP` ([BAR_MARK](https://eriknovak.github.io/datachart/dev/references/constants/#datachart.constants.BAR_MARK)) draws each value as a thin stem from zero with a dot at the value. The ranking stays, the ink drops, and the rows stay apart. The share of renewables in the energy use of the 27 EU countries shows the difference: both charts hold the same ranking, and the lollipops leave the space between rows clear.
+
+The stem width and the dot size and edge come from the `plot_bar_stem_width`, `plot_bar_dot_size` and `plot_bar_dot_edge_width` style attributes. With `show_yerr=True` the dots draw hollow, so a short error bar stays visible inside the ring. Lollipops group and overlay like bars, but they do not stack, since stacked stems cannot be read.
+
+```
+from datachart.constants import BAR_MARK
+from datachart.utils import Grid
+
+# share of renewables in gross final energy use, 2023, % (Eurostat, table nrg_ind_ren)
+renewables = {
+    "Sweden": 66.4, "Finland": 50.8, "Denmark": 43.7, "Latvia": 43.2,
+    "Austria": 41.6, "Estonia": 41.0, "Portugal": 35.2, "Lithuania": 31.9,
+    "Croatia": 28.1, "Romania": 25.8, "Greece": 25.3, "Slovenia": 25.1,
+    "Spain": 25.0, "Bulgaria": 23.2, "France": 22.5, "Germany": 21.5,
+    "Cyprus": 20.2, "Italy": 19.2, "Czechia": 18.6, "Netherlands": 17.6,
+    "Hungary": 17.1, "Slovakia": 17.0, "Poland": 16.7, "Malta": 15.4,
+    "Ireland": 15.2, "Belgium": 14.7, "Luxembourg": 14.3,
+}
+renewables_share = [{"label": country, "y": share} for country, share in renewables.items()]
+
+
+def ranking(mark, title):
+    # the same ranking, drawn with the given mark
+    return BarChart(
+        data=renewables_share,
+        title=title,
+        xlabel="Share of renewables (%)",
+        orientation=ORIENTATION.HORIZONTAL,
+        sort=SORT.ASCENDING,
+        bar_mark=mark,
+    )
+
+
+Grid(
+    [[ranking(BAR_MARK.BAR, "As bars"), ranking(BAR_MARK.LOLLIPOP, "As lollipops")]],
+    title="Sweden draws two thirds of its energy from renewables",
+    figsize=FIG_SIZE.FULL_TALL,
 ).show()
 ```
 
@@ -23649,6 +23693,7 @@ BarChart(
     aspect_ratio: ASPECT_RATIO | str | None = None,
     orientation: ORIENTATION | str | None = None,
     bar_mode: BAR_MODE | str | None = None,
+    bar_mark: BAR_MARK | str | None = None,
     sort: SORT | str | None = None,
     sort_by: str | None = None,
     emphasis_rule: EmphasisRuleAttrs | None = None,
@@ -23794,6 +23839,7 @@ Examples:
 | `value_format`  | Format string for bar value labels: a VALUE_FORMAT constant or any "{x:.1f}", "{:.1f}%", or "%g" style string. **TYPE:** \`VALUE_FORMAT                                                                                                                                                                         |
 | `aspect_ratio`  | The aspect ratio of the axes ("auto" or "equal"). See ASPECT_RATIO. **TYPE:** \`ASPECT_RATIO                                                                                                                                                                                                                    |
 | `bar_mode`      | How multiple bar series share the axis: "group" (side-by-side), "stack" (stacked), or "overlay" (overlapping). See BAR_MODE. **TYPE:** \`BAR_MODE                                                                                                                                                               |
+| `bar_mark`      | How each value is drawn: "bar" (a filled bar) or "lollipop" (a thin stem from zero with a dot at the value). Lollipops show a many-category ranking with less ink; they take no "stack" mode. See BAR_MARK. **TYPE:** \`BAR_MARK                                                                                |
 | `sort`          | The order the categories are drawn in: None (input order), "ascending", or "descending" by value. One order serves every series, keyed by the total across them; ties keep input order. See SORT. **TYPE:** \`SORT                                                                                              |
 | `sort_by`       | The subtitle of the one series whose values key the sort instead of the total. A category that series lacks sorts last. **TYPE:** \`str                                                                                                                                                                         |
 | `emphasis_rule` | A one-key dict that highlights the bars matching it and mutes the rest: {"above": v} or {"below": v} (strict), {"between": (lo, hi)} (inclusive), {"top": n} or {"bottom": n}. Reads each bar's own value; a record's own emphasis key wins over the rule. See EmphasisRuleAttrs. **TYPE:** \`EmphasisRuleAttrs |
@@ -23855,16 +23901,19 @@ Bases: `TypedDict`
 
 The typing for the bar chart style.
 
-| ATTRIBUTE              | DESCRIPTION                                             |
-| ---------------------- | ------------------------------------------------------- |
-| `plot_bar_color`       | The bar color. **TYPE:** \`str                          |
-| `plot_bar_alpha`       | The alpha value of the bar. **TYPE:** \`float           |
-| `plot_bar_width`       | The width of the bar. **TYPE:** \`int                   |
-| `plot_bar_zorder`      | The zorder of the bar. **TYPE:** \`int                  |
-| `plot_bar_hatch`       | The hatch style of the bar. **TYPE:** \`HATCH_STYLE     |
-| `plot_bar_edge_width`  | The edge width of the bar. **TYPE:** \`int              |
-| `plot_bar_edge_color`  | The edge color of the bar. **TYPE:** \`str              |
-| `plot_bar_error_color` | The color of the error line of the bar. **TYPE:** \`str |
+| ATTRIBUTE                 | DESCRIPTION                                              |
+| ------------------------- | -------------------------------------------------------- |
+| `plot_bar_color`          | The bar color. **TYPE:** \`str                           |
+| `plot_bar_alpha`          | The alpha value of the bar. **TYPE:** \`float            |
+| `plot_bar_width`          | The width of the bar. **TYPE:** \`int                    |
+| `plot_bar_zorder`         | The zorder of the bar. **TYPE:** \`int                   |
+| `plot_bar_hatch`          | The hatch style of the bar. **TYPE:** \`HATCH_STYLE      |
+| `plot_bar_edge_width`     | The edge width of the bar. **TYPE:** \`int               |
+| `plot_bar_edge_color`     | The edge color of the bar. **TYPE:** \`str               |
+| `plot_bar_error_color`    | The color of the error line of the bar. **TYPE:** \`str  |
+| `plot_bar_stem_width`     | The line width of a lollipop's stem. **TYPE:** \`int     |
+| `plot_bar_dot_size`       | The size of a lollipop's dot, in points. **TYPE:** \`int |
+| `plot_bar_dot_edge_width` | The edge width of a lollipop's dot. **TYPE:** \`int      |
 
 ## Constants
 
@@ -23872,6 +23921,7 @@ The parameters that accept a constant, with the class in [datachart.constants](h
 
 | Parameter                                    | Constant                                                                                                                                                                                                                                     |
 | -------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `bar_mark`                                   | [`BAR_MARK`](https://eriknovak.github.io/datachart/dev/references/constants/#datachart.constants.BAR_MARK)                                                                                                                                   |
 | `xticks_format`                              | [`VALUE_FORMAT`](https://eriknovak.github.io/datachart/dev/references/constants/#datachart.constants.VALUE_FORMAT), [`DATE_FORMAT`](https://eriknovak.github.io/datachart/dev/references/constants/#datachart.constants.DATE_FORMAT)         |
 | `emphasis`                                   | [`EMPHASIS`](https://eriknovak.github.io/datachart/dev/references/constants/#datachart.constants.EMPHASIS)                                                                                                                                   |
 | `figsize`                                    | [`FIG_SIZE`](https://eriknovak.github.io/datachart/dev/references/constants/#datachart.constants.FIG_SIZE)                                                                                                                                   |
@@ -29351,7 +29401,7 @@ Examples:
 | `scalex`              | The category-axis scale ("linear", "log", "symlog", "asinh"). Default: the scale of the first figure that was built with one. See AXIS_SCALE. **TYPE:** \`AXIS_SCALE                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                |
 | `scaley`              | The primary value-axis scale. Default: the scale of the first figure on that axis that was built with one. **TYPE:** \`AXIS_SCALE                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                   |
 | `scaley_right`        | The secondary value-axis scale. Default: the scale of the first figure on that axis that was built with one. Inert on a polar panel, which has no secondary axis. **TYPE:** \`AXIS_SCALE                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                            |
-| `bar_mode`            | How bar and histogram series share the axis: "group" (side-by-side bars; histograms overlay), "stack" (stacked), or "overlay" (overlapping). Default: the mode of the first figure that was built with one, then the config (overlay_bar_mode, default "group"). See BAR_MODE. **TYPE:** \`BAR_MODE                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                 |
+| `bar_mode`            | How bar and histogram series share the axis: "group" (side-by-side bars; histograms overlay), "stack" (stacked), or "overlay" (overlapping). Default: the mode of the first figure that was built with one, then the config (overlay_bar_mode, default "group"). Lollipop bar figures take no "stack" mode. See BAR_MODE. **TYPE:** \`BAR_MODE                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                      |
 | `aspect_ratio`        | The aspect ratio of the axes box; "geographic" keeps a map of longitude against latitude at true proportions. Default: "auto". See ASPECT_RATIO. **TYPE:** \`ASPECT_RATIO                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                           |
 | `emphasis_rule`       | A rule that highlights the composed series matching it and mutes the rest: {"above": v} or {"below": v} (strict), {"between": (lo, hi)} (inclusive), {"top": n} or {"bottom": n}, read against a summary of each series' own value-axis values, chosen by by: "mean" (default), "median", "min", "max", or "sum". A figure's "emphasis" role or a role its records carry wins, and a count ranks across every composed series. See EmphasisRuleAttrs. **TYPE:** \`EmphasisRuleAttrs                                                                                                                                                                                                                                                                                                                                                                                                                                                                                 |
 
@@ -29359,9 +29409,9 @@ Examples:
 | ----------------- | --------------------------------------------------- |
 | `DatachartFigure` | A matplotlib Figure containing the overlaid charts. |
 
-| RAISES       | DESCRIPTION                                                                                                                                                                                                                                                                                               |
-| ------------ | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `ValueError` | If charts is empty, an item is not a figure or a valid dict (an unknown key, a y_axis other than "left", "right" or "auto", a non-integer z_order), the legend location is unknown, a figure cannot be overlaid (missing metadata, Grid figure), or the figures mix horizontal and vertical orientations. |
+| RAISES       | DESCRIPTION                                                                                                                                                                                                                                                                                                                                       |
+| ------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `ValueError` | If charts is empty, an item is not a figure or a valid dict (an unknown key, a y_axis other than "left", "right" or "auto", a non-integer z_order), the legend location is unknown, a figure cannot be overlaid (missing metadata, Grid figure), the figures mix horizontal and vertical orientations, or the panel stacks a lollipop bar figure. |
 
 ### datachart.utils.Grid
 
@@ -31741,6 +31791,7 @@ Each class and what reads it: a chart parameter, a style attribute, or the confi
 
 | CLASS                     | DESCRIPTION                                                                                    |
 | ------------------------- | ---------------------------------------------------------------------------------------------- |
+| `BAR_MARK`                | bar_mark of BarChart.                                                                          |
 | `STACKED_AREA_BASELINE`   | baseline of StackedAreaChart.                                                                  |
 | `BUMP_RANK`               | rank_by of BumpChart.                                                                          |
 | `LINE_LABEL_POSITION`     | label_position of LineChart, StackedAreaChart and BumpChart.                                   |
@@ -31775,7 +31826,7 @@ Which constants the parameters of each chart accept, by chart family. A constant
 | [LineChart](https://eriknovak.github.io/datachart/dev/references/charts/linechart/#datachart.charts.LineChart)                      | [`LINE_LABEL_POSITION`](#datachart.constants.LINE_LABEL_POSITION)                                                                                                                                                                        | [`FIG_SIZE`](#datachart.constants.FIG_SIZE), [`EMPHASIS`](#datachart.constants.EMPHASIS), [`LEGEND_ALIGN`](#datachart.constants.LEGEND_ALIGN), [`LEGEND_LOCATION`](#datachart.constants.LEGEND_LOCATION), [`VALUE_FORMAT`](#datachart.constants.VALUE_FORMAT), [`DATE_FORMAT`](#datachart.constants.DATE_FORMAT), [`SHOW_GRID`](#datachart.constants.SHOW_GRID), [`AXIS_SCALE`](#datachart.constants.AXIS_SCALE), [`ASPECT_RATIO`](#datachart.constants.ASPECT_RATIO)                                                                                                                                      |
 | [StackedAreaChart](https://eriknovak.github.io/datachart/dev/references/charts/stackedareachart/#datachart.charts.StackedAreaChart) | [`STACKED_AREA_BASELINE`](#datachart.constants.STACKED_AREA_BASELINE), [`LINE_LABEL_POSITION`](#datachart.constants.LINE_LABEL_POSITION)                                                                                                 | [`FIG_SIZE`](#datachart.constants.FIG_SIZE), [`EMPHASIS`](#datachart.constants.EMPHASIS), [`LEGEND_ALIGN`](#datachart.constants.LEGEND_ALIGN), [`LEGEND_LOCATION`](#datachart.constants.LEGEND_LOCATION), [`VALUE_FORMAT`](#datachart.constants.VALUE_FORMAT), [`DATE_FORMAT`](#datachart.constants.DATE_FORMAT), [`SHOW_GRID`](#datachart.constants.SHOW_GRID), [`AXIS_SCALE`](#datachart.constants.AXIS_SCALE), [`ASPECT_RATIO`](#datachart.constants.ASPECT_RATIO)                                                                                                                                      |
 | [BumpChart](https://eriknovak.github.io/datachart/dev/references/charts/bumpchart/#datachart.charts.BumpChart)                      | [`BUMP_RANK`](#datachart.constants.BUMP_RANK), [`LINE_LABEL_POSITION`](#datachart.constants.LINE_LABEL_POSITION)                                                                                                                         | [`FIG_SIZE`](#datachart.constants.FIG_SIZE), [`EMPHASIS`](#datachart.constants.EMPHASIS), [`LEGEND_ALIGN`](#datachart.constants.LEGEND_ALIGN), [`LEGEND_LOCATION`](#datachart.constants.LEGEND_LOCATION), [`VALUE_FORMAT`](#datachart.constants.VALUE_FORMAT), [`DATE_FORMAT`](#datachart.constants.DATE_FORMAT), [`SHOW_GRID`](#datachart.constants.SHOW_GRID), [`AXIS_SCALE`](#datachart.constants.AXIS_SCALE), [`ASPECT_RATIO`](#datachart.constants.ASPECT_RATIO)                                                                                                                                      |
-| [BarChart](https://eriknovak.github.io/datachart/dev/references/charts/barchart/#datachart.charts.BarChart)                         | —                                                                                                                                                                                                                                        | [`FIG_SIZE`](#datachart.constants.FIG_SIZE), [`EMPHASIS`](#datachart.constants.EMPHASIS), [`LEGEND_ALIGN`](#datachart.constants.LEGEND_ALIGN), [`LEGEND_LOCATION`](#datachart.constants.LEGEND_LOCATION), [`BAR_MODE`](#datachart.constants.BAR_MODE), [`SORT`](#datachart.constants.SORT), [`ORIENTATION`](#datachart.constants.ORIENTATION), [`VALUE_FORMAT`](#datachart.constants.VALUE_FORMAT), [`DATE_FORMAT`](#datachart.constants.DATE_FORMAT), [`SHOW_GRID`](#datachart.constants.SHOW_GRID), [`AXIS_SCALE`](#datachart.constants.AXIS_SCALE), [`ASPECT_RATIO`](#datachart.constants.ASPECT_RATIO) |
+| [BarChart](https://eriknovak.github.io/datachart/dev/references/charts/barchart/#datachart.charts.BarChart)                         | [`BAR_MARK`](#datachart.constants.BAR_MARK)                                                                                                                                                                                              | [`FIG_SIZE`](#datachart.constants.FIG_SIZE), [`EMPHASIS`](#datachart.constants.EMPHASIS), [`LEGEND_ALIGN`](#datachart.constants.LEGEND_ALIGN), [`LEGEND_LOCATION`](#datachart.constants.LEGEND_LOCATION), [`BAR_MODE`](#datachart.constants.BAR_MODE), [`SORT`](#datachart.constants.SORT), [`ORIENTATION`](#datachart.constants.ORIENTATION), [`VALUE_FORMAT`](#datachart.constants.VALUE_FORMAT), [`DATE_FORMAT`](#datachart.constants.DATE_FORMAT), [`SHOW_GRID`](#datachart.constants.SHOW_GRID), [`AXIS_SCALE`](#datachart.constants.AXIS_SCALE), [`ASPECT_RATIO`](#datachart.constants.ASPECT_RATIO) |
 | [PyramidChart](https://eriknovak.github.io/datachart/dev/references/charts/pyramidchart/#datachart.charts.PyramidChart)             | —                                                                                                                                                                                                                                        | [`FIG_SIZE`](#datachart.constants.FIG_SIZE), [`LEGEND_ALIGN`](#datachart.constants.LEGEND_ALIGN), [`LEGEND_LOCATION`](#datachart.constants.LEGEND_LOCATION), [`SORT`](#datachart.constants.SORT), [`VALUE_FORMAT`](#datachart.constants.VALUE_FORMAT), [`DATE_FORMAT`](#datachart.constants.DATE_FORMAT), [`SHOW_GRID`](#datachart.constants.SHOW_GRID)                                                                                                                                                                                                                                                    |
 | [RadialChart](https://eriknovak.github.io/datachart/dev/references/charts/radialchart/#datachart.charts.RadialChart)                | [`RADIAL_TYPE`](#datachart.constants.RADIAL_TYPE), [`RADIAL_DIRECTION`](#datachart.constants.RADIAL_DIRECTION)                                                                                                                           | [`FIG_SIZE`](#datachart.constants.FIG_SIZE), [`EMPHASIS`](#datachart.constants.EMPHASIS), [`LEGEND_ALIGN`](#datachart.constants.LEGEND_ALIGN), [`LEGEND_LOCATION`](#datachart.constants.LEGEND_LOCATION), [`BAR_MODE`](#datachart.constants.BAR_MODE), [`SORT`](#datachart.constants.SORT), [`VALUE_FORMAT`](#datachart.constants.VALUE_FORMAT), [`SHOW_GRID`](#datachart.constants.SHOW_GRID), [`AXIS_SCALE`](#datachart.constants.AXIS_SCALE), [`HISTOGRAM_BINS`](#datachart.constants.HISTOGRAM_BINS)                                                                                                   |
 | [CalendarHeatmap](https://eriknovak.github.io/datachart/dev/references/charts/calendarheatmap/#datachart.charts.CalendarHeatmap)    | [`CALENDAR_WEEKDAY`](#datachart.constants.CALENDAR_WEEKDAY)                                                                                                                                                                              | [`FIG_SIZE`](#datachart.constants.FIG_SIZE), [`COLOR_NORM`](#datachart.constants.COLOR_NORM), [`ORIENTATION`](#datachart.constants.ORIENTATION), [`VALUE_FORMAT`](#datachart.constants.VALUE_FORMAT), [`ASPECT_RATIO`](#datachart.constants.ASPECT_RATIO), [`COLORBAR_LOCATION`](#datachart.constants.COLORBAR_LOCATION)                                                                                                                                                                                                                                                                                   |
@@ -32810,6 +32861,28 @@ Examples:
 | `VALUE_DESCENDING` | The highest value ranks first. Equals to "value_descending". **TYPE:** `str` |
 | `VALUE_ASCENDING`  | The lowest value ranks first. Equals to "value_ascending". **TYPE:** `str`   |
 | `GIVEN`            | y is the rank, a positive integer. Equals to "given". **TYPE:** `str`        |
+
+### datachart.constants.BAR_MARK
+
+Bases: `Domain`
+
+The supported bar chart marks.
+
+Passed as the `bar_mark` setting of bar charts: how each value is drawn. A lollipop is a thin stem from zero to the value with a dot at its end; it shows a many-category ranking with less ink than filled bars.
+
+Examples:
+
+```
+>>> from datachart.constants import BAR_MARK
+>>> BAR_MARK.DEFAULT
+"bar"
+```
+
+| ATTRIBUTE  | DESCRIPTION                                                                       |
+| ---------- | --------------------------------------------------------------------------------- |
+| `DEFAULT`  | The default mark. Same as BAR_MARK.BAR. **TYPE:** `str`                           |
+| `BAR`      | Each value is a filled bar. Equals to "bar". **TYPE:** `str`                      |
+| `LOLLIPOP` | Each value is a stem with a dot at its end. Equals to "lollipop". **TYPE:** `str` |
 
 ### datachart.constants.RADIAL_TYPE
 
