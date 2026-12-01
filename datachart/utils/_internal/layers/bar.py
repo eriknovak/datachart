@@ -58,7 +58,8 @@ from .base import (
     NO_LEGEND,
     TEXT_ANNOTATION_ZORDER,
     UnclippedMarksMixin,
-    _annotate_value,
+    ValueLabel,
+    _add_value_label,
     _apply_cycle_hatch,
     _bar_records,
     _category_positions,
@@ -323,23 +324,6 @@ def _flatten(color, alpha: float, ground) -> tuple:
     return tuple(alpha * c + (1 - alpha) * b for c, b in zip(rgb, base))
 
 
-def _reach_anchor(ax, dot, error_end, radius: float, side: int, along: int):
-    """A draw-time anchor at the dot's edge or the error bar's end, the farther.
-
-    `radius` is in points; `side` is the stem's direction along the value
-    axis, `along` its index (0 for x).
-    """
-
-    def anchor(renderer) -> Bbox:
-        edge = ax.transData.transform(dot)
-        edge[along] += side * radius * ax.figure.dpi / 72
-        end = ax.transData.transform(error_end)
-        far = end if side * (end[along] - edge[along]) > 0 else edge
-        return Bbox.from_bounds(far[0], far[1], 0, 0)
-
-    return anchor
-
-
 class LollipopStems(LineCollection):
     """A lollipop series' stems, carrying its dot so the legend draws both.
 
@@ -400,36 +384,37 @@ class LollipopLayer(UnclippedMarksMixin, BarLayer):
         """Print each value past its dot and error bar, on the side its stem points to.
 
         The anchor is the dot's edge or the error bar's end, whichever reaches
-        farther; it is read at draw time, once the layout fixed the scale.
+        farther on screen; side and anchor are read at draw time, once the
+        limits fixed the value axis direction and the layout fixed the scale.
         """
 
         style = self.lollipop_style
         radius = (style["dot_size"] + style["dot_edge_width"]) / 2
         along = 0 if self.is_horizontal else 1
         for i, (point, value) in enumerate(zip(ends, values)):
-            side = -1 if value < 0 else 1
-            error_end = np.array(point, dtype=float)
+            # the error bar runs on past the value, away from zero in data
+            reach = np.array(point, dtype=float)
             if errors is not None and np.isfinite(errors[i]):
-                error_end[along] += side * errors[i]
-            if self.is_horizontal:
-                offset = (side * self.value_padding, 0)
-                align = {"ha": "left" if side > 0 else "right", "va": "center"}
-            else:
-                offset = (0, side * self.value_padding)
-                align = {"ha": "center", "va": "bottom" if side > 0 else "top"}
-            label = ax.annotate(
-                _format_value(self.value_format, value),
-                xy=(0, 0),
-                xycoords=_reach_anchor(ax, point, error_end, radius, side, along),
-                xytext=offset,
-                textcoords="offset points",
-                zorder=TEXT_ANNOTATION_ZORDER,
-                **align,
-                **self.value_font,
+                reach[along] += (-1 if value < 0 else 1) * errors[i]
+            base = np.array(point, dtype=float)
+            base[along] = 0
+            label = _add_value_label(
+                ax,
+                ValueLabel(
+                    _format_value(self.value_format, value),
+                    base,
+                    point,
+                    reach,
+                    horizontal=self.is_horizontal,
+                    padding=self.value_padding,
+                    radius=radius,
+                    zorder=TEXT_ANNOTATION_ZORDER,
+                    **self.value_font,
+                ),
             )
             # a dot or error bar end cropped by a user limit takes its label
             self.register_limit_mark(label, *point)
-            self.register_limit_mark(label, *error_end)
+            self.register_limit_mark(label, *reach)
 
     def draw(self, ax, ctx):
         y = self.y_values()
@@ -1299,14 +1284,22 @@ class HistogramLayer(LengthFromZeroMixin, BinnedMarksMixin, Layer):
         centres = (edges[:-1] + edges[1:]) / 2
         for centre, height, text in zip(centres, counts, texts):
             if text:
-                _annotate_value(
+                base, end = (0, centre), (height, centre)
+                if not self.is_horizontal:
+                    base, end = base[::-1], end[::-1]
+                _add_value_label(
                     ax,
-                    centre,
-                    height,
-                    text,
-                    self.is_horizontal,
-                    self.value_padding,
-                    self.value_font,
+                    ValueLabel(
+                        text,
+                        base,
+                        end,
+                        end,
+                        horizontal=self.is_horizontal,
+                        padding=self.value_padding,
+                        annotation_clip=True,
+                        zorder=TEXT_ANNOTATION_ZORDER,
+                        **self.value_font,
+                    ),
                 )
 
     def _register_bins(self, ax, ctx, bars, edges, counts) -> None:

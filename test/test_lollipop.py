@@ -324,6 +324,48 @@ class TestLabelsAndZero(unittest.TestCase):
                     else:
                         self.assertLessEqual(far, end_px)
 
+    def test_a_value_label_sits_past_its_dot_on_a_reversed_axis(self):
+        # the second case's error bars reach past the dots (#381)
+        errors = [dict(r, yerr=1.0) for r in CROSSING]
+        for orientation in ("vertical", "horizontal"):
+            for data in (CROSSING, errors):
+                with self.subTest(orientation=orientation, errors=data is errors):
+                    along = 0 if orientation == "horizontal" else 1
+                    limits = (
+                        {"xmin": 5, "xmax": -4}
+                        if along == 0
+                        else {"ymin": 5, "ymax": -4}
+                    )
+                    figure = BarChart(
+                        data,
+                        bar_mark="lollipop",
+                        orientation=orientation,
+                        show_values=True,
+                        show_yerr=data is errors,
+                        **limits,
+                    )
+                    ax = figure.axes[0]
+                    figure.canvas.draw()
+                    renderer = figure.canvas.get_renderer()
+                    radius = config["plot_bar_dot_size"] / 2 * figure.dpi / 72
+                    zero = ax.transData.transform((0, 0))[along]
+                    for text, record in zip(value_texts(ax), data):
+                        value = record["y"]
+                        point, reach = [0.0, 0.0], [0.0, 0.0]
+                        point[along] = value
+                        reach[along] = value + np.sign(value) * record.get("yerr", 0)
+                        centre = ax.transData.transform(point)[along]
+                        reach_px = ax.transData.transform(reach)[along]
+                        box = text.get_window_extent(renderer)
+                        near, far = (
+                            (box.x0, box.x1) if along == 0 else (box.y0, box.y1)
+                        )
+                        # past the dot edge and the error bar end, away from zero
+                        if centre > zero:
+                            self.assertGreater(near, max(centre + radius, reach_px))
+                        else:
+                            self.assertLess(far, min(centre - radius, reach_px))
+
     def test_a_value_past_a_user_limit_prints_no_label(self):
         ax = BarChart(RANKING, bar_mark="lollipop", show_values=True, ymax=5).axes[0]
         shown = sorted(t.get_text() for t in value_texts(ax) if t.get_visible())
