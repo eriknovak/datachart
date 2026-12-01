@@ -19,10 +19,11 @@ Each class and what reads it: a chart parameter, a style attribute, or the confi
 
 **Font Constants**
 
-| CLASS         | DESCRIPTION                            |
-| ------------- | -------------------------------------- |
-| `FONT_STYLE`  | The font\_\*\_style style attributes.  |
-| `FONT_WEIGHT` | The font\_\*\_weight style attributes. |
+| CLASS         | DESCRIPTION                               |
+| ------------- | ----------------------------------------- |
+| `FONT_STYLE`  | The font\_\*\_style style attributes.     |
+| `FONT_WEIGHT` | The font\_\*\_weight style attributes.    |
+| `TITLE_ALIGN` | The font_title_alignment style attribute. |
 
 **Line Constants**
 
@@ -321,6 +322,28 @@ Examples:
 | `EXTRA_BOLD`  | The extra bold font weight. Equals to "extra bold". **TYPE:** `str`  |
 | `HEAVY`       | The heavy font weight. Equals to "heavy". **TYPE:** `str`            |
 | `BLACK`       | The black font weight. Equals to "black". **TYPE:** `str`            |
+
+### datachart.constants.TITLE_ALIGN
+
+Bases: `Domain`
+
+The supported title alignments.
+
+Used by the `font_title_alignment` style attribute; places the figure title, the subplot subtitles, the grid cell titles and the nested grid headings on the plot area they head, never on the whole figure.
+
+Examples:
+
+```
+>>> from datachart.constants import TITLE_ALIGN
+>>> TITLE_ALIGN.DEFAULT
+"left"
+```
+
+| ATTRIBUTE | DESCRIPTION                                                                      |
+| --------- | -------------------------------------------------------------------------------- |
+| `DEFAULT` | The default title alignment. Same as TITLE_ALIGN.LEFT. **TYPE:** `str`           |
+| `LEFT`    | The title starts at the plot area's left edge. Equals to "left". **TYPE:** `str` |
+| `CENTER`  | The title centres on the plot area. Equals to "center". **TYPE:** `str`          |
 
 ## Line Constants
 
