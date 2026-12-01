@@ -42,7 +42,7 @@ adds no tag; one that reverses, narrows, widens or replaces a commitment does.
 - [0003](0003-explicit-settings-seam.md) — Chart fronts pass explicit settings; the attrs dict is retired (amended by [0066](0066-front-body-one-call.md))
 - [0008](0008-unmanaged-figures.md) — Figures are unmanaged; showing is explicit via `Figure.show()` (amended by [0031](0031-interactive-show-hover-seam.md))
 - [0031](0031-interactive-show-hover-seam.md) — `show(interactive=True)` is the single interactive opt-in, fed by a per-layer hover seam
-- [0054](0054-draw-order-ladder.md) — Draw order is a fixed ladder: surfaces at the bottom, reference lines near the top (amended by [0060](0060-image-chart.md))
+- [0054](0054-draw-order-ladder.md) — Draw order is a fixed ladder: surfaces at the bottom, reference lines near the top (amended by [0060](0060-image-chart.md), [0097](0097-lollipop-bar-mark.md))
 - [0065](0065-chart-kind-descriptor.md) — A chart front's identity is one `ChartKind` row, not eight registries (amended by [0069](0069-record-reading-seam.md))
 - [0066](0066-front-body-one-call.md) — A chart front's body is one engine call; the row declares the key split (amended by [0067](0067-shared-parameter-table.md), [0069](0069-record-reading-seam.md))
 - [0067](0067-shared-parameter-table.md) — A shared parameter has one name, type and default; a table enforces it (amended by [0069](0069-record-reading-seam.md), [0083](0083-front-parameter-naming-rule.md))
@@ -150,6 +150,7 @@ theme faces out of the wheel.
 - [0062](0062-basemap.md) — The basemap draws unprojected outlines fetched into a cache (amended by [0063](0063-downloaded-theme-fonts.md))
 - [0076](0076-line-end-labels.md) — End labels are the line family's direct-label mode
 - [0089](0089-heatmap-missing-cells-drawn-as-no-data.md) — A missing heatmap cell is drawn as a hatched "No data" cell, named beside the colorbar
+- [0097](0097-lollipop-bar-mark.md) — A lollipop is a bar layer that draws a stem and a dot
 
 ## Distribution and packaging
 

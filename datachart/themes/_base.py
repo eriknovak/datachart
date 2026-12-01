@@ -203,6 +203,10 @@ BASE_THEME: StyleAttrs = {
     "plot_bar_edge_width": 0.6,
     "plot_bar_edge_color": "#FFFFFF",
     "plot_bar_error_color": "#000000",
+    # the lollipop mark: a stem from zero and a dot at the value
+    "plot_bar_stem_width": 1.6,
+    "plot_bar_dot_size": 8,
+    "plot_bar_dot_edge_width": 1.6,
     # plot gantt style; the task bars take the plot_bar_* keys (ADR 0049)
     "plot_gantt_bar_height": 0.6,
     "plot_gantt_progress_color": None,

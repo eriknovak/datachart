@@ -29,6 +29,7 @@ from .base import (
     series_units,
     theme_default,
     value_axis_grid,
+    value_axis_grid_only,
     value_label_font,
 )
 from .ticks import ScheduleTicks, _column_tz, to_date_numbers
@@ -46,6 +47,8 @@ from .bar import (
     GanttLayer,
     HistogramLayer,
     KdeLayer,
+    LOLLIPOP_STACK_ERROR,
+    LollipopLayer,
     bar_units,
     gantt_units,
     sort_bar_charts,

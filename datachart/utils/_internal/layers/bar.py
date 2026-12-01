@@ -7,6 +7,7 @@ from typing import Callable, List, Optional
 import numpy as np
 import matplotlib.pyplot as plt
 import matplotlib.ticker as mticker
+from matplotlib.collections import LineCollection
 from matplotlib.container import BarContainer
 from matplotlib.colors import to_hex, to_rgb
 from matplotlib.patches import FancyArrowPatch, Patch
@@ -21,6 +22,8 @@ from ..validate import (
 )
 from ..config_helpers import (
     get_bar_style,
+    get_hline_style,
+    get_lollipop_style,
     get_gantt_style,
     get_hist_style,
     get_kde_style,
@@ -47,11 +50,14 @@ from .base import (
     DEFAULT_NUM_BINS,
     DEFAULT_ORIENTATION,
     EMPHASIS_BACKGROUND,
+    EMPHASIS_Z_OFFSET,
     HistSlot,
     Layer,
     LengthFromZeroMixin,
+    MARKER_ROLE_ORDER,
     NO_LEGEND,
     TEXT_ANNOTATION_ZORDER,
+    UnclippedMarksMixin,
     _annotate_value,
     _apply_cycle_hatch,
     _bar_records,
@@ -61,6 +67,7 @@ from .base import (
     _is_bar_record,
     _point_resolver,
     _present_range,
+    _reference_color,
     _px_to_points,
     _record_emphasis,
     _scalar,
@@ -272,6 +279,288 @@ class BarLayer(LengthFromZeroMixin, BarSlotMixin, Layer):
                 ],
                 stacked=slot is not None and slot.bottom is not None,
             )
+
+
+# the matplotlib setting each lollipop style key falls back to when unset
+LOLLIPOP_STYLE_DEFAULTS = {
+    "stem_width": "lines.linewidth",
+    "dot_size": "lines.markersize",
+    "dot_edge_width": "lines.markeredgewidth",
+}
+
+
+# the zero line sits just under the lowest stem a lollipop draws
+LOLLIPOP_ZERO_LINE_Z_GAP = 0.01
+
+
+# a lollipop's dot sits just above its stem, and its error bar above the dot
+LOLLIPOP_DOT_Z_OFFSET = 0.1
+
+
+LOLLIPOP_ERROR_Z_OFFSET = 0.11
+
+
+# an unset error color draws black, as matplotlib draws a bar's error bars
+LOLLIPOP_DEFAULT_ERROR_COLOR = "#000000"
+
+
+# grouped stems sit this share of a bar slot's offset from the category
+# centre, so each category's stems read as one group (ADR 0097)
+LOLLIPOP_GROUP_SQUEEZE = 0.5
+
+
+# stems stacked end to end hide where each segment starts (ADR 0097)
+LOLLIPOP_STACK_ERROR = (
+    "`bar_mode='stack'` does not combine with `bar_mark='lollipop'`: stacked "
+    "stems cannot be read. Use bar_mode='group' or 'overlay', or bar_mark='bar'."
+)
+
+
+def _flatten(color, alpha: float, ground) -> tuple:
+    """`color` at `alpha` laid over `ground`, as one opaque color."""
+
+    rgb, base = to_rgb(color), to_rgb(ground)
+    return tuple(alpha * c + (1 - alpha) * b for c, b in zip(rgb, base))
+
+
+def _reach_anchor(ax, dot, error_end, radius: float, side: int, along: int):
+    """A draw-time anchor at the dot's edge or the error bar's end, the farther.
+
+    `radius` is in points; `side` is the stem's direction along the value
+    axis, `along` its index (0 for x).
+    """
+
+    def anchor(renderer) -> Bbox:
+        edge = ax.transData.transform(dot)
+        edge[along] += side * radius * ax.figure.dpi / 72
+        end = ax.transData.transform(error_end)
+        far = end if side * (end[along] - edge[along]) > 0 else edge
+        return Bbox.from_bounds(far[0], far[1], 0, 0)
+
+    return anchor
+
+
+class LollipopStems(LineCollection):
+    """A lollipop series' stems, carrying its dot so the legend draws both.
+
+    `dot_face` is the dot's fill (None fills it with the stem color),
+    `dot_size` its diameter and `dot_edge_width` its edge, in points.
+    """
+
+    dot_face = None
+    dot_size = 0.0
+    dot_edge_width = 0.0
+
+
+class LollipopLayer(UnclippedMarksMixin, BarLayer):
+    """A bar series drawn as lollipops: a stem from zero and a dot at each value.
+
+    It keeps the bar capabilities (category slots, sort, emphasis rules) and
+    changes only the drawing. Stem and dot draw opaque, the series color laid
+    over the axes background, so the dot shows no darker rim where they meet.
+    """
+
+    # a thin stem along a category grid line would vanish into it
+    category_gridless = True
+
+    def _resolve_style(self):
+        super()._resolve_style()
+        # an unset key takes matplotlib's line default, as a None marker size does
+        style = get_lollipop_style(self.style)
+        self.lollipop_style = {
+            key: style.get(key, plt.rcParams[default])
+            for key, default in LOLLIPOP_STYLE_DEFAULTS.items()
+        }
+        # the zero line is a reference line across the value axis (ADR 0093)
+        get_line_style = get_vline_style if self.is_horizontal else get_hline_style
+        self.zero_line_style = get_line_style({})
+        self.zero_line_style.setdefault("color", _reference_color())
+
+    def takes_hatch(self) -> bool:
+        # a stem and a dot have no area to hatch
+        return False
+
+    def _footprint(self, ax, positions: np.ndarray, width: float) -> None:
+        """Claim the data limits a bar in the same slot would, so both frame alike."""
+
+        ends = np.concatenate([positions - width / 2, positions + width / 2])
+        points = np.column_stack([ends, np.zeros_like(ends)])
+        ax.update_datalim(points[:, ::-1] if self.is_horizontal else points)
+
+    def _mark_color(self, ctx, role: Optional[str]) -> tuple:
+        """The opaque color of a mark with the emphasis `role`."""
+
+        if role == EMPHASIS_BACKGROUND:
+            return _flatten(self.muted_color, self.muted_alpha, self.ground)
+        color = ctx.color or self.bar_style.get("color") or "C0"
+        alpha = ctx.alpha if ctx.alpha is not None else self.bar_style.get("alpha", 1)
+        return _flatten(color, alpha, self.ground)
+
+    def _label_dots(self, ax, ends: np.ndarray, values: np.ndarray, errors) -> None:
+        """Print each value past its dot and error bar, on the side its stem points to.
+
+        The anchor is the dot's edge or the error bar's end, whichever reaches
+        farther; it is read at draw time, once the layout fixed the scale.
+        """
+
+        style = self.lollipop_style
+        radius = (style["dot_size"] + style["dot_edge_width"]) / 2
+        along = 0 if self.is_horizontal else 1
+        for i, (point, value) in enumerate(zip(ends, values)):
+            side = -1 if value < 0 else 1
+            error_end = np.array(point, dtype=float)
+            if errors is not None and np.isfinite(errors[i]):
+                error_end[along] += side * errors[i]
+            if self.is_horizontal:
+                offset = (side * self.value_padding, 0)
+                align = {"ha": "left" if side > 0 else "right", "va": "center"}
+            else:
+                offset = (0, side * self.value_padding)
+                align = {"ha": "center", "va": "bottom" if side > 0 else "top"}
+            label = ax.annotate(
+                _format_value(self.value_format, value),
+                xy=(0, 0),
+                xycoords=_reach_anchor(ax, point, error_end, radius, side, along),
+                xytext=offset,
+                textcoords="offset points",
+                zorder=TEXT_ANNOTATION_ZORDER,
+                **align,
+                **self.value_font,
+            )
+            # a dot or error bar end cropped by a user limit takes its label
+            self.register_limit_mark(label, *point)
+            self.register_limit_mark(label, *error_end)
+
+    def draw(self, ax, ctx):
+        y = self.y_values()
+        labels = self.labels()
+        if y is None or labels is None:
+            return
+
+        # each stem sits at its label's place, inside the panel's bar slot,
+        # and frames the axes as the bar in that slot would
+        x = _category_positions(labels, ctx.category_index)
+        slot = ctx.bar_slot
+        # a composed panel may stack what the bar front rejects
+        if slot is not None and slot.bottom is not None:
+            raise ValueError(LOLLIPOP_STACK_ERROR)
+        offset = 0.0 if slot is None else slot.offset
+        width = self.bar_width if slot is None or slot.width is None else slot.width
+        self._footprint(ax, x + offset, width)
+        positions = x + offset * LOLLIPOP_GROUP_SQUEEZE
+
+        # error bars ride on the dots, which then draw hollow (ADR 0097)
+        yerr = get_chart_data("yerr", self.chart) if self.show_yerr else None
+        if slot is not None and not slot.show_yerr:
+            yerr = None
+        if yerr is not None and len(yerr) != len(y):
+            raise ValueError(
+                f"`show_yerr` needs a `yerr` value on every record: {len(y)} "
+                f"records carry `y`, but {len(yerr)} carry `yerr`."
+            )
+        face = self.ground if yerr is not None else None
+
+        # a layer role covers every mark; else each record keeps its own
+        roles = self._record_roles(ctx.emphasis, len(y))
+        if ctx.emphasis is not None:
+            roles = [ctx.emphasis] * len(y)
+        z_base = ctx.z_order if ctx.z_order is not None else self.bar_style["zorder"]
+
+        # draw the stems and dots of each role; z keeps muted ones lowest
+        self.zero_line_zorder = math.inf
+        legend_label = self.label(ctx)
+        all_muted = all(r == EMPHASIS_BACKGROUND for r in roles)
+        for role in MARKER_ROLE_ORDER:
+            index = np.array(
+                [i for i, r in enumerate(roles) if r == role and np.isfinite(y[i])],
+                dtype=int,
+            )
+            if not index.size:
+                continue
+            z = z_base + (EMPHASIS_Z_OFFSET[role] if role is not None else 0)
+            self.zero_line_zorder = min(
+                self.zero_line_zorder, z - LOLLIPOP_ZERO_LINE_Z_GAP
+            )
+            # the series' first unmuted stems stand for it in the legend; a
+            # series muted record by record keeps its entry, as bars do
+            named = legend_label is not None and (
+                role != EMPHASIS_BACKGROUND or all_muted
+            )
+            dots = self._draw_lollipops(
+                ax,
+                np.column_stack([positions[index], y[index]]),
+                None if yerr is None else yerr[index],
+                color=self._mark_color(ctx, role),
+                face=face,
+                z=z,
+                label=legend_label if named else NO_LEGEND,
+                # a muted lollipop prints no value, as a muted bar does
+                show_values=self.show_values and role != EMPHASIS_BACKGROUND,
+            )
+            if named:
+                legend_label = None
+            self.register_hover(
+                dots,
+                _point_resolver(
+                    self.label(ctx), x[index], y[index], self.is_horizontal
+                ),
+            )
+
+    def _draw_lollipops(
+        self, ax, ends, errors, color, face, z: float, label, show_values: bool
+    ):
+        """Draw one stem, dot and optional error bar per (position, value) in `ends`.
+
+        Returns the dots, which stand for the marks on hover.
+        """
+
+        # the stems rise from zero, so the value axis ends there, as bars do
+        style = self.lollipop_style
+        values = ends[:, 1].copy()
+        starts = np.column_stack([ends[:, 0], np.zeros(len(ends))])
+        segments = np.stack([starts, ends], axis=1)
+        if self.is_horizontal:
+            segments, ends = segments[:, :, ::-1], ends[:, ::-1]
+        stems = LollipopStems(
+            segments,
+            colors=[color],
+            linewidths=style["stem_width"],
+            capstyle="butt",
+            zorder=z,
+            label=label,
+        )
+        stems.dot_face = face
+        stems.dot_size = style["dot_size"]
+        stems.dot_edge_width = style["dot_edge_width"]
+        getattr(stems.sticky_edges, "x" if self.is_horizontal else "y").append(0)
+        ax.add_collection(stems)
+
+        # the dots, hollow under error bars, which draw above them
+        dots = ax.scatter(
+            ends[:, 0],
+            ends[:, 1],
+            s=style["dot_size"] ** 2,
+            color=[face or color],
+            edgecolors=[color],
+            linewidths=style["dot_edge_width"],
+            zorder=z + LOLLIPOP_DOT_Z_OFFSET,
+            label=NO_LEGEND,
+        )
+        self.register_marks(ax, dots)
+        if errors is not None:
+            ax.errorbar(
+                *ends.T,
+                **{("xerr" if self.is_horizontal else "yerr"): errors},
+                fmt="none",
+                ecolor=self.bar_style.get("ecolor") or LOLLIPOP_DEFAULT_ERROR_COLOR,
+                zorder=z + LOLLIPOP_ERROR_Z_OFFSET,
+                label=NO_LEGEND,
+            )
+
+        # the values print past the dots
+        if show_values:
+            self._label_dots(ax, ends, values, errors)
+        return dots
 
 
 # the gantt value labels print whole days and whole percents by default

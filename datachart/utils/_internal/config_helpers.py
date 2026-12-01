@@ -271,6 +271,28 @@ def get_bar_style(chart_style: dict, is_horizontal: bool = False) -> dict:
     return create_config_dict(chart_style, config_attrs)
 
 
+def get_lollipop_style(chart_style: dict) -> dict:
+    """Get the lollipop mark style: the stem width and the dot's size and edge.
+
+    The stem and dot take their color and alpha from the bar style.
+
+    Args:
+        chart_style: The chart style dictionary.
+
+    Returns:
+        The lollipop style setting.
+
+    """
+
+    config_attrs = [
+        ("stem_width", "plot_bar_stem_width"),
+        ("dot_size", "plot_bar_dot_size"),
+        ("dot_edge_width", "plot_bar_dot_edge_width"),
+    ]
+
+    return create_config_dict(chart_style, config_attrs)
+
+
 # -------------------------------------
 # Gantt Style
 # -------------------------------------
