@@ -2,7 +2,7 @@
 
 import math
 from datetime import datetime, tzinfo
-from typing import List, Optional, Tuple
+from typing import List, NamedTuple, Optional, Tuple
 import numpy as np
 import matplotlib as mpl
 import matplotlib.dates as mdates
@@ -10,6 +10,7 @@ from dateutil.relativedelta import relativedelta
 from matplotlib.font_manager import FontProperties
 import matplotlib.ticker as mticker
 from matplotlib.axes import Axes
+from matplotlib.text import Text
 from ..validate import is_number
 from ....constants import DATE_FORMAT, GANTT_DATE_PERIOD
 from .base import _format_value, _px_to_points, _text_size, _text_width
@@ -706,3 +707,113 @@ def fit_ticks(ax: Axes) -> None:
             continue
         axis.set_major_locator(_FittingTicks())
         axis.set_major_formatter(_ShortFormatter())
+
+
+# the clear space two category tick labels keep between them, in points
+CATEGORY_LABEL_GAP = 1.5
+
+
+class LabelBox(NamedTuple):
+    """A drawn tick label as a rotated box, in pixels."""
+
+    centre: np.ndarray
+    width: float
+    height: float
+    angle: float
+
+
+def _label_box(label: Text, renderer) -> LabelBox:
+    """The label's unrotated size around the centre of its drawn extent.
+
+    The axis-aligned extent of a rotated box is centred on the box, so the
+    centre holds at any rotation; the size comes from an unrotated copy.
+    """
+
+    extent = label.get_window_extent(renderer)
+    flat = Text(text=label.get_text())
+    flat.update_from(label)
+    flat.set_rotation(0)
+    flat.set_figure(label.figure)
+    size = flat.get_window_extent(renderer)
+    centre = np.array([(extent.x0 + extent.x1) / 2, (extent.y0 + extent.y1) / 2])
+    return LabelBox(centre, size.width, size.height, math.radians(label.get_rotation()))
+
+
+def _boxes_clash(a: LabelBox, b: LabelBox, gap: float) -> bool:
+    """Whether two equally rotated boxes come within `gap` of each other.
+
+    Two boxes of one rotation are apart when their centres are apart along
+    the text direction or across it (the separating axis theorem).
+    """
+
+    along = np.array([math.cos(a.angle), math.sin(a.angle)])
+    across = np.array([-along[1], along[0]])
+    delta = b.centre - a.centre
+    return bool(
+        abs(delta @ along) < (a.width + b.width) / 2 + gap
+        and abs(delta @ across) < (a.height + b.height) / 2 + gap
+    )
+
+
+def _shown_labels(axis) -> List[Text]:
+    """Each major tick's label, the one on the side the axis shows, updated.
+
+    The labels' text and place follow the formatter only once updated.
+    """
+
+    axis.get_majorticklabels()
+    ticks = axis.get_major_ticks(len(axis.get_majorticklocs()))
+    return [tick.label1 if tick.label1.get_visible() else tick.label2 for tick in ticks]
+
+
+def _label_boxes(axis, renderer) -> Tuple[List[int], List[LabelBox]]:
+    """The shown labels of an axis' ticks in view: tick indices and boxes.
+
+    A tick's label is shown when it is visible and has text; an index counts
+    the axis' major ticks, in view or not.
+    """
+
+    lo, hi = sorted(axis.get_view_interval())
+    indices, boxes = [], []
+    for index, (loc, label) in enumerate(
+        zip(axis.get_majorticklocs(), _shown_labels(axis))
+    ):
+        if lo <= loc <= hi and label.get_visible() and label.get_text():
+            indices.append(index)
+            boxes.append(_label_box(label, renderer))
+    return indices, boxes
+
+
+def _clash(boxes: List[LabelBox], gap: float) -> bool:
+    """Whether any two neighbouring labels come within `gap` of each other."""
+
+    return any(_boxes_clash(a, b, gap) for a, b in zip(boxes, boxes[1:]))
+
+
+def labels_overlap(axis, renderer) -> bool:
+    """Whether two neighbouring tick labels of the axis come within the gap."""
+
+    _, boxes = _label_boxes(axis, renderer)
+    return _clash(boxes, renderer.points_to_pixels(CATEGORY_LABEL_GAP))
+
+
+def thin_labels(axis, renderer) -> None:
+    """Keep every k-th shown label from the first, k the smallest that clears.
+
+    Every tick keeps its mark. The axis' ticks are fixed category positions,
+    so the kept texts stay on their ticks.
+    """
+
+    indices, boxes = _label_boxes(axis, renderer)
+    gap = renderer.points_to_pixels(CATEGORY_LABEL_GAP)
+    step = next(
+        (k for k in range(2, len(boxes)) if not _clash(boxes[::k], gap)),
+        max(len(boxes), 1),
+    )
+    dropped = set(indices) - set(indices[::step])
+    axis.set_ticklabels(
+        [
+            "" if index in dropped else label.get_text()
+            for index, label in enumerate(_shown_labels(axis))
+        ]
+    )
