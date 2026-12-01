@@ -7,7 +7,7 @@ import warnings
 from collections import defaultdict
 from datetime import date, time, timedelta, tzinfo
 from itertools import cycle as iter_cycle
-from typing import List, NamedTuple, Optional, Tuple, Union
+from typing import Any, List, NamedTuple, Optional, Tuple, Union
 import numpy as np
 import matplotlib.pyplot as plt
 import matplotlib.dates as mdates
@@ -168,6 +168,15 @@ def _scatter_legend_handle(legend_handle, orig_handle):
     size = getattr(orig_handle, "datachart_legend_size", None)
     if size is not None:
         legend_handle.set_sizes([size])
+    # a numeric hue's swatch is neutral: its color stands for a value
+    neutral = getattr(orig_handle, "datachart_legend_face", None)
+    if neutral is None:
+        return
+    # a hollow marker carries its color on the outline
+    if len(orig_handle.get_facecolors()):
+        legend_handle.set_facecolor(neutral)
+    else:
+        legend_handle.set_edgecolor(neutral)
 
 
 class HandlerBarSeries(HandlerPatch):
@@ -387,6 +396,55 @@ def _size_extents(layers_on_axes) -> dict:
             lo, hi = min(lo, extents[owner_ax][0]), max(hi, extents[owner_ax][1])
         extents[owner_ax] = (lo, hi)
     return extents
+
+
+# the markers that tell numeric-hue series in one panel apart, when the theme
+# cycles none; the color is left to the value
+HUE_SERIES_MARKERS = ("o", "s", "^", "D", "v")
+
+
+class SharedHueScale(NamedTuple):
+    """A panel's numeric hue scale, the layer drawing its bar, and its layers."""
+
+    scale: Any
+    owner: Layer
+    layers: List[Layer]
+
+
+def _hue_scale(layers) -> Optional[SharedHueScale]:
+    """The panel's numeric hue scale, its colorbar layer and its layers.
+
+    One scale spans every numeric hue in the panel, on either y-axis, in the
+    first such layer's colormap and norm, so one color means one value across
+    series and composed figures. That layer draws the one colorbar, with its
+    own colorbar setting. None when no layer has a numeric hue.
+    """
+
+    entries = [
+        (layer, values)
+        for layer in layers
+        if (values := layer.numeric_hue_values()) is not None
+    ]
+    if not entries:
+        return None
+    first = entries[0][0]
+    scale = first.hue_scale_over(np.concatenate([values for _, values in entries]))
+    return SharedHueScale(scale, first, [layer for layer, _ in entries])
+
+
+def _hue_series_markers(hue: Optional[SharedHueScale]) -> dict:
+    """Layer id -> (marker, hollow) for numeric-hue series sharing the scale.
+
+    Their colors all come from one scale, so the marker tells them apart;
+    a lone numeric-hue series keeps the theme's marker.
+    """
+
+    if hue is None or len(hue.layers) < 2:
+        return {}
+    return {
+        id(layer): (marker, False)
+        for layer, marker in zip(hue.layers, iter_cycle(list(HUE_SERIES_MARKERS)))
+    }
 
 
 # the layer attributes holding pre-resolved references, pooled per axes
@@ -1961,8 +2019,8 @@ class Panel:
         )
 
         # one color cycle per palette, pooled across the panel's groups, so
-        # composed single-series figures draw in distinct colors; background
-        # and own-colored layers do not consume a color-cycle slot
+        # composed single-series figures draw in distinct colors; background,
+        # own-colored and numeric-hue layers do not consume a color-cycle slot
         pooled_colors = defaultdict(int)
         for group in self.groups:
             n_slotless = sum(
@@ -1970,6 +2028,7 @@ class Panel:
                 for l in group.layers
                 if l.draws_all_muted(group.layer_role(l), group.emphasis)
                 or l.own_color() is not None
+                or l.numeric_hue_values() is not None
             )
             pooled_colors[palette_key(group.palette)] += max(
                 group.max_colors - n_slotless, 0
@@ -2009,6 +2068,8 @@ class Panel:
             for group, target_ax in zip(self.groups, group_axes)
             for layer in group.layers
         )
+        hue = _hue_scale(self.layers)
+        hue_markers = _hue_series_markers(hue)
         # scales resolve before drawing: a log axis rejects its data up front
         scales = self._resolve_scales(ax_right, group_axes)
         self._validate_log_scales(scales, group_axes, ax_right)
@@ -2039,7 +2100,9 @@ class Panel:
                 # a colorless lookup would advance the pooled cycle and
                 # shift the colors of later composed figures
                 color = None
-                if layer.takes_color and not muted:
+                # a numeric hue colors by value, never from the cycle
+                numeric_hue = layer.numeric_hue_values() is not None
+                if layer.takes_color and not muted and not numeric_hue:
                     color = layer.own_color()
                     if color is None:
                         # the lookup still advances the cycle, so an unlabelled
@@ -2076,7 +2139,7 @@ class Panel:
                         marker_assignments[layer.chart_hash]
                         if marker_assignments is not None
                         and isinstance(layer, MarkerCycleMixin)
-                        else None
+                        else hue_markers.get(id(layer))
                     ),
                     emphasis=role,
                     panel_emphasis=group.emphasis,
@@ -2089,6 +2152,8 @@ class Panel:
                     value_scale=value_scale,
                     category_scale=category_scale,
                     size_extent=size_extents.get(target_ax),
+                    hue_scale=None if hue is None else hue.scale,
+                    hue_colorbar=hue is not None and layer is hue.owner,
                     axis_limits=user_limits if target_ax is ax else None,
                 )
                 layer.draw(target_ax, ctx)

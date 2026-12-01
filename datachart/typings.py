@@ -154,6 +154,7 @@ class ColorStyleAttrs(TypedDict):
         color_general_multiple (Union[COLORS, str, List[str], None]): The colors used when the datasets share one coordinate space, which is the default for every chart (palette name, single color, or list of hex colors).
         color_parallel_hue (Union[COLORS, str, List[str], None]): The color palette for parallel coords hue categories (palette name, single color, or list of hex colors); `None` takes `color_general_multiple`.
         color_parallel_hue_continuous (Union[COLORS, str, List[str], None]): The sequential ramp for parallel coords numeric hue columns (palette name, single color, or list of hex colors).
+        color_scatter_hue_continuous (Union[COLORS, str, List[str], None]): The sequential ramp for scatter chart numeric hue columns (palette name, single color, or list of hex colors); `None` takes `color_general_singular`.
         muted_color (Union[str, None]): The color applied to background-emphasis layers.
         muted_alpha (Union[float, None]): The alpha applied to background-emphasis layers.
 
@@ -163,6 +164,7 @@ class ColorStyleAttrs(TypedDict):
     color_general_multiple: Union[COLORS, str, List[str], None]
     color_parallel_hue: Union[COLORS, str, List[str], None]
     color_parallel_hue_continuous: Union[COLORS, str, List[str], None]
+    color_scatter_hue_continuous: Union[COLORS, str, List[str], None]
     muted_color: Union[str, None]
     muted_alpha: Union[float, None]
 
@@ -735,7 +737,7 @@ class HeatmapStyleAttrs(TypedDict):
 
     Attributes:
         plot_heatmap_cmap (Union[str, List[str], colors.LinearSegmentedColormap, None]): The color map of the heatmap (palette name, single color, list of hex colors, or colormap).
-        plot_heatmap_cmap_diverging (Union[str, List[str], colors.LinearSegmentedColormap, None]): The color map a centred `norm` (`"centered"` or `"twoslope"`) draws in, in place of `plot_heatmap_cmap`; a `plot_heatmap_cmap` set in the chart's own style still wins.
+        plot_heatmap_cmap_diverging (Union[str, List[str], colors.LinearSegmentedColormap, None]): The color map a centred `norm` (`"centered"` or `"twoslope"`) draws in, in place of `plot_heatmap_cmap`; a `plot_heatmap_cmap` set in the chart's own style still wins. A scatter chart's numeric `hue` under a centred `norm` draws in it too.
         plot_heatmap_alpha (Union[float, None]): The alpha value of the heatmap.
         plot_heatmap_font_size (Union[int, float, str, None]): The font size of the heatmap.
         plot_heatmap_font_color (Union[str, None]): The font color of the heatmap.
@@ -1049,6 +1051,9 @@ class ScatterStyleAttrs(TypedDict):
         plot_scatter_zorder (Union[int, float, None]): The zorder of the scatter.
         plot_scatter_edge_width (Union[int, float, None]): The edge width of markers.
         plot_scatter_edge_color (Union[str, None]): The edge color of markers.
+        plot_scatter_hue_edge_color (Union[str, None]): The edge color of markers
+            colored by a numeric hue, which keeps the pale end of the scale
+            visible.
         plot_scatter_error_color (Union[str, None]): The color of the error bars;
             `None` takes the color of the point they belong to.
         plot_scatter_error_width (Union[int, float, None]): The error bar line width.
@@ -1064,6 +1069,7 @@ class ScatterStyleAttrs(TypedDict):
     plot_scatter_zorder: Union[int, float, None]
     plot_scatter_edge_width: Union[int, float, None]
     plot_scatter_edge_color: Union[str, None]
+    plot_scatter_hue_edge_color: Union[str, None]
     plot_scatter_error_color: Union[str, None]
     plot_scatter_error_width: Union[int, float, None]
     plot_scatter_error_capsize: Union[int, float, None]
@@ -2259,7 +2265,9 @@ class ScatterRecordAttrs(TypedDict):
         x (Union[int, float]): The x-axis value.
         y (Union[int, float]): The y-axis value.
         size (Optional[Union[int, float]]): The marker size (for bubble charts).
-        hue (Optional[str]): The category for color grouping.
+        hue (Optional[Union[str, int, float]]): The point's color value: a
+            number places it on the sequential hue colormap, anything else
+            names its group.
         annotation (Optional[str]): The text drawn beside the point.
         emphasis (Optional[Union[EMPHASIS, str]]): The point's own emphasis role
             ("background" or "highlight"); wins over the chart's `emphasis` and
@@ -2275,7 +2283,7 @@ class ScatterRecordAttrs(TypedDict):
     x: Union[int, float]
     y: Union[int, float]
     size: NotRequired[Optional[Union[int, float]]]
-    hue: NotRequired[Optional[str]]
+    hue: NotRequired[Optional[Union[str, int, float]]]
     annotation: NotRequired[Optional[str]]
     emphasis: NotRequired[Optional[Union[EMPHASIS, str]]]
     xerr: NotRequired[Optional[Union[float, Tuple[float, float]]]]

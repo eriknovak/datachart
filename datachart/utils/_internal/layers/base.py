@@ -626,6 +626,10 @@ class DrawContext:
     category_scale: Optional[str] = None
     # the (min, max) size data every bubble on the axes maps from
     size_extent: Optional[tuple] = None
+    # the numeric hue scale every point in the panel is colored by, and
+    # whether this layer draws its one colorbar
+    hue_scale: Optional[Any] = None
+    hue_colorbar: bool = False
     # the xmin, xmax, ymin and ymax the user set on the axes, applied after draw
     axis_limits: Optional[dict] = None
 
@@ -968,6 +972,16 @@ class Layer:
 
     def size_values(self) -> Optional[np.ndarray]:
         """The data the layer's mark sizes scale from; None for fixed sizes."""
+
+        return None
+
+    def numeric_hue_values(self) -> Optional[np.ndarray]:
+        """The numeric hue of each mark, NaN where missing; None without one."""
+
+        return None
+
+    def hue_scale_over(self, values: np.ndarray):
+        """The layer's numeric hue scale, spanning `values`; None without one."""
 
         return None
 

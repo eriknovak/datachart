@@ -152,6 +152,16 @@ class TestHueScale(unittest.TestCase):
         layer = parallel_layer(figure)
         self.assertEqual((layer.hue_min, layer.hue_max), (2725.0, 6169.0))
 
+    def test_a_nan_hue_is_missing_and_keeps_the_hue_range(self):
+        rows = [dict(HUE_ROWS[0], mass=float("nan"))] + HUE_ROWS
+        layer = parallel_layer(ParallelCoords(rows, hue="mass"))
+        self.assertEqual((layer.hue_min, layer.hue_max), (2725.0, 6169.0))
+
+    def test_an_all_nan_hue_draws_no_legend_level(self):
+        rows = [dict(row, mass=float("nan")) for row in HUE_ROWS]
+        layer = parallel_layer(ParallelCoords(rows, hue="mass"))
+        self.assertIsNone(layer.legend_handles())
+
     def test_a_background_only_numeric_hue_still_reads_as_continuous(self):
         figure = ParallelCoords(
             HUE_ROWS, hue="mass", emphasis=["background"] * len(HUE_ROWS)

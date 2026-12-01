@@ -87,10 +87,11 @@ def derive_theme(
 
     A sequential lead becomes the value scale (`color_general_singular`,
     `plot_heatmap_cmap`); the series palette is six of its colors in lightness
-    steps, interleaved dark and light, the parallel coords ramp four of them
-    from light to dark, and the dumbbell pair its lightest and darkest sample.
-    A categorical lead becomes the series palette, its first color the singular
-    one, and the base keeps its value scale, ramp, and dumbbell pair. Each
+    steps, interleaved dark and light, the numeric hue ramps of parallel
+    coords and the scatter chart four of them from light to dark, and the
+    dumbbell pair its lightest and darkest sample. A categorical lead becomes
+    the series palette, its first color the singular one, and the base keeps
+    its value scale, ramps, and dumbbell pair. Each
     trait then sets its mark keys, in the order given, so a later trait wins a
     shared key; fonts, spines and rendering attributes are never touched. The
     result is a plain theme dictionary: apply it with `register_theme` or
@@ -138,11 +139,15 @@ def derive_theme(
             mcolors.to_hex(cmap(t)) for t in (stops if dark_first else 1 - stops)
         ]
         ramp = [mcolors.to_hex(cmap(t)) for t in np.linspace(0, 1, 4)]
+        # the ramps run light to dark whichever way the lead is written
+        ramp = ramp[::-1] if dark_first else ramp
         theme.update(
             {
                 "color_general_singular": lead,
                 "color_general_multiple": [samples[i] for i in INTERLEAVED],
-                "color_parallel_hue_continuous": ramp[::-1] if dark_first else ramp,
+                "color_parallel_hue_continuous": ramp,
+                # its own list, so editing one ramp leaves the other
+                "color_scatter_hue_continuous": list(ramp),
                 "plot_heatmap_cmap": lead,
                 "plot_dumbbell_start_color": samples[-1],
                 "plot_dumbbell_end_color": samples[0],

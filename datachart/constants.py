@@ -1748,7 +1748,8 @@ class REGRESSION_MODE(Domain):
         DEFAULT (str): The default mode. Same as `REGRESSION_MODE.OVERALL`.
         OVERALL (str): One fit over every drawn point. Equals to `"overall"`.
         GROUP (str): One fit per hue group, drawn in the group's color;
-            without a `hue` column, the same as `OVERALL`. Equals to `"group"`.
+            without a `hue` column, or with a numeric one, the same as
+            `OVERALL`. Equals to `"group"`.
 
     """
 

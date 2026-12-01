@@ -3,10 +3,14 @@
 from dataclasses import replace
 from typing import Optional
 import numpy as np
+from matplotlib.colorizer import Colorizer, ColorizingArtist
+from matplotlib.colors import to_rgba
 from matplotlib.patches import BoxStyle, FancyArrowPatch
-from ..colors import create_color_cycle
-from ..validate import validate_error_distances, validate_size_values
+from ..colors import create_color_cycle, get_colormap, numeric_hue_colormap
+from ..validate import is_missing, validate_error_distances, validate_size_values
 from ..config_helpers import (
+    get_attr_value,
+    get_colorbar_setting,
     get_scatter_style,
     get_scatter_error_style,
     get_regression_style,
@@ -36,6 +40,7 @@ from .base import (
     _validated_record_roles,
     get_chart_data,
 )
+from .grid import CENTRED_NORMS, _draw_colorbar, colormap_scaling
 
 DEFAULT_CI_LEVEL = 0.95
 
@@ -77,6 +82,11 @@ ERROR_BAR_Z_STEP = 0.1
 ERROR_CAP_STYLE = "-[,widthB={width},lengthB=0"
 
 
+# a numeric hue holding one value spans this fraction of it each side, or
+# this much around zero, as matplotlib widens a colorbar's single value
+HUE_SPAN_PAD = 0.1
+
+
 # the error columns a scatter point may carry, and the axis each is drawn
 # along once a transposed panel has swapped the two
 ERROR_KEYS = ("xerr", "yerr")
@@ -105,6 +115,15 @@ def _axis_numbers(ax, transpose: bool, x) -> np.ndarray:
 
     axis = ax.yaxis if transpose else ax.xaxis
     return np.asarray(axis.convert_units(x), dtype=float)
+
+
+def _point_colors(color, points):
+    """The colors of the picked points: one row each of a per-point array.
+
+    A single color, a name or an RGB(A) tuple, stands for every point.
+    """
+
+    return color[points] if np.ndim(color) == 2 else color
 
 
 def _masked_errors(errors: dict, points) -> dict:
@@ -176,12 +195,103 @@ class ScatterLayer(UnclippedMarksMixin, PointLabelMixin, MarkerCycleMixin, Layer
 
         hue_data = get_chart_data("hue", self.chart)
         self.hue_colors = None
+        self.hue_cmap = None
+        self.hue_centred = False
+        self.hue_values = None
+        self.hue_edge_color = None
         if hue_data is not None:
+            self._resolve_numeric_hue(self._raw_hues())
+        if hue_data is not None and self.hue_cmap is None:
             unique_hues = np.unique(hue_data)
             cycle = create_color_cycle(
                 config["color_general_multiple"], len(unique_hues), "hue levels"
             )
             self.hue_colors = [cycle[i]["color"] for i in range(len(unique_hues))]
+        self.show_colorbar = self.settings.get("show_colorbar")
+        self.colorbar = get_colorbar_setting(self.chart.get("colorbar"))
+        # the bar draws whatever the theme's value etching
+        self.colorbar_edge = (
+            self.colorbar["location"]
+            if self.show_colorbar and self.hue_cmap is not None
+            else None
+        )
+
+    def _raw_hues(self) -> list:
+        """One hue per drawn point as the records give it, None where absent.
+
+        The records keep a bool a bool, which a numpy column would turn into
+        a number.
+        """
+
+        return [record.get("hue") for record in _keyed_records(self.chart, "x")]
+
+    def _resolve_numeric_hue(self, hue_data: list) -> None:
+        """The colormap and values of a numeric hue; a categorical hue keeps None.
+
+        A centred norm draws in the theme's diverging colormap, as on the
+        heatmap (ADR 0056). Numeric points draw a thin outline, so the pale
+        end of the scale stays visible on the page.
+        """
+
+        cmap = numeric_hue_colormap(hue_data, "color_scatter_hue_continuous", config)
+        if cmap is None:
+            return
+        # a bad two-slope bound raises here, whichever layer owns the scale
+        colormap_scaling(self.chart)
+        self.hue_centred = self.chart.get("norm") in CENTRED_NORMS
+        diverging = config.get("plot_heatmap_cmap_diverging")
+        if self.hue_centred and diverging is not None:
+            cmap = get_colormap(diverging)
+        self.hue_cmap = cmap
+        self.hue_values = np.array(
+            [np.nan if is_missing(value) else float(value) for value in hue_data]
+        )
+        self.hue_edge_color = get_attr_value(
+            "plot_scatter_hue_edge_color", self.style, config
+        )
+
+    def numeric_hue_values(self) -> Optional[np.ndarray]:
+        """The numeric hue of each point, NaN where missing; None without one."""
+
+        return None if self.hue_cmap is None else self.hue_values
+
+    def hue_scale_over(self, values: np.ndarray) -> Optional[ColorizingArtist]:
+        """The layer's colormap and norm, spanning `values`; None without one.
+
+        The panel pools the values of every scatter in it, so one color
+        means one value across series. The scale spans them all unless `vmin`
+        or `vmax` pins an end: an emphasis role mutes a point, it never
+        rescales the colors of the rest.
+        """
+
+        if self.hue_cmap is None:
+            return None
+        scaling = colormap_scaling(self.chart)
+        # an artist, so its colorbar draws at the points' opacity
+        scale = ColorizingArtist(Colorizer(self.hue_cmap, scaling["norm"]))
+        scale.set_alpha(self.scatter_style.get("alpha"))
+        if not self.hue_centred:
+            scale.set_clim(scaling["vmin"], scaling["vmax"])
+        scale.set_array(np.ma.masked_invalid(values))
+        scale.autoscale_None()
+        # one value sits mid-scale, where the colorbar's own widening puts it
+        norm = scale.norm
+        if norm.vmin == norm.vmax:
+            pad = HUE_SPAN_PAD * abs(norm.vmin) or HUE_SPAN_PAD
+            scale.set_clim(norm.vmin - pad, norm.vmax + pad)
+        return scale
+
+    def _hue_point_colors(self, scale: ColorizingArtist) -> np.ndarray:
+        """The RGBA color of each point on the numeric hue `scale`.
+
+        A point missing its hue, or holding one the norm cannot map (zero
+        under a log norm), draws in the muted color.
+        """
+
+        rgba = scale.to_rgba(self.hue_values)
+        unmapped = np.ma.getmaskarray(scale.norm(self.hue_values))
+        rgba[np.isnan(self.hue_values) | unmapped] = to_rgba(self.muted_color)
+        return rgba
 
     def y_range(self):
         return _present_range(get_chart_data("y", self.chart))
@@ -267,6 +377,7 @@ class ScatterLayer(UnclippedMarksMixin, PointLabelMixin, MarkerCycleMixin, Layer
             )
             for index in np.flatnonzero(~np.isnan(distances[0])):
                 point = np.array([px[index], py[index]])
+                point_color = _point_colors(color, index)
                 for reach in (-distances[0][index], distances[1][index]):
                     if reach == 0:
                         continue
@@ -280,7 +391,7 @@ class ScatterLayer(UnclippedMarksMixin, PointLabelMixin, MarkerCycleMixin, Layer
                             mutation_scale=1,
                             shrinkA=radii[index],
                             shrinkB=0,
-                            color=color,
+                            color=point_color,
                             linewidth=self.error_style.get("elinewidth"),
                             alpha=style.get("alpha"),
                             zorder=style.get("zorder", 0) - ERROR_BAR_Z_STEP,
@@ -521,7 +632,10 @@ class ScatterLayer(UnclippedMarksMixin, PointLabelMixin, MarkerCycleMixin, Layer
             drawn = ~np.isnan(size_data)
 
         # one unit per hue group, or the whole series; each keeps one legend entry
-        if hue_data is not None:
+        # the panel pools one numeric hue scale, on either y-axis
+        if self.hue_cmap is not None:
+            units = [(drawn, self._hue_point_colors(ctx.hue_scale), self.label(ctx))]
+        elif hue_data is not None:
             units = [
                 (drawn & (hue_data == hue_val), self.hue_colors[i], str(hue_val))
                 for i, hue_val in enumerate(np.unique(hue_data))
@@ -547,7 +661,7 @@ class ScatterLayer(UnclippedMarksMixin, PointLabelMixin, MarkerCycleMixin, Layer
                 y_data[mask],
                 sizes,
                 roles[mask],
-                color=color,
+                color=_point_colors(color, mask),
                 label=label,
                 size_data=size_data,
                 labels=labels[mask] if labels is not None else None,
@@ -555,6 +669,9 @@ class ScatterLayer(UnclippedMarksMixin, PointLabelMixin, MarkerCycleMixin, Layer
                 pad=pad,
                 errors=_masked_errors(errors, mask),
             )
+        if ctx.hue_colorbar and self.show_colorbar:
+            centre = getattr(ctx.hue_scale.norm, "vcenter", None)
+            _draw_colorbar(ax, ctx.hue_scale, self.colorbar, ctx.aspect_locked, centre)
 
         if not (self.show_regression or self.show_correlation):
             return
@@ -568,7 +685,11 @@ class ScatterLayer(UnclippedMarksMixin, PointLabelMixin, MarkerCycleMixin, Layer
                 "finite `x` and `y` values to fit."
             )
         x_fit, y_fit = x_fit[present], y_fit[present]
-        if hue_data is not None and self.regression_mode == REGRESSION_MODE.GROUP:
+        # a numeric hue holds no groups: it fits one line over every point
+        if (
+            self.hue_colors is not None
+            and self.regression_mode == REGRESSION_MODE.GROUP
+        ):
             self._draw_group_fits(
                 ax, ctx, x_fit, y_fit, hue_data, hue_data[present], roles[present]
             )
@@ -646,10 +767,16 @@ class ScatterLayer(UnclippedMarksMixin, PointLabelMixin, MarkerCycleMixin, Layer
             if np.ndim(sizes):
                 picked = picked[np.argsort(-sizes[picked], kind="stable")]
             style = dict(base_style)
-            style["c"] = self.muted_color if role == EMPHASIS_BACKGROUND else color
+            style["c"] = (
+                self.muted_color
+                if role == EMPHASIS_BACKGROUND
+                else _point_colors(color, picked)
+            )
             self._apply_emphasis(style, role, width_key="linewidths", color_key=None)
             if role == EMPHASIS_HIGHLIGHT:
                 style["edgecolors"] = self.highlight_edge_color
+            elif role is None and self.hue_cmap is not None:
+                style["edgecolors"] = self.hue_edge_color
             role_sizes = sizes[picked] if np.ndim(sizes) else sizes
             role_errors = _masked_errors(errors, picked)
             self._draw_errors(
@@ -668,6 +795,8 @@ class ScatterLayer(UnclippedMarksMixin, PointLabelMixin, MarkerCycleMixin, Layer
                 legend_label = NO_LEGEND
             self.register_marks(ax, collection)
             self._mark_legend_size(collection, size_data)
+            if self.hue_cmap is not None:
+                collection.datachart_legend_face = self.muted_color
             self.register_hover(
                 collection,
                 _point_resolver(

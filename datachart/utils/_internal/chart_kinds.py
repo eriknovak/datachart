@@ -948,6 +948,9 @@ _KINDS = (
         "scatter chart",
         ScatterLayer,
         domains={"regression_mode": REGRESSION_MODE},
+        chart_keys=frozenset({"colorbar", "norm", "vcenter", "vmax", "vmin"}),
+        # a numeric hue keys its colors on a colorbar unless told otherwise
+        defaults={"show_colorbar": True},
         record_keys=("x", "y", "size", "hue", "annotation", "xerr", "yerr"),
         required_keys=("x", "y"),
         position_keys=("x",),

@@ -44,7 +44,9 @@ The parameters that accept a constant, with the class in [datachart.constants](.
 | `aspect_ratio` | [`ASPECT_RATIO`](../constants.md#datachart.constants.ASPECT_RATIO) |
 | `scalex` | [`AXIS_SCALE`](../constants.md#datachart.constants.AXIS_SCALE) |
 | `scaley` | [`AXIS_SCALE`](../constants.md#datachart.constants.AXIS_SCALE) |
+| `norm` | [`COLOR_NORM`](../constants.md#datachart.constants.COLOR_NORM) |
 | `yticks_format` | [`VALUE_FORMAT`](../constants.md#datachart.constants.VALUE_FORMAT), [`DATE_FORMAT`](../constants.md#datachart.constants.DATE_FORMAT) |
+| `colorbar={"location": ..., "format": ..., "orientation": ...}` | [`COLORBAR_LOCATION`](../constants.md#datachart.constants.COLORBAR_LOCATION), [`VALUE_FORMAT`](../constants.md#datachart.constants.VALUE_FORMAT), [`ORIENTATION`](../constants.md#datachart.constants.ORIENTATION) |
 
 ## Composition
 

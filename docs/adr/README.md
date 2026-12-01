@@ -78,7 +78,7 @@ adds no tag; one that reverses, narrows, widens or replaces a commitment does.
 - [0004](0004-theme-driven-defaults-and-cycles.md) — Themes may supply defaults for chart settings and per-series hatch cycles (amended by [0033](0033-value-labels-across-charts.md), [0048](0048-ink-rendering-attributes-in-themes.md), [0071](0071-theme-default-naming-and-resolver.md), [0081](0081-violin-and-ridge-theme-defaults.md))
 - [0027](0027-render-scoped-rc-attributes-in-themes.md) — Render-scoped rc attributes in themes (amended by [0048](0048-ink-rendering-attributes-in-themes.md))
 - [0040](0040-json-theme-files-and-config-scopes.md) — Themes travel as JSON diff files, and temporary style changes are context-managed scopes
-- [0048](0048-ink-rendering-attributes-in-themes.md) — Ink rendering attributes in themes
+- [0048](0048-ink-rendering-attributes-in-themes.md) — Ink rendering attributes in themes (amended by [0096](0096-numeric-scatter-hue.md))
 - [0058](0058-dark-theme.md) — A dark theme inverts the furniture, not the marks
 - [0071](0071-theme-default-naming-and-resolver.md) — A theme default is named for its parameter and read through one resolver (amended by [0081](0081-violin-and-ridge-theme-defaults.md))
 - [0072](0072-typing-roles-and-theme-conformance.md) — Every public typing carries one of four role suffixes, and the theme keys are the style types (amended by [0087](0087-py-typed-and-public-figure-type.md))
@@ -108,6 +108,7 @@ theme faces out of the wheel.
 - [0037](0037-temporal-axis.md) — The axis kind is a panel snapshot, and date strings are never parsed (amended by [0082](0082-missing-values-not-drawn.md))
 - [0056](0056-centred-norm-and-diverging-colormap.md) — A centred norm selects the theme's diverging colormap
 - [0095](0095-cut-value-axis-warning.md) — A user limit that cuts length-from-zero marks off from zero warns
+- [0096](0096-numeric-scatter-hue.md) — A numeric scatter hue is one panel-wide colour scale with one colorbar
 
 ## Annotations and reference marks
 

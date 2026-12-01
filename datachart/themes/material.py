@@ -2,6 +2,9 @@ from ._base import make_theme
 from ..typings import StyleAttrs
 from ..constants import COLORS
 
+# the numeric hue ramp parallel coords and the scatter chart share
+NUMERIC_HUE_RAMP = ["#C6DAFC", "#7BAAF7", "#1A73E8", "#174EA6"]
+
 MATERIAL_THEME: StyleAttrs = make_theme(
     {
         "color_general_singular": COLORS.Blues,
@@ -15,12 +18,8 @@ MATERIAL_THEME: StyleAttrs = make_theme(
             "#19ACC1",
             "#7C48B5",
         ],
-        "color_parallel_hue_continuous": [
-            "#C6DAFC",
-            "#7BAAF7",
-            "#1A73E8",
-            "#174EA6",
-        ],
+        "color_parallel_hue_continuous": NUMERIC_HUE_RAMP,
+        "color_scatter_hue_continuous": list(NUMERIC_HUE_RAMP),
         "font_general_sansserif": ["Roboto", "Arial", "Helvetica", "Liberation Sans"],
         "axes_spines_top_visible": False,
         "axes_spines_right_visible": False,

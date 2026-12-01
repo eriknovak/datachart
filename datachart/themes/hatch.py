@@ -3,6 +3,9 @@ from ..constants import COLORS, TRAIT
 from .default import DEFAULT_THEME
 from .derive import derive_theme
 
+# the numeric hue ramp parallel coords and the scatter chart share
+NUMERIC_HUE_RAMP = ["#F3E0C3", "#E0AE6A", "#B5563A", "#6B2E1A"]
+
 # the furniture both hatch themes keep beside their traits (ADR 0074)
 HATCH_FURNITURE: StyleAttrs = {
     "font_general_sansserif": ["Helvetica", "Arial", "Liberation Sans", "DejaVu Sans"],
@@ -15,7 +18,8 @@ HATCH_THEME: StyleAttrs = derive_theme(
     lead=COLORS.Rust,
     traits=[TRAIT.HATCHED, TRAIT.OUTLINED],
     color_general_singular=COLORS.YlOrBr,
-    color_parallel_hue_continuous=["#F3E0C3", "#E0AE6A", "#B5563A", "#6B2E1A"],
+    color_parallel_hue_continuous=NUMERIC_HUE_RAMP,
+    color_scatter_hue_continuous=list(NUMERIC_HUE_RAMP),
     plot_dumbbell_start_color="#5A6F86",
     plot_dumbbell_end_color="#B5563A",
     plot_heatmap_cmap=COLORS.YlOrBr,

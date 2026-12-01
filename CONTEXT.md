@@ -742,10 +742,18 @@ its face, so a dark theme carries light furniture (ADR 0058).
 _Avoid_: publication, academic, background (former role-based theme names),
 dark mode (a flag; `DARK` is a theme)
 
+**Numeric hue**:
+A `hue` column whose values that are not missing are all numbers, bools
+excluded. It colors each point or line on one sequential colormap spanning
+its range, keyed by a colorbar, instead of one palette color per value; the
+theme keys that name its ramp end in `_continuous`.
+_Avoid_: continuous hue, colour ramp hue
+
 **Lead**:
 The colour source a theme's palettes descend from: a sequential colormap
-(the value scale is the lead itself, the series palette and the parallel
-coords ramp are sampled from it) or a categorical palette (the series
+(the value scale is the lead itself, the series palette and the numeric
+hue ramps of parallel coords and the scatter chart are sampled from it) or
+a categorical palette (the series
 palette is the lead, the value scale is the base's). A lead is sequential
 when its lightness runs one way; a diverging map is never a lead.
 _Avoid_: primary colour, accent, brand colour

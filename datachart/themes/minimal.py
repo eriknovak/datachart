@@ -2,6 +2,9 @@ from ._base import make_theme
 from ..typings import StyleAttrs
 from ..constants import COLORS
 
+# the numeric hue ramp parallel coords and the scatter chart share
+NUMERIC_HUE_RAMP = ["#DCD3F7", "#A796EE", "#7048E8", "#3B1E9E"]
+
 MINIMAL_THEME: StyleAttrs = make_theme(
     {
         # one violet accent, then five greys 0.16 apart in lightness, dark and
@@ -15,12 +18,8 @@ MINIMAL_THEME: StyleAttrs = make_theme(
             "#D3E0EA",
             "#6D7983",
         ],
-        "color_parallel_hue_continuous": [
-            "#DCD3F7",
-            "#A796EE",
-            "#7048E8",
-            "#3B1E9E",
-        ],
+        "color_parallel_hue_continuous": NUMERIC_HUE_RAMP,
+        "color_scatter_hue_continuous": list(NUMERIC_HUE_RAMP),
         "font_general_color": "#1F1F1F",
         "font_title_color": "#1F1F1F",
         "axes_spines_top_visible": False,

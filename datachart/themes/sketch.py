@@ -2,6 +2,9 @@ from ._base import make_theme
 from ..typings import StyleAttrs
 from ..constants import COLORS, FONT_WEIGHT
 
+# the numeric hue ramp parallel coords and the scatter chart share
+NUMERIC_HUE_RAMP = ["#FDD49E", "#FC8D59", "#E4572E", "#99000D"]
+
 SKETCH_THEME: StyleAttrs = make_theme(
     {
         # marker-pen tones, vermilion first; the green is greyed towards sage
@@ -14,12 +17,8 @@ SKETCH_THEME: StyleAttrs = make_theme(
             "#784AAD",
             "#90B376",
         ],
-        "color_parallel_hue_continuous": [
-            "#FDD49E",
-            "#FC8D59",
-            "#E4572E",
-            "#99000D",
-        ],
+        "color_parallel_hue_continuous": NUMERIC_HUE_RAMP,
+        "color_scatter_hue_continuous": list(NUMERIC_HUE_RAMP),
         "font_general_family": "sans-serif",
         # Comic Neue downloads on first use; the fallbacks cover an offline miss
         "font_general_sansserif": ["Comic Neue", "Humor Sans", "Comic Sans MS"],
@@ -37,6 +36,7 @@ SKETCH_THEME: StyleAttrs = make_theme(
         "plot_bar_edge_width": 1.0,
         "plot_hist_edge_width": 1.0,
         "plot_scatter_edge_color": "#222222",
+        "plot_scatter_hue_edge_color": "#222222",
         "plot_dumbbell_start_color": "#3F84A3",
         "plot_dumbbell_end_color": "#E4572E",
         "plot_dumbbell_edge_color": "#222222",

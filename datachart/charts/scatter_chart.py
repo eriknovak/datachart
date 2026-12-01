@@ -6,6 +6,7 @@ from ..utils._internal.plot_engine import render
 from ..utils._internal.figures import DatachartFigure
 from ..utils._internal.validate import validate_annotation
 from ..typings import (
+    ColorbarSettingAttrs,
     EmphasisRuleAttrs,
     LegendSettingAttrs,
     ScatterRecordAttrs,
@@ -20,6 +21,7 @@ from ..typings import (
 )
 from ..constants import (
     ASPECT_RATIO,
+    COLOR_NORM,
     EMPHASIS,
     FIG_SIZE,
     SHOW_GRID,
@@ -51,6 +53,7 @@ def ScatterChart(
     show_legend: Optional[bool] = None,
     legend: Optional[LegendSettingAttrs] = None,
     show_grid: Optional[Union[SHOW_GRID, str, bool]] = None,
+    show_colorbar: Optional[bool] = None,
     show_xerr: Optional[bool] = None,
     show_yerr: Optional[bool] = None,
     show_regression: Optional[bool] = None,
@@ -69,6 +72,10 @@ def ScatterChart(
     sharex: Optional[bool] = None,
     sharey: Optional[bool] = None,
     style: Optional[Union[ScatterStyleAttrs, List[Optional[ScatterStyleAttrs]]]] = None,
+    norm: Optional[Union[COLOR_NORM, str, List[Optional[str]]]] = None,
+    vmin: Optional[Union[float, List[Optional[float]]]] = None,
+    vmax: Optional[Union[float, List[Optional[float]]]] = None,
+    vcenter: Optional[Union[float, List[Optional[float]]]] = None,
     xticks: Optional[
         Union[
             List[Union[int, float, datetime]],
@@ -84,6 +91,9 @@ def ScatterChart(
     ytickrotate: Optional[Union[int, List[Optional[int]]]] = None,
     xticks_format: Optional[Union[VALUE_FORMAT, DATE_FORMAT, str]] = None,
     yticks_format: Optional[Union[VALUE_FORMAT, DATE_FORMAT, str]] = None,
+    colorbar: Optional[
+        Union[ColorbarSettingAttrs, List[Optional[ColorbarSettingAttrs]]]
+    ] = None,
     vlines: Optional[
         Union[
             VLineSettingAttrs,
@@ -248,6 +258,8 @@ def ScatterChart(
             [`LegendSettingAttrs`][datachart.typings.LegendSettingAttrs].
         show_grid: Which grid lines to show (e.g., "both", "x", "y");
             `False` draws none.
+        show_colorbar: Whether a numeric `hue` shows the colorbar that keys
+            its colors; `True` by default. A categorical `hue` draws none.
         show_xerr: Whether to draw the x-axis error bars; `True` by default,
             so a point carrying the key gets its bar.
         show_yerr: Whether to draw the y-axis error bars, as `show_xerr`.
@@ -268,9 +280,9 @@ def ScatterChart(
             one (Simpson's paradox). The readouts stack in the legend's order,
             each led by its group's name. A group with fewer than two points
             with finite `x` and `y` draws no fit, and one whose `x` or `y`
-            holds a single value prints no readout. Without `hue`, "group" is
-            "overall"; without `show_regression` or `show_correlation`, it has
-            no effect.
+            holds a single value prints no readout. Without `hue`, or with a
+            numeric one, "group" is "overall"; without `show_regression` or
+            `show_correlation`, it has no effect.
         show_values: Whether to print each point's y value beside it. Cannot be
             combined with `annotation`: a point carries its annotation or its
             value.
@@ -288,6 +300,16 @@ def ScatterChart(
         sharex: Whether to share the x-axis in subplots.
         sharey: Whether to share the y-axis in subplots.
         style: Style configuration(s) for the scatter markers.
+        norm: The normalization(s) mapping a numeric `hue` onto its colormap.
+            `"centered"` and `"twoslope"` hold `vcenter` in the middle of the
+            theme's diverging colormap; see
+            [`COLOR_NORM`][datachart.constants.COLOR_NORM].
+        vmin: The numeric `hue` value(s) drawn at the low end of the colormap;
+            by default the smallest value.
+        vmax: The numeric `hue` value(s) drawn at the high end of the colormap;
+            by default the largest value.
+        vcenter: The value(s) a centred normalization holds in the middle of
+            the colormap (0 by default); ignored by every other norm.
         xticks: Custom x-axis tick positions.
         xticklabels: Custom x-axis tick labels.
         xtickrotate: Rotation angle for x-axis tick labels.
@@ -300,6 +322,9 @@ def ScatterChart(
             [`VALUE_FORMAT`][datachart.constants.VALUE_FORMAT] member or `"{x:.1f}"`
             style string.
         yticks_format: The y-axis tick label format, as `xticks_format`.
+        colorbar: The colorbar setting(s) of a numeric `hue`: label, location,
+            tick format, and tick positions. See
+            [`ColorbarSettingAttrs`][datachart.typings.ColorbarSettingAttrs].
         vlines: Vertical line(s) to plot.
         hlines: Horizontal line(s) to plot.
         dlines: Diagonal line(s) to plot, by slope and intercept.
@@ -311,7 +336,19 @@ def ScatterChart(
         x: The key name in data for x-axis values (default: "x").
         y: The key name in data for y-axis values (default: "y").
         size: The key name in data for marker size values (for bubble charts).
-        hue: The key name in data for color grouping (categorical variable).
+        hue: The key name in data for the point colors. When every value is
+            a number (bools excluded), the points take a sequential colormap
+            from the smallest value to the largest, the theme's
+            `color_scatter_hue_continuous`, outlined in
+            `plot_scatter_hue_edge_color`; a point missing its value draws in
+            the muted color. Any other column groups the points, one palette
+            color and legend entry per level. Pass integer ids such as cluster
+            numbers as strings to keep them as groups. Numeric-hue series
+            drawn together share one scale and one colorbar, set by the first
+            of them (its `norm`, `vmin`, `vmax`, `vcenter` and `colorbar`), and
+            take distinct markers; with `subplots=True` each subplot keeps
+            its own. Each series decides on its own: a series whose values
+            are not all numbers keeps its palette colors beside a numeric one.
         annotation: The key name in data for the point annotations (default:
             "annotation"), aligned like `style` for multiple charts; `None` in
             the list leaves that chart unannotated. Each annotation is drawn
