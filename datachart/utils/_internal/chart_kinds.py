@@ -35,6 +35,8 @@ from .layers import (
     BumpLayer,
     StackedAreaLayer,
     BarLayer,
+    LOLLIPOP_STACK_ERROR,
+    LollipopLayer,
     GanttLayer,
     HistogramLayer,
     KdeLayer,
@@ -78,6 +80,7 @@ from .layers import (
     resolve_show_values,
     theme_default,
     value_axis_grid,
+    value_axis_grid_only,
     value_label_font,
 )
 from .validate import (
@@ -98,6 +101,7 @@ from ...constants import (
     ASPECT_RATIO,
     AXIS_SCALE,
     BANDWIDTH,
+    BAR_MARK,
     BAR_MODE,
     BASEMAP_FEATURE,
     BASEMAP_RESOLUTION,
@@ -195,6 +199,10 @@ def _always(settings: dict) -> bool:
 
 def _filled(settings: dict) -> bool:
     return bool(settings.get("fill"))
+
+
+def _lollipop(settings: dict) -> bool:
+    return settings.get("bar_mark") == BAR_MARK.LOLLIPOP
 
 
 def _bump_legend(charts: List[dict], settings: dict) -> Optional[bool]:
@@ -299,6 +307,8 @@ class ChartKind:
         gridless: Whether the grid is off unless asked, given the settings.
         grid_on_value_axis: A theme's one-axis grid follows the value axis
             when it runs horizontally.
+        category_gridless: Whether the theme's grid drops its lines along
+            the category axis, given the settings; the value-axis lines stay.
         tighten_xlim: The x limits hug the data instead of a margin: the
             panel pins them to the union of these layers' x ranges.
         bar_mode: The default bar mode of the panel.
@@ -361,6 +371,7 @@ class ChartKind:
     overlayable: bool = True
     gridless: Callable[[dict], bool] = _never
     grid_on_value_axis: bool = False
+    category_gridless: Callable[[dict], bool] = _never
     tighten_xlim: bool = False
     bar_mode: str = "group"
     mirrored: bool = False
@@ -473,6 +484,12 @@ def _radial_required(settings: dict) -> Tuple[str, ...]:
     return () if visual == RADIAL_TYPE.HISTOGRAM else ("y",)
 
 
+def _bar_layers(charts: List[dict], settings: dict) -> List[Layer]:
+    # the mark changes only the drawing; both keep the bar capabilities
+    layer = LollipopLayer if _lollipop(settings) else BarLayer
+    return [layer(chart, settings) for chart in charts]
+
+
 def _radial_layers(charts: List[dict], settings: dict) -> List[Layer]:
     visual = settings.get("mark") or RADIAL_TYPE.DEFAULT
     return [RADIAL_LAYER_TYPES[visual](chart, settings) for chart in charts]
@@ -499,6 +516,11 @@ def _ridgeline_layers(charts: List[dict], settings: dict) -> List[Layer]:
 # ================================================
 # Record checks and expansions
 # ================================================
+
+
+def _check_bar_mark(charts: List[dict], settings: dict) -> None:
+    if _lollipop(settings) and settings.get("bar_mode") == BAR_MODE.STACK:
+        raise ValueError(LOLLIPOP_STACK_ERROR)
 
 
 def _check_dumbbells(charts: List[dict], settings: dict) -> None:
@@ -691,12 +713,17 @@ _KINDS = (
         "barchart",
         "bar chart",
         BarLayer,
+        domains={"bar_mark": BAR_MARK},
+        build=_bar_layers,
+        check_records=_check_bar_mark,
         record_keys=("label", "y", "yerr"),
         required_keys=("label", "y"),
         position_keys=("label",),
         value_keys=("y",),
         defaults={"orientation": ORIENTATION.VERTICAL},
         swaps_horizontal_labels=True,
+        # a thin stem along a category grid line would vanish into it
+        category_gridless=_lollipop,
         emphasis_units=bar_units,
         order=sort_bar_charts,
     ),
@@ -1396,6 +1423,11 @@ def build_chart_panel_settings(
         if kind.grid_on_value_axis:
             orientation = settings.get("orientation") or DEFAULT_ORIENTATION
             show_grid = value_axis_grid(
+                show_grid, orientation == ORIENTATION.HORIZONTAL
+            )
+        if kind.category_gridless(settings):
+            orientation = settings.get("orientation") or DEFAULT_ORIENTATION
+            show_grid = value_axis_grid_only(
                 show_grid, orientation == ORIENTATION.HORIZONTAL
             )
 

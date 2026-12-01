@@ -17,10 +17,12 @@ import matplotlib.ticker as mticker
 from matplotlib.ticker import MaxNLocator
 from matplotlib.collections import PathCollection, PolyCollection
 from matplotlib.container import BarContainer
+from matplotlib.lines import Line2D
 from matplotlib.patches import Rectangle
 from matplotlib.transforms import Bbox, ScaledTranslation, blended_transform_factory
 from matplotlib.legend import Legend
 from matplotlib.legend_handler import (
+    HandlerBase,
     HandlerPatch,
     HandlerPathCollection,
     HandlerPolyCollection,
@@ -101,7 +103,7 @@ from .ticks import (
     to_date_numbers,
 )
 from .line import _stack_slots
-from .bar import _hist_stack_slots
+from .bar import LollipopStems, _hist_stack_slots
 from .scatter import _axis_numbers
 from .group import pack_swarms
 from .parallel import compute_parallel_stats
@@ -194,11 +196,52 @@ class HandlerEtchedFill(HandlerPolyCollection):
         legend_handle.set_path_effects(orig_handle.get_path_effects())
 
 
+# a lollipop's legend dot is this share of its plotted size
+LOLLIPOP_LEGEND_DOT_SCALE = 0.8
+
+
+class HandlerLollipop(HandlerBase):
+    """Draws a lollipop series' legend key: a short stem with its dot at the end.
+
+    A dot at the stem's end, not its middle, keeps the key apart from a line
+    chart's marker line; the dot is hollow when the series draws error bars.
+    """
+
+    def create_artists(
+        self, legend, orig_handle, xdescent, ydescent, width, height, fontsize, trans
+    ):
+        color = orig_handle.get_colors()[0]
+        y = height / 2 - ydescent
+        stem = Line2D(
+            [-xdescent, width - xdescent],
+            [y, y],
+            color=color,
+            linewidth=orig_handle.get_linewidths()[0],
+            solid_capstyle="butt",
+        )
+        dot = Line2D(
+            [width - xdescent],
+            [y],
+            linestyle="none",
+            marker="o",
+            markersize=orig_handle.dot_size * LOLLIPOP_LEGEND_DOT_SCALE,
+            markerfacecolor=(
+                color if orig_handle.dot_face is None else orig_handle.dot_face
+            ),
+            markeredgecolor=color,
+            markeredgewidth=orig_handle.dot_edge_width,
+        )
+        for artist in (stem, dot):
+            artist.set_transform(trans)
+        return [stem, dot]
+
+
 # bubble charts size markers by data; their legend entries keep the base size
 LEGEND_HANDLER_MAP = {
     PathCollection: HandlerPathCollection(update_func=_scatter_legend_handle),
     BarContainer: HandlerBarSeries(),
     PolyCollection: HandlerEtchedFill(),
+    LollipopStems: HandlerLollipop(),
 }
 
 
@@ -2635,6 +2678,7 @@ class Panel:
             self._warn_cut_value_axes(
                 ax, ax_right, value_axes, value_scale, scale_right, stacked_hists
             )
+            self._draw_zero_lines(value_axes, horizontal)
 
         # bump periods are discrete: one tick per period, none between, when
         # the user gave no ticks and the periods are numbers or categories
@@ -3250,6 +3294,28 @@ class Panel:
                     UserWarning,
                     stacklevel=_caller_stacklevel(),
                 )
+
+    def _draw_zero_lines(self, value_axes: dict, horizontal: bool) -> None:
+        """Mark zero on each value axis whose zero-marking values cross it (ADR 0097).
+
+        Stems that run both ways from zero need the baseline drawn, since no
+        bar edge shows where one ends and the other begins. The signs pool
+        over every zero-marking layer on the axis.
+        """
+
+        for owner_ax, owned in value_axes.items():
+            marking = [
+                l
+                for l in owned
+                if isinstance(l, LengthFromZeroMixin) and l.zero_line_style is not None
+            ]
+            signs = [l.length_signs() for l in marking]
+            if not (any(up for up, _ in signs) and any(down for _, down in signs)):
+                continue
+            # the line runs under the lowest mark the layers drew, on any rung
+            zorder = min(l.zero_line_zorder for l in marking)
+            draw_line = owner_ax.axvline if horizontal else owner_ax.axhline
+            draw_line(0, **{"zorder": zorder, **marking[0].zero_line_style})
 
     def _apply_pyramid_mirror(self, ax) -> None:
         """The pyramid's mirror furniture (ADR 0017).

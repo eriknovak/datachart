@@ -30,6 +30,7 @@ from ._internal.figures import (
     subgridspec as _subgridspec,
 )
 from ._internal.layers import grid_label_colors as _grid_label_colors
+from ._internal.layers.panel import LEGEND_HANDLER_MAP as _LEGEND_HANDLER_MAP
 from ._internal.layers.ticks import fit_ticks as _fit_ticks
 from ._internal.plot_engine import SUBPLOT_FURNITURE_KEYS as _SUBPLOT_FURNITURE_KEYS
 from ._internal.validate import (
@@ -411,7 +412,15 @@ def _legend_axes(
     style = legend["style"]
     if edge in ("top", "bottom"):
         style = {"ncols": len(labels), **style}
-    drawn = ax.legend(handles, labels, **style, loc=loc, bbox_to_anchor=anchor)
+    # the keys draw as the cells' own legends draw them
+    drawn = ax.legend(
+        handles,
+        labels,
+        **style,
+        loc=loc,
+        bbox_to_anchor=anchor,
+        handler_map=_LEGEND_HANDLER_MAP,
+    )
     if legend.get("family"):
         for text in drawn.get_texts() + [drawn.get_title()]:
             text.set_fontfamily(legend["family"])

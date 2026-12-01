@@ -585,6 +585,22 @@ class TestDivergingColormapDefaults(unittest.TestCase):
         self.assertIsNone(config["plot_calendar_heatmap_cmap_diverging"])
 
 
+class TestLollipopThemeKeys(unittest.TestCase):
+    """Every predefined theme sets the lollipop stem and dot keys."""
+
+    KEYS = ("plot_bar_stem_width", "plot_bar_dot_size", "plot_bar_dot_edge_width")
+
+    def tearDown(self):
+        config.set_theme(THEME.DEFAULT)
+
+    def test_every_theme_sets_a_positive_stem_and_dot(self):
+        for theme in THEMES:
+            with self.subTest(theme=theme):
+                config.set_theme(theme)
+                for key in self.KEYS:
+                    self.assertGreater(config[key], 0, key)
+
+
 class TestRetiredThemeDefaultKeys(unittest.TestCase):
     """The pre-1.0 names of the theme-default keys are unknown keys."""
 

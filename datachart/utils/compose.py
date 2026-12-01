@@ -58,6 +58,7 @@ from ._internal.layers import (
     emphasis_rule_roles as _emphasis_rule_roles,
     theme_default as _theme_default,
     value_axis_grid as _value_axis_grid,
+    value_axis_grid_only as _value_axis_grid_only,
     _rule_summary,
 )
 from ._internal.validate import (
@@ -360,7 +361,8 @@ def Panel(
         bar_mode: How bar and histogram series share the axis: "group" (side-by-side
             bars; histograms overlay), "stack" (stacked), or "overlay" (overlapping).
             Default: the mode of the first figure that was built with one, then
-            the config (overlay_bar_mode, default "group"). See
+            the config (overlay_bar_mode, default "group"). Lollipop bar
+            figures take no "stack" mode. See
             [`BAR_MODE`][datachart.constants.BAR_MODE].
         aspect_ratio: The aspect ratio of the axes box; `"geographic"` keeps a
             map of longitude against latitude at true proportions. Default:
@@ -381,8 +383,9 @@ def Panel(
         ValueError: If charts is empty, an item is not a figure or a valid dict
             (an unknown key, a `y_axis` other than "left", "right" or "auto",
             a non-integer `z_order`), the legend location is unknown, a figure
-            cannot be overlaid (missing metadata, Grid figure), or the figures
-            mix horizontal and vertical orientations.
+            cannot be overlaid (missing metadata, Grid figure), the figures
+            mix horizontal and vertical orientations, or the panel stacks a
+            lollipop bar figure.
     """
     _check_domains(locals(), {"scaley_right": AXIS_SCALE})
     _validate_legend_location(legend)
@@ -442,6 +445,8 @@ def Panel(
     projection = probe.projection
     if theme_grid and any(l.grid_on_value_axis for l in probe.layers):
         show_grid = _value_axis_grid(show_grid, probe.horizontal)
+    if theme_grid and any(l.category_gridless for l in probe.layers):
+        show_grid = _value_axis_grid_only(show_grid, probe.horizontal)
     if probe.horizontal:
         xlabel, ylabel_left = ylabel_left, xlabel
         xmin, xmax, ymin, ymax = ymin, ymax, xmin, xmax

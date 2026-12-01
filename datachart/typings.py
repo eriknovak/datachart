@@ -518,6 +518,9 @@ class BarStyleAttrs(TypedDict):
         plot_bar_edge_width (Union[int, float, None]): The edge width of the bar.
         plot_bar_edge_color (Union[str, None]): The edge color of the bar.
         plot_bar_error_color (Union[str, None]): The color of the error line of the bar.
+        plot_bar_stem_width (Union[int, float, None]): The line width of a lollipop's stem.
+        plot_bar_dot_size (Union[int, float, None]): The size of a lollipop's dot, in points.
+        plot_bar_dot_edge_width (Union[int, float, None]): The edge width of a lollipop's dot.
 
     """
 
@@ -529,6 +532,9 @@ class BarStyleAttrs(TypedDict):
     plot_bar_edge_width: Union[int, float, None]
     plot_bar_edge_color: Union[str, None]
     plot_bar_error_color: Union[str, None]
+    plot_bar_stem_width: Union[int, float, None]
+    plot_bar_dot_size: Union[int, float, None]
+    plot_bar_dot_edge_width: Union[int, float, None]
 
 
 class ValueLabelStyleAttrs(TypedDict):
