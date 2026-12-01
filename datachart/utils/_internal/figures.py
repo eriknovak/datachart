@@ -23,6 +23,8 @@ from matplotlib.layout_engine import ConstrainedLayoutEngine
 from matplotlib.lines import Line2D
 from matplotlib.patches import FancyArrowPatch, PathPatch
 
+from ...constants import TITLE_ALIGN
+
 # the one private matplotlib touchpoint, guarded below (ADR 0085)
 try:
     import matplotlib._constrained_layout as _constrained_layout
@@ -181,6 +183,44 @@ def _extend_pickers() -> None:
         )
 
 
+def anchor_title(text, alignment: str, axes) -> None:
+    """Keep `text` on the plot area of `axes`, re-placed after every layout.
+
+    The plot area is known only once the layout has run, so the text keeps
+    its own vertical position and takes its horizontal one then: the left
+    edge of the leftmost axes, or the centre of the axes' span together.
+
+    Args:
+        text: The title or heading to place.
+        alignment: `"left"` or `"center"`.
+        axes: The axes whose plot areas the text aligns on; with none drawn,
+            the text keeps its own place.
+
+    """
+
+    anchors = text.figure.__dict__.setdefault("_title_anchors", [])
+    anchors.append((text, alignment, list(axes)))
+
+
+def _align_titles(figure: Figure) -> None:
+    """Place every anchored title on its axes' plot area, as laid out now."""
+
+    for text, alignment, axes in figure.__dict__.get("_title_anchors", ()):
+        boxes = [ax.get_position() for ax in axes if ax.figure is figure]
+        if not boxes:
+            continue
+        left = min(box.x0 for box in boxes)
+        right = max(box.x1 for box in boxes)
+        x = left if alignment == TITLE_ALIGN.LEFT else (left + right) / 2
+        # the text's own coordinates: the figure's, or a heading axes'
+        display_x = figure.transSubfigure.transform((x, 0))[0]
+        transform = text.get_transform()
+        display_y = transform.transform(text.get_position())[1]
+        text.set_x(transform.inverted().transform((display_x, display_y))[0])
+        # a retitle through matplotlib resets the alignment to its own default
+        text.set_horizontalalignment(alignment)
+
+
 class DatachartFigure(Figure):
     """A figure owned by the caller, never registered with pyplot.
 
@@ -190,6 +230,8 @@ class DatachartFigure(Figure):
     """
 
     def draw(self, renderer):
+        # a frozen layout never re-runs the engine that places the titles
+        _align_titles(self)
         # the deferred fits run once per figure, against the laid-out axes
         fits = self.__dict__.pop("_deferred_fits", None)
         if fits:
@@ -407,7 +449,16 @@ _margin_hook_lock = threading.Lock()
 _fallback_warned = False
 
 
-class NestedGridLayoutEngine(ConstrainedLayoutEngine):
+class TitleAlignedLayoutEngine(ConstrainedLayoutEngine):
+    """Constrained layout that places the anchored titles once it has solved."""
+
+    def execute(self, fig):
+        result = super().execute(fig)
+        _align_titles(fig)
+        return result
+
+
+class NestedGridLayoutEngine(TitleAlignedLayoutEngine):
     """Constrained layout whose nested gridspecs size their parent cell."""
 
     def execute(self, fig):
@@ -426,7 +477,7 @@ class NestedGridLayoutEngine(ConstrainedLayoutEngine):
 
 
 def _layout_engine() -> ConstrainedLayoutEngine:
-    """The nested-grid engine, or plain constrained layout without its hook."""
+    """The nested-grid engine, or the title-aligning one without its margin hook."""
     global _fallback_warned
     if _MARGIN_HOOK:
         return NestedGridLayoutEngine()
@@ -438,7 +489,7 @@ def _layout_engine() -> ConstrainedLayoutEngine:
             UserWarning,
             stacklevel=3,
         )
-    return ConstrainedLayoutEngine()
+    return TitleAlignedLayoutEngine()
 
 
 def new_figure(figsize=None) -> DatachartFigure:

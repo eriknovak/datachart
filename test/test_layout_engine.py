@@ -11,7 +11,6 @@ matplotlib.use("Agg", force=True)
 
 import matplotlib._constrained_layout as _constrained_layout
 from matplotlib.gridspec import GridSpecFromSubplotSpec
-from matplotlib.layout_engine import ConstrainedLayoutEngine
 
 from datachart.charts import BarChart, LineChart
 from datachart.utils import Grid
@@ -60,8 +59,8 @@ class TestNestedGridLayout(unittest.TestCase):
             self.assertFalse(figures._margin_hook_available())
         self.assertTrue(figures._margin_hook_available())
 
-    def test_missing_margin_hook_falls_back_to_plain_engine(self):
-        """Without the private hook the figure lays out plainly and warns once."""
+    def test_missing_margin_hook_falls_back_to_engine_without_it(self):
+        """Without the private hook the figure lays out without the margin lift and warns once."""
         original = _constrained_layout.make_layout_margins
         # matplotlib's own layout still needs a margin step: one it can call
         # whose signature the guard rejects
@@ -81,8 +80,10 @@ class TestNestedGridLayout(unittest.TestCase):
             figure = figures.new_figure()
             fig = _nested_grid()
             fig.canvas.draw()
-        self.assertIs(type(figure.get_layout_engine()), ConstrainedLayoutEngine)
-        self.assertIs(type(fig.get_layout_engine()), ConstrainedLayoutEngine)
+        self.assertIs(
+            type(figure.get_layout_engine()), figures.TitleAlignedLayoutEngine
+        )
+        self.assertIs(type(fig.get_layout_engine()), figures.TitleAlignedLayoutEngine)
         fallback = [w for w in caught if "nested grid" in str(w.message)]
         self.assertEqual(len(fallback), 1)
         self.assertTrue(issubclass(fallback[0].category, UserWarning))

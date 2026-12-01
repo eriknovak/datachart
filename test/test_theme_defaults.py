@@ -16,7 +16,7 @@ from datachart.charts import (
     RadialChart,
 )
 from datachart.config import config
-from datachart.constants import THEME
+from datachart.constants import THEME, TITLE_ALIGN
 from datachart.config.configuration import THEMES
 from datachart.utils import Grid, Panel
 
@@ -613,6 +613,20 @@ class TestRetiredThemeDefaultKeys(unittest.TestCase):
                 with self.assertWarnsRegex(UserWarning, "not valid"):
                     config.update({alias: config.get(key)})
                 self.assertIsNone(config.get(alias))
+
+
+class TestTitleAlignmentKey(unittest.TestCase):
+    """Every predefined theme names how titles align (issue #359)."""
+
+    def test_every_theme_sets_left_or_center(self):
+        for name, theme in THEMES.items():
+            with self.subTest(theme=name):
+                self.assertIn(theme.get("font_title_alignment"), TITLE_ALIGN.members())
+
+    def test_default_theme_aligns_left(self):
+        self.assertEqual(
+            THEMES[THEME.DEFAULT]["font_title_alignment"], TITLE_ALIGN.LEFT
+        )
 
 
 if __name__ == "__main__":

@@ -8,12 +8,18 @@ consume.
 """
 
 import warnings
+from functools import partial
 from typing import Dict, List, Optional, Union
 
 import matplotlib.pyplot as plt
 
-from .config_helpers import get_subplot_config, configure_labels
-from .figures import new_figure
+from .config_helpers import (
+    axes_title_position,
+    configure_labels,
+    get_subplot_config,
+    get_title_alignment,
+)
+from .figures import anchor_title, new_figure
 from .chart_builder import build_charts_structure
 from .chart_kinds import (
     ChartKind,
@@ -197,6 +203,7 @@ def render_chart(
             ax.set_anchor(vert + horiz or "C")
 
     first_style = (charts[0].get("style") if charts else None) or {}
+    title_alignment = get_title_alignment()
 
     if is_single_plot:
         panel_settings = build_chart_panel_settings(
@@ -226,10 +233,13 @@ def render_chart(
         # one dataset per axes; a raincloud dataset is three layers
         for chart_layers, ax in zip(layers_per_chart(layers), axes):
             layer = chart_layers[0]
-            configure_labels(
+            subplot_labels = configure_labels(
                 layer.chart,
                 [
-                    ("subtitle", ax.set_title),
+                    (
+                        "subtitle",
+                        partial(ax.set_title, **axes_title_position(title_alignment)),
+                    ),
                     (
                         "xlabel",
                         ax.set_xlabel if not is_horizontal_bar else ax.set_ylabel,
@@ -240,6 +250,9 @@ def render_chart(
                     ),
                 ],
             )
+            if "subtitle" in subplot_labels:
+                # a retitle through matplotlib keeps the subtitle on its plot
+                anchor_title(subplot_labels["subtitle"], title_alignment, [ax])
             panel_settings = build_chart_panel_settings(
                 chart_type, settings, "subplot", layer.style
             )
@@ -258,7 +271,10 @@ def render_chart(
     ]
     if is_single_plot:
         figure_labels = [(k, a) for k, a in figure_labels if k not in axes_labels]
-    configure_labels(settings, figure_labels)
+    drawn_labels = configure_labels(settings, figure_labels)
+    if settings.get("title") is not None:
+        plot_axes = axes[: 1 if is_single_plot else len(layers_per_chart(layers))]
+        anchor_title(drawn_labels["title"], title_alignment, plot_axes)
 
     # metadata transport: the layers and panel settings compositions consume
     figure._chart_metadata = {

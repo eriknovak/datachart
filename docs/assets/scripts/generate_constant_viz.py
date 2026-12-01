@@ -91,6 +91,7 @@ from datachart.constants import (
     STACKED_AREA_BASELINE,
     SWARM_MODE,
     REGRESSION_MODE,
+    TITLE_ALIGN,
     VALUE_FORMAT,
     VIOLIN_INNER,
 )
@@ -671,6 +672,28 @@ def chart_grid(figs, name, height, cols=None, footnote=None, rasterize=False):
             **note_kw,
         )
     save(fig, name)
+
+
+def title_align():
+    members = [("LEFT", TITLE_ALIGN.LEFT), ("CENTER", TITLE_ALIGN.CENTER)]
+    figs = []
+    for label, value in members:
+        # a cell title keeps the alignment of the theme it was built under
+        with config.override(font_title_alignment=value):
+            figs.append(
+                LineChart(
+                    data=[{"x": x, "y": 1000 * x * x} for x in range(8)],
+                    title=f"TITLE_ALIGN.{label}",
+                    ylabel="value",
+                )
+            )
+    chart_grid(
+        figs,
+        "const-title-align.svg",
+        2.4,
+        footnote="The title sits on the plot area, never the whole figure: "
+        "past the y-axis label, LEFT starts at the left spine.",
+    )
 
 
 BAR_SERIES = [
@@ -1719,6 +1742,7 @@ def regression_mode():
 def main():
     font_style()
     font_weight()
+    title_align()
     line_marker()
     line_style()
     line_draw_style()

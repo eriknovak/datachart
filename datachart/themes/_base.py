@@ -18,6 +18,7 @@ from ..constants import (
     LINE_DRAW_STYLE,
     LINE_STYLE,
     SHOW_GRID,
+    TITLE_ALIGN,
     TRAIT,
     VIOLIN_INNER,
 )
@@ -54,6 +55,8 @@ BASE_THEME: StyleAttrs = {
     "font_title_color": "#000000",
     "font_title_style": FONT_STYLE.NORMAL,
     "font_title_weight": FONT_WEIGHT.NORMAL,
+    # on the plot area, never the figure (ADR 0099)
+    "font_title_alignment": TITLE_ALIGN.LEFT,
     # subtitle size style
     "font_subtitle_size": 11,
     "font_subtitle_color": "#000000",

@@ -495,8 +495,10 @@ def ScatterMatrix(
         figsize = (cell * size + column, cell * size + row)
     figure = new_figure(figsize=figsize)
     # the figure title is the suptitle; nested, the node renders it as a heading
-    _render_grid_node(figure, {**node, "title": None}, GridSpec(1, 1, figure=figure)[0])
-    _apply_figure_labels(figure, title, None, None)
+    plot_axes = _render_grid_node(
+        figure, {**node, "title": None}, GridSpec(1, 1, figure=figure)[0]
+    )
+    _apply_figure_labels(figure, title, None, None, plot_axes)
     _align_axes_columns(figure)
     figure._chart_metadata = node
     return figure

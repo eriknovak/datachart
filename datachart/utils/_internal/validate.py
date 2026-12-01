@@ -28,6 +28,7 @@ from ...constants import (
     EMPHASIS,
     HISTOGRAM_BINS,
     LEGEND_LOCATION,
+    TITLE_ALIGN,
     GANTT_ARROW_ENTRY,
     GANTT_SORT_KEY,
     GANTT_VALUE,
@@ -957,6 +958,14 @@ def validate_gantt_arrow_entry(value):
     if value is None:
         return GANTT_ARROW_ENTRY.DEFAULT
     return GANTT_ARROW_ENTRY.check(value, "plot_gantt_dependency_entry")
+
+
+def validate_title_alignment(value):
+    """Validate the title alignment style; None aligns titles left."""
+
+    if value is None:
+        return TITLE_ALIGN.DEFAULT
+    return TITLE_ALIGN.check(value, "font_title_alignment")
 
 
 def _validate_value_kind(show_values, value_kind, default: str):

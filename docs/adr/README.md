@@ -57,7 +57,7 @@ adds no tag; one that reverses, narrows, widens or replaces a commitment does.
 - [0005](0005-nested-panel-flattening.md) — Nested Panel figures flatten losslessly into the outer Panel
 - [0006](0006-grid-in-grid-nesting.md) — Grid figures nest inside Grid via a recursive cell-tree transport (amended by [0007](0007-nested-grid-alignment.md))
 - [0007](0007-nested-grid-alignment.md) — Nested grids render in the parent gridspec, with a reserved heading row (amended by [0085](0085-one-private-matplotlib-touchpoint.md))
-- [0085](0085-one-private-matplotlib-touchpoint.md) — One private matplotlib touchpoint, guarded and locked, never a version cap
+- [0085](0085-one-private-matplotlib-touchpoint.md) — One private matplotlib touchpoint, guarded and locked, never a version cap (amended by [0099](0099-titles-align-on-the-plot-area.md))
 - [0012](0012-orientation-aware-panel.md) — A Panel has an orientation, inferred from its layers, and its value axis follows it (amended by [0017](0017-pyramid-chart.md))
 - [0041](0041-panel-axis-scales.md) — Panel takes axis scales, and a layer group carries its source figure's scale
 - [0070](0070-composition-furniture-vocabulary.md) — Panel and Grid take the chart fronts' furniture vocabulary; one grid layout path (amended by [0090](0090-grid-series-label-colours.md))
@@ -90,6 +90,7 @@ adds no tag; one that reverses, narrows, widens or replaces a commitment does.
 - [0081](0081-violin-and-ridge-theme-defaults.md) — Themes set the violin inner, the strip jitter and the ridge marks
 - [0088](0088-installed-themes-through-entry-points.md) — An installed package registers its themes and names the startup theme through entry points
 - [0091](0091-readable-text-floor.md) — Readable text has a 10.5 pt floor in every predefined theme, and text that does not fit is left out
+- [0099](0099-titles-align-on-the-plot-area.md) — Titles align on the plot area, left by default, through one theme key
 
 See also 0009, which names the themes for their look, and 0063, which moves the
 theme faces out of the wheel.

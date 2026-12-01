@@ -41,7 +41,6 @@ from .figure import (
 from ._internal.config_helpers import (
     get_grid_style as _get_grid_style,
     get_legend_panel_settings as _get_legend_panel_settings,
-    get_text_style as _get_text_style,
 )
 from ._internal.chart_kinds import (
     CHART_KINDS as _CHART_KINDS,
@@ -547,8 +546,7 @@ def Panel(
     panel.settings = {**panel_settings, "title": None}
     panel.render(ax)
     panel.settings = panel_settings
-    if title:
-        fig.suptitle(title, **_get_text_style("title"))
+    _apply_figure_labels(fig, title, None, None, [ax])
 
     fig._chart_metadata = {
         "type": "overlay",
@@ -659,8 +657,7 @@ def Annotate(
     new_panel.settings = {**panel.settings, "title": None}
     new_panel.render(ax)
     new_panel.settings = panel.settings
-    if title:
-        fig.suptitle(title, **_get_text_style("title"))
+    _apply_figure_labels(fig, title, None, None, [ax])
 
     fig._chart_metadata = {
         "type": metadata["type"],
@@ -714,9 +711,13 @@ def _annotate_subplots(
     shape = metadata["shape"]
 
     fig = _new_figure(figsize=tuple(figure.get_size_inches()))
-    _render_subplot_panels(fig, new_panels, shape, GridSpec(1, 1, figure=fig)[0])
+    axes = _render_subplot_panels(fig, new_panels, shape, GridSpec(1, 1, figure=fig)[0])
     _apply_figure_labels(
-        fig, figure.get_suptitle(), figure.get_supxlabel(), figure.get_supylabel()
+        fig,
+        figure.get_suptitle(),
+        figure.get_supxlabel(),
+        figure.get_supylabel(),
+        axes,
     )
 
     fig._chart_metadata = {**metadata, "panels": new_panels}
