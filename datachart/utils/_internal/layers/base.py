@@ -950,6 +950,23 @@ class Layer:
         """The layer's category labels; None for a layer without groups."""
         return None
 
+    def user_set_ticks(self, axis: str) -> bool:
+        """Whether the chart sets the `axis` ticks, tick labels or rotation."""
+
+        return any(
+            self.chart.get(f"{axis}{key}") is not None
+            for key in ("ticks", "ticklabels", "tickrotate")
+        )
+
+    def own_category_ticks(self) -> dict:
+        """Per axis name, the category values the layer's own ticks label.
+
+        Empty unless the layer labels its ticks itself, and then only for the
+        axes whose ticks, tick labels and rotation the user left unset.
+        """
+
+        return {}
+
     def category_labels(self) -> Optional[list]:
         """The labels the layer places on the panel's category axis; None off it."""
 

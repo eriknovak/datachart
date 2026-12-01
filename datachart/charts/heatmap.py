@@ -110,9 +110,12 @@ def Heatmap(
             or a list of them for multiple heatmaps/subplots. `z` is the 2-D
             matrix of cell values (rows along `y`, columns along `x`; `None`
             cells draw as no-data cells); `x` and `y` are optional tick labels for its
-            columns and rows (any values, the indices by default). An
+            columns and rows (any values, the indices by default). Numbers
+            or dates too many to label apart keep every k-th label, the
+            smallest k that clears them; names keep every label and warn. An
             explicit `xticks`/`xticklabels` (`yticks`/`yticklabels`)
-            overrides them. An optional `emphasis` grid aligned with `z`
+            overrides them, and they and an explicit rotation keep every label
+            as set. An optional `emphasis` grid aligned with `z`
             gives a cell its own role: "background" fades it to the theme's
             muted alpha, "highlight" outlines it, None leaves it unchanged.
         title: The title of the chart.
