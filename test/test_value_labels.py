@@ -429,5 +429,65 @@ class TestLogBars(ValueLabelCase):
         self.assertEqual(texts(ax), ["10"])
 
 
+# values on both sides of zero, under limits that flip the value axis
+CROSSING_BARS = [{"label": k, "y": v} for k, v in zip("ABC", [3.0, -1.5, 2.0])]
+
+
+class TestReversedValueAxis(ValueLabelCase):
+    """A label follows the value axis as drawn, past its mark's end (#381)."""
+
+    def test_a_bar_label_sits_past_its_end_on_a_reversed_axis(self):
+        for orientation in ("vertical", "horizontal"):
+            with self.subTest(orientation=orientation):
+                along = 0 if orientation == "horizontal" else 1
+                limits = (
+                    {"xmin": 4, "xmax": -3}
+                    if along == 0
+                    else {"ymin": 4, "ymax": -3}
+                )
+                figure = BarChart(
+                    CROSSING_BARS,
+                    orientation=orientation,
+                    show_values=True,
+                    **limits,
+                )
+                ax = figure.axes[0]
+                figure.canvas.draw()
+                renderer = figure.canvas.get_renderer()
+                padding = config["plot_value_padding"] * figure.dpi / 72
+                zero = ax.transData.transform((0, 0))[along]
+                for text, record in zip(labels(ax), CROSSING_BARS):
+                    point = [0.0, 0.0]
+                    point[along] = record["y"]
+                    end = ax.transData.transform(point)[along]
+                    box = text.get_window_extent(renderer)
+                    near, far = (box.x0, box.x1) if along == 0 else (box.y0, box.y1)
+                    # the label sits one padding past the end, away from zero
+                    if end > zero:
+                        self.assertAlmostEqual(near, end + padding, delta=1)
+                    else:
+                        self.assertAlmostEqual(far, end - padding, delta=1)
+
+    def test_a_step_histogram_label_sits_past_its_bin_top_on_a_reversed_axis(self):
+        values = [{"x": float(v)} for v in [1, 2, 2, 3, 3, 3]]
+        figure = Histogram(
+            values,
+            num_bins=3,
+            show_values=True,
+            style={"plot_hist_type": "step"},
+            ymin=5,
+            ymax=0,
+        )
+        ax = figure.axes[0]
+        figure.canvas.draw()
+        renderer = figure.canvas.get_renderer()
+        padding = config["plot_value_padding"] * figure.dpi / 72
+        for text in labels(ax):
+            top = ax.transData.transform((0, float(text.get_text())))[1]
+            # the count axis grows downward, so the label hangs below the top
+            box = text.get_window_extent(renderer)
+            self.assertAlmostEqual(box.y1, top - padding, delta=1)
+
+
 if __name__ == "__main__":
     unittest.main()

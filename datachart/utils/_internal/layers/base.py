@@ -1,6 +1,7 @@
 """The layer base: Layer, DrawContext, the mixins, ink effects, shared helpers."""
 
 import hashlib
+import itertools
 from contextlib import contextmanager
 import json
 import math
@@ -15,6 +16,7 @@ from matplotlib.colors import to_hex, to_rgb
 from matplotlib.markers import MarkerStyle
 from matplotlib.patches import Patch
 from matplotlib.path import Path
+from matplotlib.text import Annotation
 from matplotlib.textpath import text_to_path
 from matplotlib.transforms import (
     Bbox,
@@ -846,22 +848,61 @@ class Layer:
         self.value_padding = style["padding"]
         self.value_font = value_label_font(style)
 
-    def _label_bars(self, ax, bars, stacked: bool, **bar_label_kwargs) -> None:
-        """Label a bar container past each bar's edge; inside it when stacked.
+    def _label_bars(self, ax, bars, stacked: bool, labels: list) -> None:
+        """Label a bar container past each bar's end; inside it when stacked.
 
-        A stacked segment's edge is the next segment's base, so an edge label
-        would sit on the mark above it. `bar_label_kwargs` name the texts:
-        `fmt` or `labels`, as `ax.bar_label` takes them.
+        A stacked segment's end is the next segment's base, so an end label
+        would sit on the mark above it. An end label clears the bar's error
+        bar, and hides once its anchor leaves the axes, as `ax.bar_label`
+        does. A bar with no value prints nothing.
         """
 
-        ax.bar_label(
-            bars,
-            label_type="center" if stacked else "edge",
-            padding=0 if stacked else self.value_padding,
-            zorder=TEXT_ANNOTATION_ZORDER,
-            **bar_label_kwargs,
-            **self.value_font,
-        )
+        if stacked:
+            ax.bar_label(
+                bars,
+                labels=labels,
+                label_type="center",
+                padding=0,
+                zorder=TEXT_ANNOTATION_ZORDER,
+                **self.value_font,
+            )
+            return
+
+        # each error bar is one segment, in the bars' order
+        horizontal = bars.orientation == "horizontal"
+        along = 0 if horizontal else 1
+        errors = bars.errorbar.lines[2][0].get_segments() if bars.errorbar else []
+        for bar, error, value, text in itertools.zip_longest(
+            bars.patches, errors, bars.datavalues, labels
+        ):
+            x, y, width, height = (
+                bar.get_x(),
+                bar.get_y(),
+                bar.get_width(),
+                bar.get_height(),
+            )
+            if horizontal:
+                base, end = (x, y + height / 2), (x + width, y + height / 2)
+            else:
+                base, end = (x + width / 2, y), (x + width / 2, y + height)
+            reach = np.array(end, dtype=float)
+            if error is not None and np.size(error):
+                ends = np.asarray(error)[:, along]
+                reach[along] = ends.max() if value >= 0 else ends.min()
+            _add_value_label(
+                ax,
+                ValueLabel(
+                    "" if np.isnan(value) else text,
+                    base,
+                    end,
+                    reach,
+                    horizontal=horizontal,
+                    padding=self.value_padding,
+                    annotation_clip=True,
+                    zorder=TEXT_ANNOTATION_ZORDER,
+                    **self.value_font,
+                ),
+            )
 
     def _resolve_bare_labels(self) -> None:
         """The bare layers' label font and value labels.
@@ -2124,6 +2165,88 @@ def value_label_font(style: dict) -> dict:
     if style.get("tab"):
         font["bbox"] = _value_tab_bbox(style["tab"])
     return font
+
+
+class ValueLabel(Annotation):
+    """A value printed just past its mark's end, on the side the mark points to.
+
+    The mark runs from `base` to `end` in data coordinates; `radius` (points)
+    is how far its drawn end reaches past `end`, as a dot does, and `reach`
+    is the farthest data point it covers, as an error bar's end does. The
+    label anchors at whichever of the two reaches farther and sits `padding`
+    points past it, aligned on its near edge. The side is read at draw time
+    from the screen, since a user limit can still reverse the value axis
+    after the layers draw (#381).
+    """
+
+    def __init__(
+        self,
+        text: str,
+        base,
+        end,
+        reach,
+        horizontal: bool,
+        padding: float,
+        radius: float = 0.0,
+        **kwargs,
+    ):
+        super().__init__(
+            text,
+            xy=(0, 0),
+            xycoords=self._anchor,
+            xytext=(0, 0),
+            textcoords="offset points",
+            **kwargs,
+        )
+        self.base = np.asarray(base, dtype=float)
+        self.end = np.asarray(end, dtype=float)
+        self.reach = np.asarray(reach, dtype=float)
+        self.along = 0 if horizontal else 1
+        self.padding = padding
+        self.radius = radius
+
+    def _side(self) -> int:
+        """+1 when the mark points right or up on screen, -1 when left or down."""
+
+        trans = self.axes.transData
+        along = self.along
+        delta = trans.transform(self.end)[along] - trans.transform(self.base)[along]
+        if np.isfinite(delta) and delta != 0:
+            return 1 if delta > 0 else -1
+        # a zero-length mark prints on the side the value axis grows toward
+        lo, hi = self.axes.get_xlim() if along == 0 else self.axes.get_ylim()
+        return 1 if hi >= lo else -1
+
+    def _anchor(self, renderer) -> Bbox:
+        side, along = self._side(), self.along
+        trans = self.axes.transData
+        edge = trans.transform(self.end)
+        edge[along] += side * renderer.points_to_pixels(self.radius)
+        far = trans.transform(self.reach)
+        point = far if side * (far[along] - edge[along]) > 0 else edge
+        return Bbox.from_bounds(point[0], point[1], 0, 0)
+
+    def update_positions(self, renderer):
+        side = self._side()
+        if self.along == 0:
+            offset = (side * self.padding, 0)
+            align = ("left" if side > 0 else "right", "center")
+        else:
+            offset = (0, side * self.padding)
+            align = ("center", "bottom" if side > 0 else "top")
+        self.xyann = offset
+        self.set_ha(align[0])
+        self.set_va(align[1])
+        super().update_positions(renderer)
+
+
+def _add_value_label(ax, label: ValueLabel) -> ValueLabel:
+    """Add `label` to `ax` as `ax.annotate` adds its text: unclipped, in pixels."""
+
+    label.set_transform(IdentityTransform())
+    ax.add_artist(label)
+    label.set_clip_path(None)
+    return label
 
 
 def _value_tab_bbox(tab: dict) -> dict:
