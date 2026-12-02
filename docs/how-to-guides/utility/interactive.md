@@ -154,6 +154,10 @@ The annotation on each chart, from the figure shown with `show(interactive=True)
 | :-- | :-- |
 | ![A sankey chart with a hovered link](../../assets/imgs/hover-sankey.png) | ![A treemap with a hovered tile](../../assets/imgs/hover-treemap.png) |
 
+| **Forest Chart** — a hovered estimate | |
+| :-- | :-- |
+| ![A forest chart with a hovered estimate](../../assets/imgs/hover-forest.png) | |
+
 ## Real-World Examples
 
 The examples below are the three questions the interactive view is opened for most often. Each is a snippet to run in a notebook with the `interactive` extra installed; the site cannot run them, so they are shown as code.

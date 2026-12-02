@@ -853,6 +853,8 @@ class BAR_MARK(Domain):
     A lollipop is a thin stem from zero to the value with a dot at its end;
     it shows a many-category ranking with less ink than filled bars.
 
+    ![BAR_MARK at a glance](../assets/imgs/const-bar-mark.svg){ width="100%" }
+
     Examples:
         >>> from datachart.constants import BAR_MARK
         >>> BAR_MARK.DEFAULT
@@ -1335,6 +1337,8 @@ class HEATMAP_ORDER(Domain):
     (average linkage on Euclidean distance) of its rows or columns, so a
     matrix that holds blocks shows them as blocks. The `x` and `y` labels
     move with their columns and rows.
+
+    ![HEATMAP_ORDER at a glance](../assets/imgs/const-heatmap-order.svg){ width="100%" }
 
     Examples:
         >>> from datachart.constants import HEATMAP_ORDER
