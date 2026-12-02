@@ -22,6 +22,7 @@ from ..validate import (
 )
 from ..config_helpers import (
     get_bar_style,
+    get_corner_radius,
     get_hline_style,
     get_lollipop_style,
     get_gantt_style,
@@ -56,6 +57,7 @@ from .base import (
     LengthFromZeroMixin,
     MARKER_ROLE_ORDER,
     NO_LEGEND,
+    RoundedBar,
     TEXT_ANNOTATION_ZORDER,
     UnclippedMarksMixin,
     ValueLabel,
@@ -152,6 +154,7 @@ class BarLayer(LengthFromZeroMixin, BarSlotMixin, Layer):
         # a pyramid's band labels by category position, named at draw
         self.band_labels = None
         self.bar_style = get_bar_style(self.style, self.is_horizontal)
+        self.corner_radius = get_corner_radius(self.style, "plot_bar_corner_radius")
         self.show_yerr = self.settings.get("show_yerr")
         self.record_roles = _record_emphasis(self.chart)
         self._resolve_value_labels()
@@ -246,6 +249,12 @@ class BarLayer(LengthFromZeroMixin, BarSlotMixin, Layer):
             **error_range,
             **bar_style,
         )
+        if self.corner_radius:
+            # inside a stack only the outer segment rounds
+            outer = slot.outer if slot is not None else None
+            for i, bar in enumerate(bars.patches):
+                if outer is None or outer[i]:
+                    RoundedBar.adopt(bar, self.corner_radius, self.is_horizontal)
         self._etch(bars.patches)
         roles = self._record_roles(ctx.emphasis, len(bars))
         self._apply_patch_emphasis(bars.patches, roles)

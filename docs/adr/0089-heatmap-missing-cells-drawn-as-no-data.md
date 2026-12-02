@@ -1,5 +1,6 @@
 ---
 status: accepted
+amended-by: [0101]
 ---
 
 # A missing heatmap cell is drawn as a hatched "No data" cell, named beside the colorbar

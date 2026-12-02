@@ -9,7 +9,13 @@ import numpy as np
 import matplotlib.pyplot as plt
 import matplotlib.ticker as mticker
 from matplotlib.ticker import MaxNLocator
-from matplotlib.collections import LineCollection, PathCollection, PolyCollection
+from matplotlib.collections import (
+    Collection,
+    LineCollection,
+    PathCollection,
+    PolyCollection,
+)
+from matplotlib.path import Path
 from matplotlib.colors import (
     CenteredNorm,
     LinearSegmentedColormap,
@@ -35,6 +41,7 @@ from ..config_helpers import (
     resolve_font_family,
     get_heatmap_style,
     get_heatmap_font_style,
+    get_corner_radius,
     get_heatmap_edge_style,
     get_heatmap_missing_style,
     get_calendar_month_line_style,
@@ -70,7 +77,9 @@ from .base import (
     _fit_outside_legend,
     _format_value,
     _keep_role,
+    _points_to_px,
     _px_to_points,
+    _rounded_outline,
     _scalar,
     _span_text,
     _step_label,
@@ -332,6 +341,46 @@ def cell_squares(mask: np.ndarray) -> PolyCollection:
     return PolyCollection([CELL_SQUARE + (col, row) for row, col in zip(rows, cols)])
 
 
+class RoundedTiles(PathCollection):
+    """Heatmap cells as rounded tiles, rebuilt in display space when read.
+
+    Each tile is its cell inset by half the `gap` on every side, so
+    neighbours sit `gap` points apart and the axes face shows between them.
+    The corners round to `radius` points, at most half the tile's shorter
+    side, so the radius holds at any figure size and dpi.
+    """
+
+    def __init__(self, mask: np.ndarray, radius: float, gap: float):
+        rows, cols = np.nonzero(mask)
+        self.centres = np.column_stack([cols, rows]).astype(float)
+        self.radius, self.gap = radius, gap
+        super().__init__([Path(CELL_SQUARE + centre) for centre in self.centres])
+
+    def get_paths(self) -> list:
+        squares = super().get_paths()
+        if self.axes is None:
+            return squares
+        # the outlines are built in display space, then carried back to data
+        transform = self.get_transform()
+        inverse = transform.inverted()
+        inset = _points_to_px(self.axes, self.gap) / 2
+        radius = _points_to_px(self.axes, self.radius)
+        paths = []
+        for centre in self.centres:
+            ends = transform.transform([centre - 0.5, centre + 0.5])
+            low, high = ends.min(axis=0) + inset, ends.max(axis=0) - inset
+            # a gap wider than the cell leaves a tile of no size at its centre
+            middle = (low + high) / 2
+            low, high = np.minimum(low, middle), np.maximum(high, middle)
+            side = min(high - low) / 2
+            corners = np.array(
+                [low, (high[0], low[1]), high, (low[0], high[1])], dtype=float
+            )
+            outline = _rounded_outline(corners, [min(radius, side)] * 4)
+            paths.append(inverse.transform_path(outline))
+        return paths
+
+
 def _luminance(rgba) -> float:
     """The perceived brightness of a color, 0 (black) to 1 (white)."""
 
@@ -389,6 +438,8 @@ class HeatmapLayer(Layer):
     style_prefix = "plot_heatmap"
     # missing cells draw in the theme's no-data style (#355)
     draws_missing_cells = True
+    # the cells may round their corners as tiles (#389)
+    rounds_cells = True
 
     def _resolve_style(self):
         self.show_colorbar = self.settings.get("show_colorbar")
@@ -404,6 +455,11 @@ class HeatmapLayer(Layer):
         self.heatmap_style = heatmap_style
         self.font_style = get_heatmap_font_style(self.style, self.style_prefix)
         self.edge_style = get_heatmap_edge_style(self.style, self.style_prefix)
+        self.corner_radius = (
+            get_corner_radius(self.style, "plot_heatmap_corner_radius")
+            if self.rounds_cells
+            else 0.0
+        )
         self.missing_style = (
             get_heatmap_missing_style(self.style) if self.draws_missing_cells else {}
         )
@@ -489,6 +545,14 @@ class HeatmapLayer(Layer):
         width, height = np.abs(corners[1] - corners[0])
         return _px_to_points(ax, min(width, height) / 2)
 
+    def _cells(self, mask: np.ndarray) -> Collection:
+        """The cells at true `mask` entries: squares, or rounded tiles when set."""
+
+        if not self.corner_radius:
+            return cell_squares(mask)
+        gap = self.edge_style.get("linewidth") or 0.0
+        return RoundedTiles(mask, self.corner_radius, gap)
+
     def draw(self, ax, ctx):
         data = self.z
 
@@ -506,12 +570,15 @@ class HeatmapLayer(Layer):
             self._draw_missing_cells(ax, im)
         if self.value_etch_steps:
             self._draw_cell_steps(ax, im)
+        elif self.corner_radius:
+            self._draw_cell_tiles(ax, im)
         self._draw_cell_emphasis(ax)
 
         if self.show_cell_values:
             self._draw_cell_values(ax, im, ctx)
 
-        if self.edge_style.get("linewidth"):
+        # rounded tiles leave the gap in place of the borders
+        if self.edge_style.get("linewidth") and not self.corner_radius:
             self._draw_cell_borders(ax, len(data), len(data[0]))
 
         no_data = self._no_data_handle() if self.show_colorbar else None
@@ -522,6 +589,11 @@ class HeatmapLayer(Layer):
             _draw_colorbar(
                 ax, im, self.colorbar, ctx.aspect_locked, self.vcenter, no_data
             )
+
+        if self.corner_radius and not self.value_etch_steps:
+            # cleared after the colorbar, which copies the image's alpha;
+            # the clear image stays the hover target
+            im.set_alpha(np.zeros(np.shape(data)))
 
         self._draw_frame(ax)
 
@@ -538,9 +610,32 @@ class HeatmapLayer(Layer):
         # a muted cell keeps its fade (ADR 0045)
         alpha = self._cell_style().get("alpha")
         alphas = np.broadcast_to(1.0 if alpha is None else alpha, values.shape)
-        self._draw_value_steps(ax, steps, cell_squares, im.get_zorder(), alphas)
+        self._draw_value_steps(ax, steps, self._cells, im.get_zorder(), alphas)
         # an array: the image may already hold the per-cell fade array
         im.set_alpha(np.zeros(values.shape))
+
+    def _draw_cell_tiles(self, ax, im) -> None:
+        """The cells as rounded tiles over the image, which `draw` clears last.
+
+        Each tile takes its cell's colour and fade from the image; a missing
+        cell gets no tile, so the no-data tiles beneath show.
+        """
+
+        im.autoscale_None()
+        values = np.ma.masked_invalid(np.asarray(self.z, dtype=float))
+        present = ~np.ma.getmaskarray(values)
+        faces = im.cmap(im.norm(values))
+        alpha = self._cell_style().get("alpha")
+        faces[..., 3] *= np.broadcast_to(1.0 if alpha is None else alpha, values.shape)
+        tiles = self._cells(present)
+        tiles.set(
+            facecolor=faces[present],
+            edgecolor="none",
+            linewidth=0,
+            zorder=im.get_zorder(),
+            gid="cell-tiles",
+        )
+        ax.add_collection(tiles, autolim=False)
 
     def _draw_missing_cells(self, ax, im) -> None:
         """The missing cells as one hatched collection under the image.
@@ -551,7 +646,7 @@ class HeatmapLayer(Layer):
         missing = self._missing_mask()
         if not missing.any():
             return
-        cells = cell_squares(missing)
+        cells = self._cells(missing)
         cells.set(
             **self._missing_look(),
             # the no-data cells recede with the faded cells (ADR 0045)
@@ -727,6 +822,24 @@ class HeatmapLayer(Layer):
         width = HIGHLIGHT_WIDTH_SCALE * max(
             self.edge_style.get("linewidth") or 0, self.frame_width
         )
+        if self.corner_radius:
+            # a rounded tile is outlined along its own curve
+            picked = np.array(
+                [
+                    [role == EMPHASIS_HIGHLIGHT for role in row]
+                    for row in self.cell_roles
+                ]
+            )
+            if picked.any():
+                outline = self._cells(picked)
+                outline.set(
+                    facecolor="none",
+                    edgecolor=self.highlight_color,
+                    linewidth=width,
+                    zorder=2,
+                )
+                ax.add_collection(outline, autolim=False)
+            return
         for i, row in enumerate(self.cell_roles):
             for j, role in enumerate(row):
                 if role != EMPHASIS_HIGHLIGHT:
@@ -835,6 +948,8 @@ class CalendarHeatmapLayer(HeatmapLayer):
     style_prefix = "plot_calendar_heatmap"
     # a day without a value stays blank (#355 leaves the calendar out)
     draws_missing_cells = False
+    # calendar days stay square whatever the heatmap radius (#389)
+    rounds_cells = False
 
     def _resolve_style(self):
         self.week_start = (
