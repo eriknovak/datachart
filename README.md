@@ -115,7 +115,7 @@ rng = np.random.default_rng(0)
 
 line = LineChart(
     [[{"x": x, "y": 50 + a * np.sin(x / 3) + x} for x in range(21)] for a in (20, 12, 5)],
-    title="Line", subtitle=["Run 1", "Run 2", "Run 3"], show_legend=True,
+    title="Line", subtitle=["Model A", "Model B", "Model C"], show_legend=True,
 )
 bars = BarChart(
     [[{"label": f"Bench {b}", "y": y} for b, y in zip("ABCD", ys)]
@@ -125,7 +125,7 @@ bars = BarChart(
 scatter = ScatterChart(
     [[{"x": x, "y": y} for x, y in zip(rng.normal(cx, 1.2, 60), rng.normal(cy, 1, 60))]
      for cx, cy in ((3, 4), (7, 7), (10, 3))],
-    title="Scatter", subtitle=["C1", "C2", "C3"], show_legend=True,
+    title="Scatter", subtitle=["Model A", "Model B", "Model C"], show_legend=True,
 )
 
 # Panel overlays figures on one axes; the line gets its own y-axis on the right

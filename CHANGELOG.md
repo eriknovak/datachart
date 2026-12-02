@@ -1,3 +1,36 @@
+### datachart-1.1.0 (2026-12-02)
+
+**New Features**
+
+- Added `ForestChart`: an estimate and its interval per row, with group blocks, a value column, margin bands, sorting within groups, and a vertical form
+- `BarChart` draws lollipops (a thin stem from zero and a dot at the value) with `bar_mark=BAR_MARK.LOLLIPOP`
+- `ScatterChart` colours a numeric `hue` on a sequential colormap with a colourbar, and `regression_mode=REGRESSION_MODE.GROUP` fits one regression line and correlation per hue group
+- `Heatmap` reorders rows, columns, or both by hierarchical clustering with `order` (`HEATMAP_ORDER`), and draws missing cells in a hatched, muted-grey no-data style
+- `Histogram` and the `RadialChart` histogram accept NumPy bin rules such as `"auto"` and `"fd"` in `num_bins` (`HISTOGRAM_BINS`)
+- `BoxPlot`, `ViolinPlot`, and `RaincloudPlot` print the sample size under each category label with `show_count`
+- `Grid` gives the same series label the same colour in every cell
+- Themes installed as packages register themselves through the `datachart.themes` and `datachart.default_theme` entry points
+- A warning when a user axis limit cuts bars off from zero, and when category names overlap; overlapping ordinal category ticks are thinned
+
+**Visual Changes**
+
+These change how charts look, not how they are called (see `docs/versioning.md`).
+
+- Titles, subtitles, and `Grid` cell titles align on the left edge of the plot area in every predefined theme; `font_title_alignment=TITLE_ALIGN.CENTER` centres them over the plot area instead
+- Readable text is at least 10.5 pt in every predefined theme; heatmap and calendar cell values are left out with one warning when the widest does not fit, and scatter matrix ticks fit their cells
+- Default value labels round to three significant figures
+- Reference lines without a colour draw in the theme's text colour instead of the first series colour
+- Scatter bubble area is proportional to the value, and small bubbles draw on top of large ones
+
+**Bug Fixes**
+
+- Bar and lollipop value labels land on the mark under a reversed value axis
+
+**Documentation**
+
+- New guide sections for each feature above, figures for the new constants, and regenerated gallery, home-page, constant, and hover images under the new look
+- Context7 rules for AI assistants, and issue templates for bug reports, features, and docs
+
 ### datachart-1.0.0 (2026-09-29)
 
 **Breaking Changes**

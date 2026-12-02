@@ -29,6 +29,7 @@ from datachart.charts import (
     CalendarHeatmap,
     ContourChart,
     DumbbellChart,
+    ForestChart,
     GanttChart,
     Heatmap,
     HexbinChart,
@@ -197,7 +198,7 @@ def histogram():
 
 def box():
     figure = BoxPlot(data=GROUP_DATA, xlabel="Group", ylabel="Score", figsize=FIGSIZE)
-    _hover(figure, figure.axes[0], 2, float(np.median(GROUPS["Treatment"])))
+    _hover(figure, figure.axes[0], 1, float(np.median(GROUPS["Treatment"])))
     _save(figure, "box")
 
 
@@ -205,7 +206,7 @@ def violin():
     figure = ViolinPlot(
         data=GROUP_DATA, xlabel="Group", ylabel="Score", figsize=FIGSIZE
     )
-    _hover(figure, figure.axes[0], 2.05, float(np.median(GROUPS["Treatment"])))
+    _hover(figure, figure.axes[0], 1.05, float(np.median(GROUPS["Treatment"])))
     _save(figure, "violin")
 
 
@@ -225,7 +226,7 @@ def raincloud():
     figure = RaincloudPlot(
         data=GROUP_DATA, xlabel="Group", ylabel="Score", figsize=FIGSIZE
     )
-    _hover(figure, figure.axes[0], 2.2, float(np.median(GROUPS["Treatment"])))
+    _hover(figure, figure.axes[0], 1.2, float(np.median(GROUPS["Treatment"])))
     _save(figure, "raincloud")
 
 
@@ -447,6 +448,21 @@ def dumbbell():
     _save(figure, "dumbbell")
 
 
+def forest():
+    figure = ForestChart(
+        data=[
+            {"label": "SSJ500k", "estimate": -1.2, "low": -3.4, "high": 0.9},
+            {"label": "Janes-Tag", "estimate": -3.8, "low": -6.7, "high": -0.8},
+            {"label": "SloREL", "estimate": 1.5, "low": -0.9, "high": 4.2},
+        ],
+        xlabel="Difference (F1 points)",
+        figsize=FIGSIZE,
+    )
+    points, _ = _target(figure, matplotlib.collections.PathCollection)
+    _hover(figure, figure.axes[0], *points.get_offsets()[1])
+    _save(figure, "forest")
+
+
 def scattermatrix():
     figure = ScatterMatrix(
         data={
@@ -492,6 +508,7 @@ def main():
         pyramid,
         gantt,
         dumbbell,
+        forest,
         radial,
         histogram,
         box,
