@@ -8486,6 +8486,7 @@ Every customization is either a keyword argument of `ViolinPlot` or a `plot_viol
 | compare two subgroups within each violin             | `split`, `show_legend`                                                    | [Split violins](#split-violins)                                                                         |
 | title and place the legend                           | `legend`                                                                  | [Legend](#legend)                                                                                       |
 | print the median of each violin                      | `show_values`, `value_format`                                             | [Value labels](#value-labels)                                                                           |
+| show the number of values behind each violin         | `show_count`                                                              | [Sample size](#sample-size)                                                                             |
 | change the body fill, edge, width, or hatch          | `style={"plot_violin_color": ..., "plot_violin_width": ...}`              | [Violin style](#violin-style)                                                                           |
 | style the inner marks and the median dot             | `style={"plot_violin_inner_color": ..., "plot_violin_median_color": ...}` | [Violin style](#violin-style)                                                                           |
 | draw the violins horizontally                        | `orientation`                                                             | [Horizontal violins](#horizontal-violins)                                                               |
@@ -8675,6 +8676,24 @@ ViolinPlot(
     figsize=FIG_SIZE.FULL_SHORT,
     show_grid=SHOW_GRID.Y,
     ymax=7000,
+).show()
+```
+
+### Sample size
+
+A violin drawn from 8 values looks as smooth as one drawn from 1,000, because the density estimate fills in the shape between the values. `show_count=True` adds the number of values behind each violin under its label, as `n = 151`, with a thousands separator for large groups. Only finite values count: a `None`, NaN or infinite value is left out of the count, as it is left out of the body. The counts follow the violins through `sort` and `orientation`, are added to any `xticklabels` you pass, and stay in a [Panel](https://eriknovak.github.io/datachart/dev/how-to-guides/utility/panel/index.md) or a [Grid](https://eriknovak.github.io/datachart/dev/how-to-guides/utility/grid/index.md). Subplots that share the group axis share one set of tick labels, so there the counts are dropped with a warning. Here the counts show that the Chinstrap body, as smooth as the others, rests on 68 penguins, fewer than half of the 151 Adelie.
+
+```
+ViolinPlot(
+    data=penguins,
+    # add the number of penguins under each species
+    show_count=True,
+    title="Body mass of Palmer penguins, with the penguin counts",
+    xlabel="Species",
+    ylabel="Body mass (g)",
+    yticks_format="{x:,.0f}",
+    figsize=FIG_SIZE.FULL_SHORT,
+    show_grid=SHOW_GRID.Y,
 ).show()
 ```
 
@@ -9920,6 +9939,7 @@ Every customization is either a keyword argument of `RaincloudPlot` or an attrib
 | jitter the rain instead of packing it              | `swarm_mode`, `jitter`                                                                | [Rain modes](#rain-modes)                                                                               |
 | hide the box outliers                              | `show_outliers`                                                                       | [Box outliers](#box-outliers)                                                                           |
 | print each group's median, min and max             | `show_values`, `value_format`                                                         | [Value labels](#value-labels)                                                                           |
+| show the number of values behind each group        | `show_count`                                                                          | [Sample size](#sample-size)                                                                             |
 | draw the rainclouds horizontally                   | `orientation`                                                                         | [Horizontal rainclouds](#horizontal-rainclouds)                                                         |
 | highlight some groups, mute the rest               | `emphasis`, `emphasis_rule`                                                           | [Emphasis](#emphasis)                                                                                   |
 | mark a threshold or shade a range                  | `hlines`, `dlines`, `vlines`, `hspans`, `vspans`                                      | [Reference lines and bands](#reference-lines-and-bands)                                                 |
@@ -10089,6 +10109,24 @@ RaincloudPlot(
     xlabel="Species",
     ylabel="Body mass (g)",
     figsize=FIG_SIZE.FULL_MEDIUM,
+    show_grid=SHOW_GRID.Y,
+    show_outliers=False,
+).show()
+```
+
+### Sample size
+
+The rain already shows how many values a group holds, but only roughly: a dense rain of 120 and one of 150 look alike. `show_count=True` adds the exact number under each group's label, as `n = 151`, with a thousands separator for large groups. Only finite values count: a `None`, NaN or infinite value is left out of the count, as it is left out of the rain, box and cloud. The counts follow the groups through `orientation`, are added to any `xticklabels` you pass, and stay in a [Panel](https://eriknovak.github.io/datachart/dev/how-to-guides/utility/panel/index.md) or a [Grid](https://eriknovak.github.io/datachart/dev/how-to-guides/utility/grid/index.md). Subplots that share the group axis share one set of tick labels, so there the counts are dropped with a warning. Here they put numbers on what the rain suggests: 151 Adelie, 68 Chinstrap and 123 Gentoo penguins.
+
+```
+RaincloudPlot(
+    data=chart_data,
+    # add the number of penguins under each species
+    show_count=True,
+    title="Body mass of Palmer penguins, with the penguin counts",
+    xlabel="Species",
+    ylabel="Body mass (g)",
+    figsize=FIG_SIZE.FULL_SHORT,
     show_grid=SHOW_GRID.Y,
     show_outliers=False,
 ).show()
@@ -19244,6 +19282,15 @@ with config.override(color_general_multiple=["#0B3954", "#FF6663", "#E0FF4F"]):
 config.reset()
 ```
 
+The titles follow the theme too. Every predefined theme aligns the figure title, the subplot subtitles and the [Grid](https://eriknovak.github.io/datachart/dev/how-to-guides/utility/grid/index.md) cell titles on the left edge of the plot area, so the title, the subtitles and the plot share one edge; a y-axis label, a legend or a colorbar beside the plot never moves it. `font_title_alignment` sets the edge with a [TITLE_ALIGN](https://eriknovak.github.io/datachart/dev/references/constants/#datachart.constants.TITLE_ALIGN) member: `LEFT` (the default) or `CENTER`, which centres each title over the plot area instead. There is no chart parameter for it, and a title takes the alignment of the theme it was built under, so set it before the charts are made, here with `override`:
+
+```
+from datachart.constants import TITLE_ALIGN
+
+with config.override(font_title_alignment=TITLE_ALIGN.CENTER):
+    demo().show()
+```
+
 ## Building Your Own Theme
 
 A custom theme is a dictionary of the attributes that differ from the default theme. `register_theme` fills the rest from the default theme and rejects unknown names, so a theme can be as short as one palette. To build on another predefined theme instead, spread it first: `{**MINIMAL_THEME, ...}` with the dictionaries of the [themes](https://eriknovak.github.io/datachart/dev/references/themes/index.md) module.
@@ -20585,6 +20632,10 @@ The annotation on each chart, from the figure shown with `show(interactive=True)
 | **Sankey Chart** — a hovered link | **Treemap** — a hovered tile |
 | --------------------------------- | ---------------------------- |
 |                                   |                              |
+
+| **Forest Chart** — a hovered estimate |     |
+| ------------------------------------- | --- |
+|                                       |     |
 
 ## Real-World Examples
 

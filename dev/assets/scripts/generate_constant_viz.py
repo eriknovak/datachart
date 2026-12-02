@@ -50,6 +50,7 @@ from datachart.constants import (
     ARROW_STYLE,
     ASPECT_RATIO,
     BANDWIDTH,
+    BAR_MARK,
     BAR_MODE,
     LINE_LABEL_POSITION,
     BUMP_RANK,
@@ -67,6 +68,7 @@ from datachart.constants import (
     GANTT_SORT_KEY,
     GANTT_VALUE,
     HATCH_STYLE,
+    HEATMAP_ORDER,
     HEXBIN_REDUCE,
     HISTOGRAM_BINS,
     HISTOGRAM_TYPE,
@@ -715,6 +717,25 @@ def bar_mode():
     chart_grid(figs, "const-bar-mode.svg", 2.2)
 
 
+def bar_mark():
+    members = [("BAR", BAR_MARK.BAR), ("LOLLIPOP", BAR_MARK.LOLLIPOP)]
+    ranking = [
+        {"label": label, "y": y}
+        for label, y in zip("abcdefgh", [9, 8, 7, 7, 5, 4, 3, 2])
+    ]
+    figs = [
+        BarChart(data=ranking, bar_mark=value, title=f"BAR_MARK.{label}")
+        for label, value in members
+    ]
+    chart_grid(
+        figs,
+        "const-bar-mark.svg",
+        2.4,
+        footnote="The same ranking: a lollipop draws a thin stem from zero "
+        "and a dot at the value.",
+    )
+
+
 AREA_SERIES = [
     [{"x": x, "y": y} for x, y in enumerate(ys)]
     for ys in ([2, 3, 4, 4, 5, 6], [3, 2, 3, 4, 3, 2], [1, 2, 2, 3, 4, 5])
@@ -874,7 +895,7 @@ def violin_inner():
         )
         for label, value in members
     ]
-    chart_grid(figs, "const-violin-inner.svg", 2.2)
+    chart_grid(figs, "const-violin-inner.svg", 4.4, cols=2)
 
 
 def bandwidth():
@@ -885,7 +906,12 @@ def bandwidth():
         ("1.0", 1.0),
     ]
     figs = [
-        ViolinPlot(data=_violin_data(), bandwidth=value, inner=VIOLIN_INNER.NO_INNER, title=label)
+        ViolinPlot(
+            data=_violin_data(),
+            bandwidth=value,
+            inner=VIOLIN_INNER.NO_INNER,
+            title=label,
+        )
         for label, value in members
     ]
     chart_grid(
@@ -1102,7 +1128,8 @@ def radial_type():
     chart_grid(
         figs,
         "const-radial-type.svg",
-        2.2,
+        5.2,
+        cols=2,
         footnote="LINE, BAR, and SCATTER place labels evenly around the circle; "
         "HISTOGRAM bins numeric degrees over [0, 360).",
     )
@@ -1226,6 +1253,39 @@ def normalize():
         cols=4,
         footnote="The first five norms share one grid of positive values; "
         "CENTERED and TWOSLOPE hold zero in the middle of a signed one.",
+    )
+
+
+def heatmap_order():
+    members = [
+        ("INPUT", HEATMAP_ORDER.INPUT),
+        ("CLUSTER_ROWS", HEATMAP_ORDER.CLUSTER_ROWS),
+        ("CLUSTER_COLUMNS", HEATMAP_ORDER.CLUSTER_COLUMNS),
+        ("CLUSTER", HEATMAP_ORDER.CLUSTER),
+    ]
+    # two row blocks and two column blocks, interleaved in the input order
+    rng = np.random.default_rng(3)
+    row_block = np.array([0, 1, 0, 1, 0, 1])
+    col_block = np.array([0, 1, 0, 1, 0, 1])
+    z = 0.15 + 0.7 * (row_block[:, None] == col_block[None, :])
+    z = (z + rng.normal(0, 0.06, z.shape)).round(2)
+    data = {"z": z.tolist(), "x": list("abcdef"), "y": list("ABCDEF")}
+    figs = [
+        Heatmap(
+            data=data,
+            order=value,
+            show_colorbar=False,
+            title=f"HEATMAP_ORDER.{label}",
+        )
+        for label, value in members
+    ]
+    chart_grid(
+        figs,
+        "const-heatmap-order.svg",
+        5.2,
+        cols=2,
+        footnote="The same matrix: clustering moves alike rows and columns "
+        "together, and the labels move with them.",
     )
 
 
@@ -1754,6 +1814,7 @@ def main():
     value_format()
     colorbar_location()
     bar_mode()
+    bar_mark()
     baseline()
     histogram_type()
     histogram_bins()
@@ -1772,6 +1833,7 @@ def main():
     show_grid()
     scale()
     normalize()
+    heatmap_order()
     emphasis()
     aspect_ratio()
     date_format()

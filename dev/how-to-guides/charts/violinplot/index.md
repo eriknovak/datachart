@@ -44,6 +44,7 @@ Every customization is either a keyword argument of `ViolinPlot` or a `plot_viol
 | compare two subgroups within each violin             | `split`, `show_legend`                                                    | [Split violins](#split-violins)                                                                         |
 | title and place the legend                           | `legend`                                                                  | [Legend](#legend)                                                                                       |
 | print the median of each violin                      | `show_values`, `value_format`                                             | [Value labels](#value-labels)                                                                           |
+| show the number of values behind each violin         | `show_count`                                                              | [Sample size](#sample-size)                                                                             |
 | change the body fill, edge, width, or hatch          | `style={"plot_violin_color": ..., "plot_violin_width": ...}`              | [Violin style](#violin-style)                                                                           |
 | style the inner marks and the median dot             | `style={"plot_violin_inner_color": ..., "plot_violin_median_color": ...}` | [Violin style](#violin-style)                                                                           |
 | draw the violins horizontally                        | `orientation`                                                             | [Horizontal violins](#horizontal-violins)                                                               |
@@ -233,6 +234,24 @@ ViolinPlot(
     figsize=FIG_SIZE.FULL_SHORT,
     show_grid=SHOW_GRID.Y,
     ymax=7000,
+).show()
+```
+
+### Sample size
+
+A violin drawn from 8 values looks as smooth as one drawn from 1,000, because the density estimate fills in the shape between the values. `show_count=True` adds the number of values behind each violin under its label, as `n = 151`, with a thousands separator for large groups. Only finite values count: a `None`, NaN or infinite value is left out of the count, as it is left out of the body. The counts follow the violins through `sort` and `orientation`, are added to any `xticklabels` you pass, and stay in a [Panel](https://eriknovak.github.io/datachart/dev/how-to-guides/utility/panel/index.md) or a [Grid](https://eriknovak.github.io/datachart/dev/how-to-guides/utility/grid/index.md). Subplots that share the group axis share one set of tick labels, so there the counts are dropped with a warning. Here the counts show that the Chinstrap body, as smooth as the others, rests on 68 penguins, fewer than half of the 151 Adelie.
+
+```
+ViolinPlot(
+    data=penguins,
+    # add the number of penguins under each species
+    show_count=True,
+    title="Body mass of Palmer penguins, with the penguin counts",
+    xlabel="Species",
+    ylabel="Body mass (g)",
+    yticks_format="{x:,.0f}",
+    figsize=FIG_SIZE.FULL_SHORT,
+    show_grid=SHOW_GRID.Y,
 ).show()
 ```
 

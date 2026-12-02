@@ -148,6 +148,10 @@ The annotation on each chart, from the figure shown with `show(interactive=True)
 | --------------------------------- | ---------------------------- |
 |                                   |                              |
 
+| **Forest Chart** — a hovered estimate |     |
+| ------------------------------------- | --- |
+|                                       |     |
+
 ## Real-World Examples
 
 The examples below are the three questions the interactive view is opened for most often. Each is a snippet to run in a notebook with the `interactive` extra installed; the site cannot run them, so they are shown as code.

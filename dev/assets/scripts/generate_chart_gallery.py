@@ -61,6 +61,9 @@ from datachart.charts import (
 OUT = pathlib.Path(__file__).resolve().parents[1] / "imgs"
 FIGSIZE = (4.8, 3.2)
 DPI = 150
+# the grid card is drawn this many times larger and saved at that much less
+# dpi: each cell gets a whole card's room, so text keeps its 10.5 pt floor
+GRID_SCALE = 1.5
 
 rng = np.random.default_rng(11)
 YEARS = list(range(2016, 2025))
@@ -620,7 +623,7 @@ def panel():
 def grid():
     return Grid(
         [[line(), bar()], [scatter(), box()]],
-        figsize=(FIGSIZE[0], FIGSIZE[1] * 1.15),
+        figsize=(FIGSIZE[0] * GRID_SCALE, FIGSIZE[1] * 1.15 * GRID_SCALE),
     )
 
 
@@ -803,24 +806,28 @@ def _home_theme(i):
     return HOME_LIGHT[(i - i // 3) % len(HOME_LIGHT)]
 
 
-def _save(figure, path):
+def _save(figure, path, dpi=DPI):
     if isinstance(figure, Image.Image):
         figure.save(path)
     else:
         figure.savefig(
-            path, dpi=DPI, bbox_inches="tight", facecolor=figure.get_facecolor()
+            path, dpi=dpi, bbox_inches="tight", facecolor=figure.get_facecolor()
         )
     plt.close("all")
     print(path.name)
 
 
+def _dpi(chart):
+    return DPI / GRID_SCALE if chart is grid else DPI
+
+
 def main():
     for chart in CHARTS + UTILITIES + STYLING:
         config.set_theme(THEME.DEFAULT)
-        _save(chart(), OUT / f"gallery-{chart.__name__}.png")
+        _save(chart(), OUT / f"gallery-{chart.__name__}.png", _dpi(chart))
     for i, chart in enumerate(HOME):
         config.set_theme(getattr(THEME, _home_theme(i)))
-        _save(chart(), OUT / f"home-{chart.__name__}.png")
+        _save(chart(), OUT / f"home-{chart.__name__}.png", _dpi(chart))
     config.set_theme(THEME.DEFAULT)
 
 

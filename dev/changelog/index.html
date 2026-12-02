@@ -84,7 +84,7 @@
     <div data-md-component="skip">
       
         
-        <a href="#datachart-100-2026-09-29" class="md-skip">
+        <a href="#datachart-110-2026-12-02" class="md-skip">
           Skip to content
         </a>
       
@@ -4155,6 +4155,17 @@
     <ul class="md-nav__list" data-md-component="toc" data-md-scrollfix>
       
         <li class="md-nav__item">
+  <a href="#datachart-110-2026-12-02" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        datachart-1.1.0 (2026-12-02)
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
   <a href="#datachart-100-2026-09-29" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -4494,6 +4505,17 @@
     <ul class="md-nav__list" data-md-component="toc" data-md-scrollfix>
       
         <li class="md-nav__item">
+  <a href="#datachart-110-2026-12-02" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        datachart-1.1.0 (2026-12-02)
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
   <a href="#datachart-100-2026-09-29" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -4765,6 +4787,37 @@
 
   <h1>Changelog</h1>
 
+<h3 id="datachart-110-2026-12-02">datachart-1.1.0 (2026-12-02)</h3>
+<p><strong>New Features</strong></p>
+<ul>
+<li>Added <code>ForestChart</code>: an estimate and its interval per row, with group blocks, a value column, margin bands, sorting within groups, and a vertical form</li>
+<li><code>BarChart</code> draws lollipops (a thin stem from zero and a dot at the value) with <code>bar_mark=BAR_MARK.LOLLIPOP</code></li>
+<li><code>ScatterChart</code> colours a numeric <code>hue</code> on a sequential colormap with a colourbar, and <code>regression_mode=REGRESSION_MODE.GROUP</code> fits one regression line and correlation per hue group</li>
+<li><code>Heatmap</code> reorders rows, columns, or both by hierarchical clustering with <code>order</code> (<code>HEATMAP_ORDER</code>), and draws missing cells in a hatched, muted-grey no-data style</li>
+<li><code>Histogram</code> and the <code>RadialChart</code> histogram accept NumPy bin rules such as <code>"auto"</code> and <code>"fd"</code> in <code>num_bins</code> (<code>HISTOGRAM_BINS</code>)</li>
+<li><code>BoxPlot</code>, <code>ViolinPlot</code>, and <code>RaincloudPlot</code> print the sample size under each category label with <code>show_count</code></li>
+<li><code>Grid</code> gives the same series label the same colour in every cell</li>
+<li>Themes installed as packages register themselves through the <code>datachart.themes</code> and <code>datachart.default_theme</code> entry points</li>
+<li>A warning when a user axis limit cuts bars off from zero, and when category names overlap; overlapping ordinal category ticks are thinned</li>
+</ul>
+<p><strong>Visual Changes</strong></p>
+<p>These change how charts look, not how they are called (see <code>docs/versioning.md</code>).</p>
+<ul>
+<li>Titles, subtitles, and <code>Grid</code> cell titles align on the left edge of the plot area in every predefined theme; <code>font_title_alignment=TITLE_ALIGN.CENTER</code> centres them over the plot area instead</li>
+<li>Readable text is at least 10.5 pt in every predefined theme; heatmap and calendar cell values are left out with one warning when the widest does not fit, and scatter matrix ticks fit their cells</li>
+<li>Default value labels round to three significant figures</li>
+<li>Reference lines without a colour draw in the theme's text colour instead of the first series colour</li>
+<li>Scatter bubble area is proportional to the value, and small bubbles draw on top of large ones</li>
+</ul>
+<p><strong>Bug Fixes</strong></p>
+<ul>
+<li>Bar and lollipop value labels land on the mark under a reversed value axis</li>
+</ul>
+<p><strong>Documentation</strong></p>
+<ul>
+<li>New guide sections for each feature above, figures for the new constants, and regenerated gallery, home-page, constant, and hover images under the new look</li>
+<li>Context7 rules for AI assistants, and issue templates for bug reports, features, and docs</li>
+</ul>
 <h3 id="datachart-100-2026-09-29">datachart-1.0.0 (2026-09-29)</h3>
 <p><strong>Breaking Changes</strong></p>
 <ul>

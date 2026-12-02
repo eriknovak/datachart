@@ -42,6 +42,7 @@ Every customization is either a keyword argument of `RaincloudPlot` or an attrib
 | jitter the rain instead of packing it              | `swarm_mode`, `jitter`                                                                | [Rain modes](#rain-modes)                                                                               |
 | hide the box outliers                              | `show_outliers`                                                                       | [Box outliers](#box-outliers)                                                                           |
 | print each group's median, min and max             | `show_values`, `value_format`                                                         | [Value labels](#value-labels)                                                                           |
+| show the number of values behind each group        | `show_count`                                                                          | [Sample size](#sample-size)                                                                             |
 | draw the rainclouds horizontally                   | `orientation`                                                                         | [Horizontal rainclouds](#horizontal-rainclouds)                                                         |
 | highlight some groups, mute the rest               | `emphasis`, `emphasis_rule`                                                           | [Emphasis](#emphasis)                                                                                   |
 | mark a threshold or shade a range                  | `hlines`, `dlines`, `vlines`, `hspans`, `vspans`                                      | [Reference lines and bands](#reference-lines-and-bands)                                                 |
@@ -211,6 +212,24 @@ RaincloudPlot(
     xlabel="Species",
     ylabel="Body mass (g)",
     figsize=FIG_SIZE.FULL_MEDIUM,
+    show_grid=SHOW_GRID.Y,
+    show_outliers=False,
+).show()
+```
+
+### Sample size
+
+The rain already shows how many values a group holds, but only roughly: a dense rain of 120 and one of 150 look alike. `show_count=True` adds the exact number under each group's label, as `n = 151`, with a thousands separator for large groups. Only finite values count: a `None`, NaN or infinite value is left out of the count, as it is left out of the rain, box and cloud. The counts follow the groups through `orientation`, are added to any `xticklabels` you pass, and stay in a [Panel](https://eriknovak.github.io/datachart/dev/how-to-guides/utility/panel/index.md) or a [Grid](https://eriknovak.github.io/datachart/dev/how-to-guides/utility/grid/index.md). Subplots that share the group axis share one set of tick labels, so there the counts are dropped with a warning. Here they put numbers on what the rain suggests: 151 Adelie, 68 Chinstrap and 123 Gentoo penguins.
+
+```
+RaincloudPlot(
+    data=chart_data,
+    # add the number of penguins under each species
+    show_count=True,
+    title="Body mass of Palmer penguins, with the penguin counts",
+    xlabel="Species",
+    ylabel="Body mass (g)",
+    figsize=FIG_SIZE.FULL_SHORT,
     show_grid=SHOW_GRID.Y,
     show_outliers=False,
 ).show()

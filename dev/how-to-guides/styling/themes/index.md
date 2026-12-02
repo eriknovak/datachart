@@ -92,6 +92,15 @@ with config.override(color_general_multiple=["#0B3954", "#FF6663", "#E0FF4F"]):
 config.reset()
 ```
 
+The titles follow the theme too. Every predefined theme aligns the figure title, the subplot subtitles and the [Grid](https://eriknovak.github.io/datachart/dev/how-to-guides/utility/grid/index.md) cell titles on the left edge of the plot area, so the title, the subtitles and the plot share one edge; a y-axis label, a legend or a colorbar beside the plot never moves it. `font_title_alignment` sets the edge with a [TITLE_ALIGN](https://eriknovak.github.io/datachart/dev/references/constants/#datachart.constants.TITLE_ALIGN) member: `LEFT` (the default) or `CENTER`, which centres each title over the plot area instead. There is no chart parameter for it, and a title takes the alignment of the theme it was built under, so set it before the charts are made, here with `override`:
+
+```
+from datachart.constants import TITLE_ALIGN
+
+with config.override(font_title_alignment=TITLE_ALIGN.CENTER):
+    demo().show()
+```
+
 ## Building Your Own Theme
 
 A custom theme is a dictionary of the attributes that differ from the default theme. `register_theme` fills the rest from the default theme and rejects unknown names, so a theme can be as short as one palette. To build on another predefined theme instead, spread it first: `{**MINIMAL_THEME, ...}` with the dictionaries of the [themes](https://eriknovak.github.io/datachart/dev/references/themes/index.md) module.
