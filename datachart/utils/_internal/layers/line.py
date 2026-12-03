@@ -24,6 +24,7 @@ from .base import (
     LengthFromZeroMixin,
     LineStyleCycleMixin,
     MarkClipBox,
+    OverprintMixin,
     POINT_LABEL_PAD,
     POINT_LABEL_SPOTS_VERTICAL,
     PointLabelMixin,
@@ -75,6 +76,7 @@ class LineLayer(
     EndLabelMixin,
     AreaFillMixin,
     LineStyleCycleMixin,
+    OverprintMixin,
     UnclippedMarksMixin,
     Layer,
 ):
@@ -140,6 +142,7 @@ class LineLayer(
         if draw_yerr:
             band = fill(x, y - yerr, y + yerr, **self._resolved_area_style(ctx))
             self._etch([band], wash=False)
+            self._overprint(ctx, [band])
 
         (line,) = plot(x, y, **line_style, label=self.label(ctx))
         self._lines.setdefault(id(ax), []).append(line)
@@ -174,6 +177,7 @@ class LineLayer(
                 fill, ax, x, y, step, self._resolved_area_style(ctx)
             )
             self._etch([area], wash=False)
+            self._overprint(ctx, [area])
 
     @staticmethod
     def _fill_to_floor(fill, ax, x, y, step, area_style):
@@ -406,7 +410,7 @@ class BumpLayer(LineLayer):
         self._draw_end_labels(ax, ctx, x, ranks, _mark_radius(line_style))
 
 
-class StackedAreaLayer(LengthFromZeroMixin, EndLabelMixin, Layer):
+class StackedAreaLayer(LengthFromZeroMixin, EndLabelMixin, OverprintMixin, Layer):
     """One series of a stack; the panel computes its band (ADR 0025)."""
 
     kind = "stackedarea"
@@ -460,6 +464,7 @@ class StackedAreaLayer(LengthFromZeroMixin, EndLabelMixin, Layer):
             label=self.label(ctx),
         )
         self._etch([band], wash=False)
+        self._overprint(ctx, [band])
         # the band picks by containment and reports the point nearest the
         # picked vertex, under its own value, never the stack total
         y = get_chart_data("y", self.chart)

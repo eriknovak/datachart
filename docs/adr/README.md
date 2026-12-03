@@ -92,6 +92,7 @@ adds no tag; one that reverses, narrows, widens or replaces a commitment does.
 - [0091](0091-readable-text-floor.md) — Readable text has a 10.5 pt floor in every predefined theme, and text that does not fit is left out
 - [0099](0099-titles-align-on-the-plot-area.md) — Titles align on the plot area, left by default, through one theme key
 - [0101](0101-rounded-corners-in-display-space.md) — Rounded corners are built in display space, and a rounded heatmap draws tiles
+- [0102](0102-overprint-multiply-composite.md) — Overprinted fills multiply through one rasterized composite per panel
 
 See also 0009, which names the themes for their look, and 0063, which moves the
 theme faces out of the wheel.

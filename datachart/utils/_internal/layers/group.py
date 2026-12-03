@@ -66,6 +66,7 @@ from .base import (
     MARKER_ROLE_ORDER,
     MUTED_WIDTH_SCALE,
     NO_LEGEND,
+    OverprintMixin,
     POINT_LABEL_SPOTS,
     POINT_LABEL_SPOTS_VERTICAL,
     PackedMarksMixin,
@@ -2299,7 +2300,7 @@ RIDGE_ZORDER = 2
 RIDGE_ZORDER_SPAN = 0.9
 
 
-class RidgelineLayer(GroupLayer):
+class RidgelineLayer(OverprintMixin, GroupLayer):
     """Per-label density ridges stacked on the category index (ADR 0047)."""
 
     kind = "ridge"
@@ -2444,6 +2445,8 @@ class RidgelineLayer(GroupLayer):
                     zorder=zorder,
                 )
                 self._etch([body])
+                # ridges overlap one another, so each body is a mark of its own
+                self._overprint(ctx, [body])
                 # the grid ends on ticks and the ridge runs its length, so the
                 # axis ends there too, without a margin past it
                 (body.sticky_edges.x if self.is_horizontal else body.sticky_edges.y)[

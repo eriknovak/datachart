@@ -26,6 +26,7 @@ from .base import (
     MARKER_ROLE_ORDER,
     MarkerCycleMixin,
     NO_LEGEND,
+    OverprintMixin,
     POINT_LABEL_PAD,
     PointLabelMixin,
     TEXT_LINE_HEIGHT,
@@ -138,7 +139,9 @@ def _masked_errors(errors: dict, points) -> dict:
     }
 
 
-class ScatterLayer(UnclippedMarksMixin, PointLabelMixin, MarkerCycleMixin, Layer):
+class ScatterLayer(
+    UnclippedMarksMixin, PointLabelMixin, MarkerCycleMixin, OverprintMixin, Layer
+):
     kind = "scatter"
     record_roles_beat_layer = True
 
@@ -463,13 +466,14 @@ class ScatterLayer(UnclippedMarksMixin, PointLabelMixin, MarkerCycleMixin, Layer
             lower, upper = y_fit - ci, y_fit + ci
             if y_log:
                 lower, upper = np.power(10.0, lower), np.power(10.0, upper)
-            fill(
+            band = fill(
                 x_line,
                 lower,
                 upper,
                 alpha=self.regression_ci_alpha,
                 color=color,
             )
+            self._overprint(ctx, [band])
 
     def _draw_correlation(self, ax, x, y, color, name=None):
         """Print the Pearson r in the first corner, under any readout there.
@@ -793,6 +797,7 @@ class ScatterLayer(UnclippedMarksMixin, PointLabelMixin, MarkerCycleMixin, Layer
             )
             if role != EMPHASIS_BACKGROUND:
                 legend_label = NO_LEGEND
+            self._overprint(ctx, [collection])
             self.register_marks(ax, collection)
             self._mark_legend_size(collection, size_data)
             if self.hue_cmap is not None:

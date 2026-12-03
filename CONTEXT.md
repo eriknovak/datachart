@@ -934,6 +934,15 @@ wash-and-etch steps with a step legend in place of the colorbar). Each rides
 on its artists; `None` means off.
 _Avoid_: fantasy mode, rc path effects
 
+**Overprint**:
+The theme's two-colour print look (ADR 0102): where overprinted fills cross,
+the overlap shows their colours multiplied over the axes face, whatever the
+draw order. Fills that overlap by design overprint (areas, bands, overlay
+bars and histograms, ridge bodies, density fills, scatter points); lines,
+text and furniture never do. The panel draws them as one composite image;
+`None` means off.
+_Avoid_: ink, blend mode
+
 **Hatch cycle**:
 A theme-defined sequence of hatch patterns the panel assigns per bar/histogram
 series, the same way it assigns colors; etched areas take it too (ADR 0048).

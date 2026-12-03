@@ -21,6 +21,7 @@ from .base import (
     Layer,
     LineStyleCycleMixin,
     MarkerCycleMixin,
+    OverprintMixin,
     _apply_cycle_hatch,
     _category_positions,
     _hollow_marker,
@@ -105,7 +106,7 @@ class RadialLayer(Layer):
             ax.set_yscale(scaley)
 
 
-class RadialLineLayer(AreaFillMixin, LineStyleCycleMixin, RadialLayer):
+class RadialLineLayer(AreaFillMixin, LineStyleCycleMixin, OverprintMixin, RadialLayer):
     kind = "radial-line"
     color_style = "line_style"
 
@@ -154,6 +155,7 @@ class RadialLineLayer(AreaFillMixin, LineStyleCycleMixin, RadialLayer):
                 theta, y - yerr, y + yerr, **self._resolved_area_style(ctx)
             )
             self._etch([band], wash=False)
+            self._overprint(ctx, [band])
 
         (line,) = ax.plot(theta, y, **line_style, label=self.label(ctx))
         self.register_hover(
@@ -164,9 +166,10 @@ class RadialLineLayer(AreaFillMixin, LineStyleCycleMixin, RadialLayer):
             # the fill reaches the center (or the inner_radius hole clips it)
             area = ax.fill_between(theta, 0.0, y, **self._resolved_area_style(ctx))
             self._etch([area], wash=False)
+            self._overprint(ctx, [area])
 
 
-class RadialBarLayer(BarSlotMixin, RadialLayer):
+class RadialBarLayer(BarSlotMixin, OverprintMixin, RadialLayer):
     kind = "radial-bar"
     color_style = "bar_style"
     show_values = False
@@ -238,12 +241,13 @@ class RadialBarLayer(BarSlotMixin, RadialLayer):
             theta + theta_offset, y, yerr=yerr, label=self.label(ctx), **bar_style
         )
         self._etch(bars.patches)
+        self._overprint(ctx, bars.patches)
         self._apply_patch_emphasis(bars.patches, roles)
         self._name_legend_patch(bars, roles)
         self.register_hover(bars, _radial_resolver(self.label(ctx), labels, y))
 
 
-class RadialScatterLayer(MarkerCycleMixin, RadialLayer):
+class RadialScatterLayer(MarkerCycleMixin, OverprintMixin, RadialLayer):
     kind = "radial-scatter"
 
     def _resolve_style(self):
@@ -283,10 +287,11 @@ class RadialScatterLayer(MarkerCycleMixin, RadialLayer):
         points = ax.scatter(
             theta, y, label=self.label(ctx), **_hollow_marker(scatter_style)
         )
+        self._overprint(ctx, [points])
         self.register_hover(points, _radial_resolver(self.label(ctx), labels, y))
 
 
-class RadialHistogramLayer(BinnedMarksMixin, RadialLayer):
+class RadialHistogramLayer(BinnedMarksMixin, OverprintMixin, RadialLayer):
     kind = "radial-histogram"
     color_style = "hist_style"
     is_categorical = False
@@ -350,6 +355,7 @@ class RadialHistogramLayer(BinnedMarksMixin, RadialLayer):
             **hist_style,
         )
         self._etch(bars.patches)
+        self._overprint(ctx, bars.patches)
         spans = [
             _span_text(lo, hi, lambda value: f"{value:g}°")
             for lo, hi in zip(edges[:-1], edges[1:])
