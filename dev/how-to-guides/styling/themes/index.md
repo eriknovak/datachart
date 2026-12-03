@@ -8,6 +8,7 @@ A theme is the complete set of style attributes the charts read when they are bu
 | Switch it for one block only             | `using_theme`                                          | [Applying a Theme](#applying-a-theme)                                 |
 | Read and change single attributes        | `config[...]`, `update`, `override`                    | [What a Theme Controls](#what-a-theme-controls)                       |
 | Round bar ends and heatmap cells         | `plot_bar_corner_radius`, `plot_heatmap_corner_radius` | [Rounding Bars and Heatmap Tiles](#rounding-bars-and-heatmap-tiles)   |
+| Make overlapping fills multiply          | `plot_overprint`                                       | [Overprinting Fills](#overprinting-fills)                             |
 | Make your own theme switchable by name   | `register_theme`                                       | [Building Your Own Theme](#building-your-own-theme)                   |
 | Recolour a theme from a colormap         | `derive_theme`                                         | [Deriving a Theme from a Colormap](#deriving-a-theme-from-a-colormap) |
 | Share a theme as a file and load it back | `save_theme`, `load_theme`                             | [Sharing a Theme](#sharing-a-theme)                                   |
@@ -18,7 +19,7 @@ from datachart.config import config
 from datachart.constants import FONT_WEIGHT, THEME
 ```
 
-The examples render one figure throughout, a grouped bar chart beside a line chart, so the theme is the only thing that changes between renders. The chart code is left out of this page; see the [chart guides](https://eriknovak.github.io/datachart/dev/how-to-guides/charts/index.md) for it.
+The examples render one figure throughout, a grouped bar chart beside a line chart, so the theme is the only thing that changes between renders; [Overprinting Fills](#overprinting-fills) draws a chart of its own instead, since it needs fills that cross. The chart code is left out of this page; see the [chart guides](https://eriknovak.github.io/datachart/dev/how-to-guides/charts/index.md) for it.
 
 ## Applying a Theme
 
@@ -67,7 +68,7 @@ The attribute names are the keys of the live configuration, grouped by prefix; t
 | `overlay_*`                                                   | How a [Panel](https://eriknovak.github.io/datachart/dev/how-to-guides/utility/panel/index.md) combines charts: the twin-axis threshold, drawing order, bar mode | [Panel](https://eriknovak.github.io/datachart/dev/how-to-guides/utility/panel/#panel-configuration)                                                                                                                                                                                                                                                                                                                                                                                    |
 | `chart_default_*`, `plot_*_cycle`                             | The chart-setting defaults above: `chart_default_<setting>`, or `chart_default_<chart>_<setting>` for a setting one chart owns                                  | [ThemeDefaultAttrs](https://eriknovak.github.io/datachart/dev/references/typings/#datachart.typings.ThemeDefaultAttrs)                                                                                                                                                                                                                                                                                                                                                                 |
 
-Two themes add groups of their own: [`SKETCH`](https://eriknovak.github.io/datachart/dev/how-to-guides/styling/theme-gallery/#sketch) the path wobble and halo of its hand-drawn look ([SketchStyleAttrs](https://eriknovak.github.io/datachart/dev/references/typings/#datachart.typings.SketchStyleAttrs)), [`QUILL`](https://eriknovak.github.io/datachart/dev/how-to-guides/styling/theme-gallery/#quill) the pen strokes and etched fills of its ink look ([InkStyleAttrs](https://eriknovak.github.io/datachart/dev/references/typings/#datachart.typings.InkStyleAttrs)).
+Two themes add groups of their own: [`SKETCH`](https://eriknovak.github.io/datachart/dev/how-to-guides/styling/theme-gallery/#sketch) the path wobble and halo of its hand-drawn look ([SketchStyleAttrs](https://eriknovak.github.io/datachart/dev/references/typings/#datachart.typings.SketchStyleAttrs)), [`QUILL`](https://eriknovak.github.io/datachart/dev/how-to-guides/styling/theme-gallery/#quill) the pen strokes and etched fills of its ink look ([InkStyleAttrs](https://eriknovak.github.io/datachart/dev/references/typings/#datachart.typings.InkStyleAttrs)). One more key, `plot_overprint`, is off in every predefined theme; [Overprinting Fills](#overprinting-fills) below turns it on.
 
 Read an attribute by indexing `config` or with `config.get`; the live dictionary is `config.config`, so a prefix lists a whole group:
 
@@ -100,6 +101,32 @@ from datachart.constants import TITLE_ALIGN
 
 with config.override(font_title_alignment=TITLE_ALIGN.CENTER):
     demo().show()
+```
+
+### Overprinting Fills
+
+Where two translucent fills cross, matplotlib lays the later one over the earlier, so the overlap is a mix lighter than either fill and it changes with the draw order. `plot_overprint` set to [OVERPRINT](https://eriknovak.github.io/datachart/dev/references/constants/#datachart.constants.OVERPRINT)`.MULTIPLY` makes the fills that overlap by design combine as printed colors do on paper: the overlap shows their colors multiplied, darker than either and the same whichever is drawn first. It applies to area fills and error bands, confidence bands, bars in overlay mode, histograms that are not stacked, ridgeline fills, the density fills on a scatter matrix's diagonal and scatter points; lines, error bars, text and the axes furniture are drawn as usual, above the fills. Each panel draws its overprinted fills as one image, so a PDF or SVG embeds them as one picture at the save dpi while the text and lines stay vector. With `show(interactive=True)` the screen shows the fills without overprint, with a warning, and a saved figure stays overprinted. The key is off (`None`) in every predefined theme:
+
+```
+from datachart.constants import OVERPRINT
+
+with config.override(
+    plot_overprint=OVERPRINT.MULTIPLY,
+    color_general_multiple=["#2B59C3", "#E8463A"],
+    plot_area_alpha=0.7,
+):
+    LineChart(
+        data=[
+            [{"x": m, "y": 50 + 30 * ((m - 4) / 4) ** 2} for m in range(1, 13)],
+            [{"x": m, "y": 90 - 30 * ((m - 8) / 4) ** 2} for m in range(1, 13)],
+        ],
+        subtitle=["Blue", "Red"],
+        title="Two colors, multiplied where they cross",
+        show_area=True,
+        ymin=0,
+        show_legend=True,
+        figsize=(6, 3.2),
+    ).show()
 ```
 
 ## Rounding Bars and Heatmap Tiles

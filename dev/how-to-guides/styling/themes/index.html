@@ -2152,6 +2152,23 @@
     </span>
   </a>
   
+    <nav class="md-nav" aria-label="What a Theme Controls">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#overprinting-fills" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Overprinting Fills
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
 </li>
       
         <li class="md-nav__item">
@@ -4350,6 +4367,23 @@
     </span>
   </a>
   
+    <nav class="md-nav" aria-label="What a Theme Controls">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#overprinting-fills" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Overprinting Fills
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
 </li>
       
         <li class="md-nav__item">
@@ -5182,6 +5216,11 @@ span.linenos.special { color: #000000; background-color: #ffffc0; padding-left: 
 <td style="text-align:left"><a href="#rounding-bars-and-heatmap-tiles">Rounding Bars and Heatmap Tiles</a></td>
 </tr>
 <tr>
+<td style="text-align:left">Make overlapping fills multiply</td>
+<td style="text-align:left"><code>plot_overprint</code></td>
+<td style="text-align:left"><a href="#overprinting-fills">Overprinting Fills</a></td>
+</tr>
+<tr>
 <td style="text-align:left">Make your own theme switchable by name</td>
 <td style="text-align:left"><code>register_theme</code></td>
 <td style="text-align:left"><a href="#building-your-own-theme">Building Your Own Theme</a></td>
@@ -5243,7 +5282,7 @@ from datachart.constants import FONT_WEIGHT, THEME
 </div>
 <div class="jp-InputArea jp-Cell-inputArea"><div class="jp-InputPrompt jp-InputArea-prompt">
 </div><div class="jp-RenderedHTMLCommon jp-RenderedMarkdown jp-MarkdownOutput" data-mime-type="text/markdown">
-<p>The examples render one figure throughout, a grouped bar chart beside a line chart, so the theme is the only thing that changes between renders. The chart code is left out of this page; see the <a href="../../charts/">chart guides</a> for it.</p>
+<p>The examples render one figure throughout, a grouped bar chart beside a line chart, so the theme is the only thing that changes between renders; <a href="#overprinting-fills">Overprinting Fills</a> draws a chart of its own instead, since it needs fills that cross. The chart code is left out of this page; see the <a href="../../charts/">chart guides</a> for it.</p>
 </div>
 </div>
 </div>
@@ -5556,7 +5595,7 @@ config.theme
 </tr>
 </tbody>
 </table>
-<p>Two themes add groups of their own: <a href="../theme-gallery/#sketch"><code>SKETCH</code></a> the path wobble and halo of its hand-drawn look (<a href="../../../references/typings/#datachart.typings.SketchStyleAttrs">SketchStyleAttrs</a>), <a href="../theme-gallery/#quill"><code>QUILL</code></a> the pen strokes and etched fills of its ink look (<a href="../../../references/typings/#datachart.typings.InkStyleAttrs">InkStyleAttrs</a>).</p>
+<p>Two themes add groups of their own: <a href="../theme-gallery/#sketch"><code>SKETCH</code></a> the path wobble and halo of its hand-drawn look (<a href="../../../references/typings/#datachart.typings.SketchStyleAttrs">SketchStyleAttrs</a>), <a href="../theme-gallery/#quill"><code>QUILL</code></a> the pen strokes and etched fills of its ink look (<a href="../../../references/typings/#datachart.typings.InkStyleAttrs">InkStyleAttrs</a>). One more key, <code>plot_overprint</code>, is off in every predefined theme; <a href="#overprinting-fills">Overprinting Fills</a> below turns it on.</p>
 <p>Read an attribute by indexing <code>config</code> or with <code>config.get</code>; the live dictionary is <code>config.config</code>, so a prefix lists a whole group:</p>
 </div>
 </div>
@@ -5762,7 +5801,7 @@ config.reset()
 </div>
 </div>
 </div>
-<div class="jp-Cell jp-MarkdownCell jp-Notebook-cell" id="cell-id=34eb7ac6">
+<div class="jp-Cell jp-MarkdownCell jp-Notebook-cell" id="cell-id=6ccd0bf1">
 <div class="jp-Cell-inputWrapper" tabindex="0">
 <div class="jp-Collapser jp-InputCollapser jp-Cell-inputCollapser">
 </div>
@@ -5773,7 +5812,7 @@ config.reset()
 </div>
 </div>
 </div><div class="jp-Cell jp-CodeCell jp-Notebook-cell">
-<div class="jp-Cell jp-CodeCell jp-Notebook-cell" id="cell-id=92ee441b">
+<div class="jp-Cell jp-CodeCell jp-Notebook-cell" id="cell-id=05e1e25d">
 <div class="jp-Cell-inputWrapper" tabindex="0">
 <div class="jp-Collapser jp-InputCollapser jp-Cell-inputCollapser">
 </div>
@@ -5818,6 +5857,92 @@ with config.override(font_title_alignment=TITLE_ALIGN.CENTER):
 </div>
 </div>
 </div>
+<div class="jp-Cell jp-MarkdownCell jp-Notebook-cell" id="cell-id=6c41989e">
+<div class="jp-Cell-inputWrapper" tabindex="0">
+<div class="jp-Collapser jp-InputCollapser jp-Cell-inputCollapser">
+</div>
+<div class="jp-InputArea jp-Cell-inputArea"><div class="jp-InputPrompt jp-InputArea-prompt">
+</div><div class="jp-RenderedHTMLCommon jp-RenderedMarkdown jp-MarkdownOutput" data-mime-type="text/markdown">
+<h3 id="overprinting-fills">Overprinting Fills<a class="anchor-link" href="#overprinting-fills">¶</a></h3><p>Where two translucent fills cross, matplotlib lays the later one over the earlier, so the overlap is a mix lighter than either fill and it changes with the draw order. <code>plot_overprint</code> set to <a href="../../../references/constants/#datachart.constants.OVERPRINT">OVERPRINT</a><code>.MULTIPLY</code> makes the fills that overlap by design combine as printed colors do on paper: the overlap shows their colors multiplied, darker than either and the same whichever is drawn first. It applies to area fills and error bands, confidence bands, bars in overlay mode, histograms that are not stacked, ridgeline fills, the density fills on a scatter matrix's diagonal and scatter points; lines, error bars, text and the axes furniture are drawn as usual, above the fills. Each panel draws its overprinted fills as one image, so a PDF or SVG embeds them as one picture at the save dpi while the text and lines stay vector. With <code>show(interactive=True)</code> the screen shows the fills without overprint, with a warning, and a saved figure stays overprinted. The key is off (<code>None</code>) in every predefined theme:</p>
+</div>
+</div>
+</div>
+</div><div class="jp-Cell jp-CodeCell jp-Notebook-cell">
+<div class="jp-Cell jp-CodeCell jp-Notebook-cell" id="cell-id=3ad16dad">
+<div class="jp-Cell-inputWrapper" tabindex="0">
+<div class="jp-Collapser jp-InputCollapser jp-Cell-inputCollapser">
+</div>
+<div class="jp-InputArea jp-Cell-inputArea">
+<div class="jp-InputPrompt jp-InputArea-prompt">In [12]:</div><div class="jp-CodeMirrorEditor jp-Editor jp-InputArea-editor" data-type="inline">
+<div class="CodeMirror cm-s-jupyter">
+<div class="zeroclipboard-container">
+<clipboard-copy ,="" aria-label="Copy to Clipboard" for="cell-11">
+<div>
+<span class="notice" hidden="">Copied!</span>
+<svg aria-hidden="true" class="clipboard-copy-icon" data-view-component="true" height="20" version="1.1" viewbox="0 0 16 16" width="20">
+<path d="M0 6.75C0 5.784.784 5 1.75 5h1.5a.75.75 0 010 1.5h-1.5a.25.25 0 00-.25.25v7.5c0 .138.112.25.25.25h7.5a.25.25 0 00.25-.25v-1.5a.75.75 0 011.5 0v1.5A1.75 1.75 0 019.25 16h-7.5A1.75 1.75 0 010 14.25v-7.5z" fill="currentColor" fill-rule="evenodd"></path>
+<path d="M5 1.75C5 .784 5.784 0 6.75 0h7.5C15.216 0 16 .784 16 1.75v7.5A1.75 1.75 0 0114.25 11h-7.5A1.75 1.75 0 015 9.25v-7.5zm1.75-.25a.25.25 0 00-.25.25v7.5c0 .138.112.25.25.25h7.5a.25.25 0 00.25-.25v-7.5a.25.25 0 00-.25-.25h-7.5z" fill="currentColor" fill-rule="evenodd"></path>
+</svg>
+</div>
+</clipboard-copy>
+</div>
+<div class="highlight-ipynb hl-python"><pre><span></span><span class="kn">from</span><span class="w"> </span><span class="nn">datachart.constants</span><span class="w"> </span><span class="kn">import</span> <span class="n">OVERPRINT</span>
+
+<span class="k">with</span> <span class="n">config</span><span class="o">.</span><span class="n">override</span><span class="p">(</span>
+    <span class="n">plot_overprint</span><span class="o">=</span><span class="n">OVERPRINT</span><span class="o">.</span><span class="n">MULTIPLY</span><span class="p">,</span>
+    <span class="n">color_general_multiple</span><span class="o">=</span><span class="p">[</span><span class="s2">"#2B59C3"</span><span class="p">,</span> <span class="s2">"#E8463A"</span><span class="p">],</span>
+    <span class="n">plot_area_alpha</span><span class="o">=</span><span class="mf">0.7</span><span class="p">,</span>
+<span class="p">):</span>
+    <span class="n">LineChart</span><span class="p">(</span>
+        <span class="n">data</span><span class="o">=</span><span class="p">[</span>
+            <span class="p">[{</span><span class="s2">"x"</span><span class="p">:</span> <span class="n">m</span><span class="p">,</span> <span class="s2">"y"</span><span class="p">:</span> <span class="mi">50</span> <span class="o">+</span> <span class="mi">30</span> <span class="o">*</span> <span class="p">((</span><span class="n">m</span> <span class="o">-</span> <span class="mi">4</span><span class="p">)</span> <span class="o">/</span> <span class="mi">4</span><span class="p">)</span> <span class="o">**</span> <span class="mi">2</span><span class="p">}</span> <span class="k">for</span> <span class="n">m</span> <span class="ow">in</span> <span class="nb">range</span><span class="p">(</span><span class="mi">1</span><span class="p">,</span> <span class="mi">13</span><span class="p">)],</span>
+            <span class="p">[{</span><span class="s2">"x"</span><span class="p">:</span> <span class="n">m</span><span class="p">,</span> <span class="s2">"y"</span><span class="p">:</span> <span class="mi">90</span> <span class="o">-</span> <span class="mi">30</span> <span class="o">*</span> <span class="p">((</span><span class="n">m</span> <span class="o">-</span> <span class="mi">8</span><span class="p">)</span> <span class="o">/</span> <span class="mi">4</span><span class="p">)</span> <span class="o">**</span> <span class="mi">2</span><span class="p">}</span> <span class="k">for</span> <span class="n">m</span> <span class="ow">in</span> <span class="nb">range</span><span class="p">(</span><span class="mi">1</span><span class="p">,</span> <span class="mi">13</span><span class="p">)],</span>
+        <span class="p">],</span>
+        <span class="n">subtitle</span><span class="o">=</span><span class="p">[</span><span class="s2">"Blue"</span><span class="p">,</span> <span class="s2">"Red"</span><span class="p">],</span>
+        <span class="n">title</span><span class="o">=</span><span class="s2">"Two colors, multiplied where they cross"</span><span class="p">,</span>
+        <span class="n">show_area</span><span class="o">=</span><span class="kc">True</span><span class="p">,</span>
+        <span class="n">ymin</span><span class="o">=</span><span class="mi">0</span><span class="p">,</span>
+        <span class="n">show_legend</span><span class="o">=</span><span class="kc">True</span><span class="p">,</span>
+        <span class="n">figsize</span><span class="o">=</span><span class="p">(</span><span class="mi">6</span><span class="p">,</span> <span class="mf">3.2</span><span class="p">),</span>
+    <span class="p">)</span><span class="o">.</span><span class="n">show</span><span class="p">()</span>
+</pre></div>
+<div class="clipboard-copy-txt" id="cell-11">from datachart.constants import OVERPRINT
+
+with config.override(
+    plot_overprint=OVERPRINT.MULTIPLY,
+    color_general_multiple=["#2B59C3", "#E8463A"],
+    plot_area_alpha=0.7,
+):
+    LineChart(
+        data=[
+            [{"x": m, "y": 50 + 30 * ((m - 4) / 4) ** 2} for m in range(1, 13)],
+            [{"x": m, "y": 90 - 30 * ((m - 8) / 4) ** 2} for m in range(1, 13)],
+        ],
+        subtitle=["Blue", "Red"],
+        title="Two colors, multiplied where they cross",
+        show_area=True,
+        ymin=0,
+        show_legend=True,
+        figsize=(6, 3.2),
+    ).show()</div>
+</div>
+</div>
+</div>
+</div>
+<div class="jp-Cell-outputWrapper">
+<div class="jp-Collapser jp-OutputCollapser jp-Cell-outputCollapser">
+</div>
+<div class="jp-OutputArea jp-Cell-outputArea">
+<div class="jp-OutputArea-child">
+<div class="jp-OutputPrompt jp-OutputArea-prompt"></div>
+<div class="jp-RenderedImage jp-OutputArea-output" tabindex="0">
+<img alt="No description has been provided for this image" class="" src="data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAmMAAAFLCAYAAACa34u7AAAAOnRFWHRTb2Z0d2FyZQBNYXRwbG90bGliIHZlcnNpb24zLjExLjEsIGh0dHBzOi8vbWF0cGxvdGxpYi5vcmcvctoD+AAAAAlwSFlzAAAPYQAAD2EBqD+naQAAY9dJREFUeJzt3Xd4VFX+x/H3lGRKkpn0AoTeUboNRBRcwYprL8/aV/2pa8G2rKyKrmJbV+yKbdW1i2IBUSkiTUR6bwFSSEKAZJJMpt7z+2OSIUMSSMgkk/J9PU9kcu7cM+dOyXw895xzdUophRBCCCGEiAh9pBsghBBCCNGeSRgTQgghhIggCWNCCCGEEBEkYUwIIYQQIoIkjAkhhBBCRJCEMSGEEEKICJIwJoQQQggRQRLGhBBCCCEiSMJYKzF9+nSefvrpSDejxajP8/HGG2/w7LPPhqX+xtRVl6VLlzJ58mT27NkT1nqrvPfeezzxxBNNUndzaQvHIIQQR6NrTSvw//DDDyxatKhe973tttvo0KFDE7eo+Zx66qls376d/Pz8SDelRajP83HyySeTk5NDTk5Oo+tvTF11eeGFF7jnnnv49ddfOfXUU8NWb5UzzzyTFStWUFxcHPa6m0tbOAYhhDgaY6Qb0BCLFy/m5ZdfDikrKSnBaDQSExMTUn7JJZe0qTAmjszhcPDMM8/wj3/8A6vVCsCcOXPQNC0s9YezLlG72l5DIYRoD1rVacrHH3+c4uLi4E9VL8XYsWNDyouLixk8eHBkGyua1a+//soTTzyB0+kMltntdhISEsJSfzjrErWr7TUUQoj2oFX1jNWXpmk8+uijDBw4kEsuuSRYvn//fv7zn/+QmZnJLbfcErLPlClT6N+/P5deemmw7JdffuH333+noqKCjh07Mn78+Hr3timlmDdvHitWrMBgMDB48GDOPPPMWu/bmMepz75vvvkmmqZx00038emnn5Kbm8sDDzwAQHZ2Nj/99BN79+4lNjaWIUOGcNppp9XrsQ83ffp0/H4/t956K/Pnz2fp0qXExMQwYcIEunbtitfr5ZtvvmHz5s107NiRiy++mLi4uOD+r7zyCh6Ph3vuuSek3l9//ZU5c+bUeep5+vTpfPzxxwBMnTqV5ORkJk2axBtvvIHD4eD+++8H4NVXX0XTNO644w4WLVrEkiVL0DSNkSNHMmrUqCMe2+F1VVm6dClLly6lvLycLl26cM4555CcnFxj/wMHDjBjxgz27t1LZmYmF1544VGfz3C8j/X6wP9vrV69mrlz56KUYsiQIYwdO7bWx6zP8Rzp/dSQ56S6ul7DpjiGZ555Br1ez3333Vfrvt9//z1XXXUV/fv3r7O99fl8H+15qu/nvr6f0XB+loUQzUy1YqWlpQpQ48aNq7Ft+PDhqn///iFlH330kdLpdComJkZ5PJ5g+bp16xSgXnzxRaWUUgcPHlSjRo1SgOrRo4caMWKEstlsymQyqbfffvuo7SopKVGjR49WgOrYsaPq0aOHAtRpp52mysrKgvdryOOMHDlSpaWlHdO+p556qho4cKCaOHGiApTJZFJKKfXKK68oo9GoUlNT1SmnnKL69OmjADV27FhVXl5+1OM83BlnnKH69++vHnroIRUfH6/69++vDAaDiouLU6tXr1annnqq6tChg+rVq1ew3SUlJcH9Bw0apHr06FGj3qlTpypA/f7777U+Hw888IDq3LmzAtRZZ52lrrrqKqWUUieddJLq2LFjcJ9TTjlF9ejRQ913330qLi5ODRw4UMXGxipA3XbbbUd8vg+vq7y8XJ133nkKUH369Ak+/3Fxceqbb74JqWvTpk0qNTVVGY1GNXToUNW/f3/VqVMndddddylA/frrr3U+p415H48dO1alp6erZ599VlmtVjVw4ECVnJysAHXjjTeG1NmQ46nr/dSQOg5X12vYFMdwyy23KECtX7++RjvOP/98ZTab1cGDB+tsa30/33U9Tw357Nb3Mxruz7IQonm12TA2efJkBajCwsJg2Y033qj+9Kc/KZ1OF/IFOG3aNAWo7du3K6WUuv766xWg3n333eB9Dhw4oE4++WQVFRUVvF9d/u///k/p9Xr15ZdfBsu++uorBah77rknWNaQxzk8HDRk3zPOOEOlpaWpESNGqI0bN6qSkhLl9XqVxWJR5557rvL7/cH7fvvttwpQr7/++hGPsTZjx45VVqtVXXzxxcrlcimllPr6668VoJKSktQjjzwSvG/V6/Pf//43WHasYUypQ1+w+/btC5YdHqBGjhypjEajOvPMM1VpaalSSqmysrLgF+uSJUvqrP/wuu68804FqA8++CBYVlRUpE444QQVFxcX8r4766yzlNFoVAsWLAiWzZkzR5nN5qOGsca8j8eOHassFosaM2aM2r9/v1JKKbfbrUaNGqV0Op3Kyck5puOp7f3U0DpqU9tr2BTHsHLlyhqfRaUCn5/o6Gh19dVXH7Gd9f181/U81fezW9/PaFN8loUQzavNhrFFixYpQH322WfBsq5du6oXXnhB9e/fX02ZMiVYfsEFF6jevXsrpZSqqKhQJpNJnXrqqTXqnDNnjgLU448/XmebPB6Pslqt6k9/+lONba+99pr64osvjulxqoeDhu47duxYBYSEgaKiIgWoCRMmKE3TQuo42pdmXaoeZ9u2bcEyTdOU0WhUycnJIb04VV+IDz/8cLCsOcIYoFauXBlS//z58xWg/v73v9dZf/W6PB6PiomJUWeccUaNtlY9/6+88opSSimHw6H0er0aP358jftedNFFRw1jx/o+VurQ63F4D9Bzzz2nADVv3rwGH0/1equ/nxpaR23qCmNNcQzDhw9XKSkpIe/J6dOnh9RZm/p+vqu3vfrz1JDPbn0/o03xWRZCNK82OWYMAksRxMfHs2DBAi699FJ27NjBrl27GD16NJs3b2b+/Pk8/PDD+P1+Fi5cyLXXXgvAli1bcLvdDB8+vEadgwYNAmDDhg11Pu7WrVtxOp0MHDiwxrZbb701eLsxj3Os+55yyinB20lJSVxxxRV88sknDBs2jAsvvJAxY8Zw0kknkZKSUufxHY3JZKJHjx7B33U6HXa7nd69exMVFRUsrxoM73a7j/mxjrV9Vc9RlQEDBgCwffv2etWxdetWysvLKS0tZfLkySHbysrKAFizZk2wTk3Tgo9R3aBBg5gxY8YRH+tY38fVj/fwsU92ux049Nw35Hiqq/5+OtY66qMpjuHmm2/m5ptv5ttvv+Wiiy4C4JNPPqF79+6cfvrpdbalvp/v6qo/Tw357Nb3M9pUn2UhRPNps2HMYDBw5plnsmDBAgB+/vlnEhISGDhwIKeffjrvvvsuLpeLtWvXUlxczDnnnANAaWkpQI2lMgBiY2OBQ3/ca1O1v9lsPmL7GvM4x7KvzWYjOjo6pOx///sfZ599Nh988AFPPvkkjzzyCImJidx5553885//DA6cbgiz2YxOp6tRbrFYGlxXU4iNja1xXFXPY0VFRb3qqHr+8/Pzg++v6kaOHEl6ejpw6HWobamG2l6/wx3r+7hKXa/HsR5PlcPfT8dSR301xTFceeWV3Hvvvbz99ttcdNFFwf0effTRIz5WfT/fVep6nur72a3vZ7QpPstCiObTZsMYwPjx4/niiy8oLCxk7ty5nH766ej1ek4//XTcbjeLFy/m999/x2q1Mnr0aODQ/3Hv27evRn0OhwMI/IGtS9W22vavrjGPcyz71vYFo9frueaaa7jmmmuoqKjgl19+Ydq0aTz66KPY7XbuvvvuIx5DczlS+G2okpISNE0L+XKqqr/6zM4jiY+PB+Dss8/mzTffPOJ9q0JYeXl5jW0HDx6s1+Mdy/u4IRpyPFUOfz8dSx3h1NDHj42N5aqrruKtt96isLCQzz//HKUU11133RH3q+/nu8rhz1NDP7v1/Yy2ls+yEKJ2bfp/l8aPHw/AggULmD9/fvD0Q1paGn379mX+/PnMmzePMWPGYDKZAOjTpw8xMTH89ttvNer7/fffARgyZEidj9m7d29iY2NZtmxZjW2vv/4677zzTqMfp7FthMAf/gULFuD3+4FAz9X48eP57rvvSExMZM6cOUfcvymYTCZKSkpqlFcdUzj4fD7WrVsXUrZ+/Xog8LzWR69evbDZbCxdurTGtvz8fD799NNgwOvRowc6nS74GNXV9h6pzbG8jxuiIcfTlHU0xrE8/i233ILf7+fLL7/ko48+Yty4cXTq1OmIj1Pfz3ddGvLZre9ntCV+loUQDdOmw1jHjh057rjjmD59OkVFRYwZMya47fTTT2fBggUsXbo05NROdHQ0119/PWvWrAn5P+y8vDwmT55MbGwsV199dZ2PaTQauf7661m7di0vvfRSsPy7777j9ttv55dffmn04zS2jRBYT+mMM87gySefDP4Rh8C4mpKSEjIzM4Nl27ZtY/Lkyfz4449HrLOx+vbtS1FRET/99FOw7J133mHlypVH3bfqNGh2dvYR72c0Gvn73/8eXFjU6XTyr3/9C51OFxw7dDQGg4GbbrqJ9evXh1w3sbS0lL/+9a9cc801wZ6P+Ph4TjvtNObOncusWbOC933rrbdYvHhxvR7vWN7HDdGQ42nKOur7Gobr8YcMGcLw4cN54YUXWLZsGTfeeONRH6e+n++6NOSzW9/PaEM+y0KIFirSMwga40izKavcd999ClApKSkhM40++eQTBShAZWVlhexTVlamxo8frwDVuXNnNWjQIGUymVR8fLz67rvv6tWus846SwEqISFBderUSQHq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yrbgo48+Ii8vDwiEIrvdTq9evTjttNNCQtJzzz3HhRdeSM+ePSPVVCGEEEKEkYSxFuLFF1+koKAgeJmp4uJilixZwnHHHcf8+fODF1O///776dmzp4QxIYQQoo2QMNaCjB07lrfeeiv4+7Zt2zjuuON4++23ufPOOyPYMiGEEEI0lTY1Zqyt6dWrF126dGH37t01tnm9Xp577jl27doVLPP7/TXKsrOzeeedd5g+fTq//fZbM7RaCCGEEA3RZsOYUgqnyx+xn3BcZaqwsJDs7Ozgqcvq3G43999/P5s3bw6Web3ekLIvvviC/v37M3/+fNavX8/ll1/OVVdd1eh2CSGEECJ82uxpygq3xok3LI3Y4y9/5xSs5oat1bVu3Tqee+45AA4ePMiXX37Jddddx+WXX97gxy8rK+P222/nzTff5MorrwTgoYceomfPnnz77becf/75Da5TCCGEEOHXZsNYa7R//35Wr14NgMvlwmQysXPnTjZv3syAAQMaVNeqVasoLCxk27ZtwYAHkJSUxKJFiySMCSGEEC1Emw1jFpOe5e+cEtHHb6jTTz89ZAA/wJ133snZZ5/N9u3biY6OrnddVctkFBUVodcfasuECRMYOHBgg9smhBBCiKbRZsOYTqdr8GnCluiCCy7gpZdeIisriz59+gTLq9Yeqz42zeFwBG+np6cD8OCDD9KxY8dmaq0QQgghGqrNDuBvK+bPn09UVBSdO3cOKY+JicFisYTMtPz++++DtwcPHozdbufjjz8O2W/GjBnBC4ILIYQQIvLabM9Ya7R06VLuuOMOADweD5s2bWLZsmW8+OKLwQt5V3f++eczefJkcnJy2L9/P6WlpcH72e12nnrqKf72t7+xdetWunfvzoIFC9i4caMscSGEEEK0IBLGWoirr746pJfLZrNxxRVX8N///pfu3bsHy++991569eoFwPvvv8///vc/du7cyYgRI7jyyivp1q1bsBft1ltv5aSTTmL27NmUlZVxxRVX8Oc//xm73d68ByeEEEKIOulUOBbEagYOhwO73U5JSQk2my1km8vlIisri27dumE2myPUwtZPnkchhBCi+R1zz5jP58NoNNYoq41er0ev1+P3174Y6uH1CCGEEEK0Fw0ewJ+Xl8fYsWOJiooiPz8/WL5o0SKioqJq/bntttsAGDlyZK3bc3JywndEQggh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hFvWPmiaRrdu3Vi4cCHp6ek1tr/77rt069aNSZMmYbVaOe6445g8eTIvv/yynLJsItHR0fz+++/06dOnxrZt27Yxbtw4nnnmGZKSkujduzeTJk1i4cKFuFyuetUvYawZREVF8fXXXzNmzJhgmaZpKKUwGpt1qTdRzaZNm3jqqad47733WvUlttqCuXPncv7556PT6fB4PCil6N69OwkJCZFuWrtktVprjFNyuVxYrdYItah9MRgM/Pvf/w65dGB1y5YtCwblKiNGjKCgoIAdO3Y0RxPbnaeffprY2Nhat40fP54ZM2aElPn9fgwGQ72/WySMRchbb72Fy+XioosuinRT2iW/38+1117LP//5T3r37h3p5rR727dvx2AwcNZZZxETE4PdbufWW2+loqIi0k1rl26++WbWrFnD9OnT2bt3Lz/99BOffvopd999d6SbJoCcnBw6dOgQUpaRkQHQoHFKomn4fD6ef/55Lr/88novBithLAK+//57Jk6cyDvvvENaWlqkm9MuPf3005hMJu66665IN0UQWAz63Xff5YEHHsDtdjNv3jy+/vprpkyZEummtUsDBgzgiSee4P/+7//o2bMnZ511FhMmTGDChAmRbpogMKPv8AtTV/3udrsj0SRRyev1cu2111JcXMy0adPqvZ+EsWY2ffp0LrvsMt566y25JmeErF+/nmeeeYYXXngBh8NBcXExHo8Hr9dLcXGxjLmIAJPJxEUXXcSZZ56JXq9n+PDh3HHHHXz66aeRblq79Morr/DUU0+xcuVKysvLyc/PJysri6uuuirSTRMETiMf3mtc9XtMTEwkmiQAh8PBueeey4YNG5g/fz6JiYn13lcGLDWjF154gYcffphvv/02ZPyYaF4//vgjZWVlnHTSScEyTdOAwCyy3bt307Fjx0g1r13q3LlzjfFIHTt2pLCwMEItat9ee+01brjhBgYOHAhAWloa9913H+eddx4OhwObzRbhFrZv3bp1Y8+ePSFlu3btCm4Tza+srIwzzzyT2NhYFi5c2ODPiPSMNZPvvvuOhx56iDlz5kgQi7CJEyfi8/lCfm6++WYuu+wyfD6fBLEIOOOMM1iwYEFIr+S6devo2bNnBFvVfkVFRdUYwF9eXo5er69zULloPmeccQbz588PWVdszpw59O7dm06dOkWwZe3XVVddRUxMDLNmzTqm/1mRnrFm4PF4uPvuu/nLX/6CxWJh9erVwW3x8fF07do1Ym0ToiW4/fbbefXVV7njjju45ZZbWLVqFW+88QYvv/xypJvWLl155ZU8+eSTjBkzhpNPPpndu3fzxBNPcOGFF2KxWCLdvDavpKSErKys4G2v1xv83ujXrx/XXnstTz31FDfffDN33XUXmzdv5umnn+all16KYKvbroqKCrZs2QLAvn37KC8vD74ePXr0YOHChcyaNYvvv/+ezZs3h+zbs2fPOmdhVicXCm8GmzZt4pRTTql124QJE/jvf//bzC0Sh5s4cSIlJSW8/fbbkW5Ku7VmzRruv/9+1q1bR6dOnbjllltknbEI0TSN1157jf/+979kZ2eTnJzMOeecw0MPPSSnKJvB999/z9VXX13rtt9//51evXqxefNm7r33Xv744w+Sk5P529/+xi233NLMLW0f1q1bx6hRo2rd9uWXXzJnzhzefPPNWrfPnDmT0aNHH/UxJIwJIYQQQkSQjBkTQgghhIggCWNCCCGEEBEkYUwIIYQQIoIkjAkhhBBCRJCEMSGEEEKICJIwJoQQQggRQRLGhBBCCCEiSMKYEEIIIUQESRgTQgghhIggCWNCCCGEEBEkYUwIIYQQIoIkjAkhhBBCRND/A84/SWIlXpRNAAAAAElFTkSuQmCC"/>
+</div>
+</div>
+</div>
+</div>
+</div>
+</div>
 <div class="jp-Cell jp-MarkdownCell jp-Notebook-cell" id="cell-id=b1d0c389">
 <div class="jp-Cell-inputWrapper" tabindex="0">
 <div class="jp-Collapser jp-InputCollapser jp-Cell-inputCollapser">
@@ -5835,10 +5960,10 @@ with config.override(font_title_alignment=TITLE_ALIGN.CENTER):
 <div class="jp-Collapser jp-InputCollapser jp-Cell-inputCollapser">
 </div>
 <div class="jp-InputArea jp-Cell-inputArea">
-<div class="jp-InputPrompt jp-InputArea-prompt">In [12]:</div><div class="jp-CodeMirrorEditor jp-Editor jp-InputArea-editor" data-type="inline">
+<div class="jp-InputPrompt jp-InputArea-prompt">In [13]:</div><div class="jp-CodeMirrorEditor jp-Editor jp-InputArea-editor" data-type="inline">
 <div class="CodeMirror cm-s-jupyter">
 <div class="zeroclipboard-container">
-<clipboard-copy ,="" aria-label="Copy to Clipboard" for="cell-11">
+<clipboard-copy ,="" aria-label="Copy to Clipboard" for="cell-12">
 <div>
 <span class="notice" hidden="">Copied!</span>
 <svg aria-hidden="true" class="clipboard-copy-icon" data-view-component="true" height="20" version="1.1" viewbox="0 0 16 16" width="20">
@@ -5877,7 +6002,7 @@ with config.override(font_title_alignment=TITLE_ALIGN.CENTER):
     <span class="p">)</span>
     <span class="n">Grid</span><span class="p">([[</span><span class="n">bars</span><span class="p">,</span> <span class="n">tiles</span><span class="p">]],</span> <span class="n">figsize</span><span class="o">=</span><span class="p">(</span><span class="mi">9</span><span class="p">,</span> <span class="mf">3.2</span><span class="p">))</span><span class="o">.</span><span class="n">show</span><span class="p">()</span>
 </pre></div>
-<div class="clipboard-copy-txt" id="cell-11">from datachart.charts import Heatmap
+<div class="clipboard-copy-txt" id="cell-12">from datachart.charts import Heatmap
 
 ROUNDED = {
     "plot_bar_corner_radius": 6,
@@ -5940,10 +6065,10 @@ with config.using_theme("rounded"):
 <div class="jp-Collapser jp-InputCollapser jp-Cell-inputCollapser">
 </div>
 <div class="jp-InputArea jp-Cell-inputArea">
-<div class="jp-InputPrompt jp-InputArea-prompt">In [13]:</div><div class="jp-CodeMirrorEditor jp-Editor jp-InputArea-editor" data-type="inline">
+<div class="jp-InputPrompt jp-InputArea-prompt">In [14]:</div><div class="jp-CodeMirrorEditor jp-Editor jp-InputArea-editor" data-type="inline">
 <div class="CodeMirror cm-s-jupyter">
 <div class="zeroclipboard-container">
-<clipboard-copy ,="" aria-label="Copy to Clipboard" for="cell-12">
+<clipboard-copy ,="" aria-label="Copy to Clipboard" for="cell-13">
 <div>
 <span class="notice" hidden="">Copied!</span>
 <svg aria-hidden="true" class="clipboard-copy-icon" data-view-component="true" height="20" version="1.1" viewbox="0 0 16 16" width="20">
@@ -5956,7 +6081,7 @@ with config.using_theme("rounded"):
 <div class="highlight-ipynb hl-python"><pre><span></span><span class="n">NEON_COLORS</span> <span class="o">=</span> <span class="p">[</span><span class="s2">"#00E5FF"</span><span class="p">,</span> <span class="s2">"#FF2D95"</span><span class="p">,</span> <span class="s2">"#FFB000"</span><span class="p">,</span> <span class="s2">"#7DFF5A"</span><span class="p">,</span> <span class="s2">"#B26BFF"</span><span class="p">]</span>
 <span class="n">swatches</span><span class="p">(</span><span class="n">NEON_COLORS</span><span class="p">)</span>
 </pre></div>
-<div class="clipboard-copy-txt" id="cell-12">NEON_COLORS = ["#00E5FF", "#FF2D95", "#FFB000", "#7DFF5A", "#B26BFF"]
+<div class="clipboard-copy-txt" id="cell-13">NEON_COLORS = ["#00E5FF", "#FF2D95", "#FFB000", "#7DFF5A", "#B26BFF"]
 swatches(NEON_COLORS)
 </div>
 </div>
@@ -5983,7 +6108,7 @@ swatches(NEON_COLORS)
 </div>
 </div>
 </div>
-<div class="jp-Cell jp-MarkdownCell jp-Notebook-cell" id="cell-id=6447e764">
+<div class="jp-Cell jp-MarkdownCell jp-Notebook-cell" id="cell-id=0b86d3b0">
 <div class="jp-Cell-inputWrapper" tabindex="0">
 <div class="jp-Collapser jp-InputCollapser jp-Cell-inputCollapser">
 </div>
@@ -5994,15 +6119,15 @@ swatches(NEON_COLORS)
 </div>
 </div>
 </div><div class="jp-Cell jp-CodeCell jp-Notebook-cell">
-<div class="jp-Cell jp-CodeCell jp-Notebook-cell" id="cell-id=7498881e">
+<div class="jp-Cell jp-CodeCell jp-Notebook-cell" id="cell-id=3d29ffc7">
 <div class="jp-Cell-inputWrapper" tabindex="0">
 <div class="jp-Collapser jp-InputCollapser jp-Cell-inputCollapser">
 </div>
 <div class="jp-InputArea jp-Cell-inputArea">
-<div class="jp-InputPrompt jp-InputArea-prompt">In [14]:</div><div class="jp-CodeMirrorEditor jp-Editor jp-InputArea-editor" data-type="inline">
+<div class="jp-InputPrompt jp-InputArea-prompt">In [15]:</div><div class="jp-CodeMirrorEditor jp-Editor jp-InputArea-editor" data-type="inline">
 <div class="CodeMirror cm-s-jupyter">
 <div class="zeroclipboard-container">
-<clipboard-copy ,="" aria-label="Copy to Clipboard" for="cell-13">
+<clipboard-copy ,="" aria-label="Copy to Clipboard" for="cell-14">
 <div>
 <span class="notice" hidden="">Copied!</span>
 <svg aria-hidden="true" class="clipboard-copy-icon" data-view-component="true" height="20" version="1.1" viewbox="0 0 16 16" width="20">
@@ -6016,7 +6141,7 @@ swatches(NEON_COLORS)
 
 <span class="n">score_palette</span><span class="p">(</span><span class="n">NEON_COLORS</span><span class="p">,</span> <span class="n">face</span><span class="o">=</span><span class="s2">"#0B0F19"</span><span class="p">)</span>
 </pre></div>
-<div class="clipboard-copy-txt" id="cell-13">from datachart.themes import score_palette
+<div class="clipboard-copy-txt" id="cell-14">from datachart.themes import score_palette
 
 score_palette(NEON_COLORS, face="#0B0F19")</div>
 </div>
@@ -6028,7 +6153,7 @@ score_palette(NEON_COLORS, face="#0B0F19")</div>
 </div>
 <div class="jp-OutputArea jp-Cell-outputArea">
 <div class="jp-OutputArea-child jp-OutputArea-executeResult">
-<div class="jp-OutputPrompt jp-OutputArea-prompt">Out[14]:</div>
+<div class="jp-OutputPrompt jp-OutputArea-prompt">Out[15]:</div>
 <div class="jp-RenderedHTMLCommon jp-RenderedHTML jp-OutputArea-output jp-OutputArea-executeResult" data-mime-type="text/html" tabindex="0">
 <div style="font-size:.85em;line-height:2"><span style="display:inline-block;width:1.6em;height:1.6em;margin-right:.25em;border-radius:.25em;background:#00E5FF;box-shadow:inset 0 0 0 1px rgba(0,0,0,.15)" title="#00E5FF"></span><span style="display:inline-block;width:1.6em;height:1.6em;margin-right:.25em;border-radius:.25em;background:#FF2D95;box-shadow:inset 0 0 0 1px rgba(0,0,0,.15)" title="#FF2D95"></span><span style="display:inline-block;width:1.6em;height:1.6em;margin-right:.25em;border-radius:.25em;background:#FFB000;box-shadow:inset 0 0 0 1px rgba(0,0,0,.15)" title="#FFB000"></span><span style="display:inline-block;width:1.6em;height:1.6em;margin-right:.25em;border-radius:.25em;background:#7DFF5A;box-shadow:inset 0 0 0 1px rgba(0,0,0,.15)" title="#7DFF5A"></span><span style="display:inline-block;width:1.6em;height:1.6em;margin-right:.25em;border-radius:.25em;background:#B26BFF;box-shadow:inset 0 0 0 1px rgba(0,0,0,.15)" title="#B26BFF"></span><br/>deutan 7.8 · protan 16.0 · tritan 4.9 · normal 21.3 · greyscale gap 1 <span style="color:#8A6A10;background:#F6EBCB;font-weight:600;padding:0 .4em;border-radius:3px;text-transform:uppercase">weak</span> <code>#FFB000</code> vs <code>#7DFF5A</code>, deutan ΔE 7.8</div>
 </div>
@@ -6053,10 +6178,10 @@ score_palette(NEON_COLORS, face="#0B0F19")</div>
 <div class="jp-Collapser jp-InputCollapser jp-Cell-inputCollapser">
 </div>
 <div class="jp-InputArea jp-Cell-inputArea">
-<div class="jp-InputPrompt jp-InputArea-prompt">In [15]:</div><div class="jp-CodeMirrorEditor jp-Editor jp-InputArea-editor" data-type="inline">
+<div class="jp-InputPrompt jp-InputArea-prompt">In [16]:</div><div class="jp-CodeMirrorEditor jp-Editor jp-InputArea-editor" data-type="inline">
 <div class="CodeMirror cm-s-jupyter">
 <div class="zeroclipboard-container">
-<clipboard-copy ,="" aria-label="Copy to Clipboard" for="cell-14">
+<clipboard-copy ,="" aria-label="Copy to Clipboard" for="cell-15">
 <div>
 <span class="notice" hidden="">Copied!</span>
 <svg aria-hidden="true" class="clipboard-copy-icon" data-view-component="true" height="20" version="1.1" viewbox="0 0 16 16" width="20">
@@ -6099,7 +6224,7 @@ score_palette(NEON_COLORS, face="#0B0F19")</div>
     <span class="s2">"plot_bar_edge_width"</span><span class="p">:</span> <span class="mi">0</span><span class="p">,</span>
 <span class="p">}</span>
 </pre></div>
-<div class="clipboard-copy-txt" id="cell-14">NEON = {
+<div class="clipboard-copy-txt" id="cell-15">NEON = {
     # ground
     "figure_facecolor": "#0B0F19",
     "axes_facecolor": "#0B0F19",
@@ -6154,10 +6279,10 @@ score_palette(NEON_COLORS, face="#0B0F19")</div>
 <div class="jp-Collapser jp-InputCollapser jp-Cell-inputCollapser">
 </div>
 <div class="jp-InputArea jp-Cell-inputArea">
-<div class="jp-InputPrompt jp-InputArea-prompt">In [16]:</div><div class="jp-CodeMirrorEditor jp-Editor jp-InputArea-editor" data-type="inline">
+<div class="jp-InputPrompt jp-InputArea-prompt">In [17]:</div><div class="jp-CodeMirrorEditor jp-Editor jp-InputArea-editor" data-type="inline">
 <div class="CodeMirror cm-s-jupyter">
 <div class="zeroclipboard-container">
-<clipboard-copy ,="" aria-label="Copy to Clipboard" for="cell-15">
+<clipboard-copy ,="" aria-label="Copy to Clipboard" for="cell-16">
 <div>
 <span class="notice" hidden="">Copied!</span>
 <svg aria-hidden="true" class="clipboard-copy-icon" data-view-component="true" height="20" version="1.1" viewbox="0 0 16 16" width="20">
@@ -6172,7 +6297,7 @@ score_palette(NEON_COLORS, face="#0B0F19")</div>
 
 <span class="n">config</span><span class="o">.</span><span class="n">theme</span>
 </pre></div>
-<div class="clipboard-copy-txt" id="cell-15">with config.override(NEON):
+<div class="clipboard-copy-txt" id="cell-16">with config.override(NEON):
     demo().show()
 
 config.theme
@@ -6200,7 +6325,7 @@ config.theme
 </div>
 </div>
 <div class="jp-OutputArea-child jp-OutputArea-executeResult">
-<div class="jp-OutputPrompt jp-OutputArea-prompt">Out[16]:</div>
+<div class="jp-OutputPrompt jp-OutputArea-prompt">Out[17]:</div>
 <div class="jp-RenderedText jp-OutputArea-output jp-OutputArea-executeResult" data-mime-type="text/plain" tabindex="0">
 <pre>'default'</pre>
 </div>
@@ -6225,10 +6350,10 @@ config.theme
 <div class="jp-Collapser jp-InputCollapser jp-Cell-inputCollapser">
 </div>
 <div class="jp-InputArea jp-Cell-inputArea">
-<div class="jp-InputPrompt jp-InputArea-prompt">In [17]:</div><div class="jp-CodeMirrorEditor jp-Editor jp-InputArea-editor" data-type="inline">
+<div class="jp-InputPrompt jp-InputArea-prompt">In [18]:</div><div class="jp-CodeMirrorEditor jp-Editor jp-InputArea-editor" data-type="inline">
 <div class="CodeMirror cm-s-jupyter">
 <div class="zeroclipboard-container">
-<clipboard-copy ,="" aria-label="Copy to Clipboard" for="cell-16">
+<clipboard-copy ,="" aria-label="Copy to Clipboard" for="cell-17">
 <div>
 <span class="notice" hidden="">Copied!</span>
 <svg aria-hidden="true" class="clipboard-copy-icon" data-view-component="true" height="20" version="1.1" viewbox="0 0 16 16" width="20">
@@ -6242,7 +6367,7 @@ config.theme
 <span class="n">config</span><span class="o">.</span><span class="n">set_theme</span><span class="p">(</span><span class="s2">"neon"</span><span class="p">)</span>
 <span class="n">config</span><span class="o">.</span><span class="n">list_themes</span><span class="p">()</span>
 </pre></div>
-<div class="clipboard-copy-txt" id="cell-16">config.register_theme("neon", NEON)
+<div class="clipboard-copy-txt" id="cell-17">config.register_theme("neon", NEON)
 config.set_theme("neon")
 config.list_themes()
 </div>
@@ -6255,7 +6380,7 @@ config.list_themes()
 </div>
 <div class="jp-OutputArea jp-Cell-outputArea">
 <div class="jp-OutputArea-child jp-OutputArea-executeResult">
-<div class="jp-OutputPrompt jp-OutputArea-prompt">Out[17]:</div>
+<div class="jp-OutputPrompt jp-OutputArea-prompt">Out[18]:</div>
 <div class="jp-RenderedText jp-OutputArea-output jp-OutputArea-executeResult" data-mime-type="text/plain" tabindex="0">
 <pre>['default',
  'greyscale',
@@ -6284,10 +6409,10 @@ config.list_themes()
 <div class="jp-Collapser jp-InputCollapser jp-Cell-inputCollapser">
 </div>
 <div class="jp-InputArea jp-Cell-inputArea">
-<div class="jp-InputPrompt jp-InputArea-prompt">In [18]:</div><div class="jp-CodeMirrorEditor jp-Editor jp-InputArea-editor" data-type="inline">
+<div class="jp-InputPrompt jp-InputArea-prompt">In [19]:</div><div class="jp-CodeMirrorEditor jp-Editor jp-InputArea-editor" data-type="inline">
 <div class="CodeMirror cm-s-jupyter">
 <div class="zeroclipboard-container">
-<clipboard-copy ,="" aria-label="Copy to Clipboard" for="cell-17">
+<clipboard-copy ,="" aria-label="Copy to Clipboard" for="cell-18">
 <div>
 <span class="notice" hidden="">Copied!</span>
 <svg aria-hidden="true" class="clipboard-copy-icon" data-view-component="true" height="20" version="1.1" viewbox="0 0 16 16" width="20">
@@ -6300,7 +6425,7 @@ config.list_themes()
 <div class="highlight-ipynb hl-python"><pre><span></span><span class="n">config</span><span class="o">.</span><span class="n">update</span><span class="p">({</span><span class="s2">"axes_facecolor"</span><span class="p">:</span> <span class="s2">"#131A2A"</span><span class="p">})</span>
 <span class="n">demo</span><span class="p">()</span><span class="o">.</span><span class="n">show</span><span class="p">()</span>
 </pre></div>
-<div class="clipboard-copy-txt" id="cell-17">config.update({"axes_facecolor": "#131A2A"})
+<div class="clipboard-copy-txt" id="cell-18">config.update({"axes_facecolor": "#131A2A"})
 demo().show()
 </div>
 </div>
@@ -6362,10 +6487,10 @@ demo().show()
 <div class="jp-Collapser jp-InputCollapser jp-Cell-inputCollapser">
 </div>
 <div class="jp-InputArea jp-Cell-inputArea">
-<div class="jp-InputPrompt jp-InputArea-prompt">In [19]:</div><div class="jp-CodeMirrorEditor jp-Editor jp-InputArea-editor" data-type="inline">
+<div class="jp-InputPrompt jp-InputArea-prompt">In [20]:</div><div class="jp-CodeMirrorEditor jp-Editor jp-InputArea-editor" data-type="inline">
 <div class="CodeMirror cm-s-jupyter">
 <div class="zeroclipboard-container">
-<clipboard-copy ,="" aria-label="Copy to Clipboard" for="cell-18">
+<clipboard-copy ,="" aria-label="Copy to Clipboard" for="cell-19">
 <div>
 <span class="notice" hidden="">Copied!</span>
 <svg aria-hidden="true" class="clipboard-copy-icon" data-view-component="true" height="20" version="1.1" viewbox="0 0 16 16" width="20">
@@ -6383,7 +6508,7 @@ demo().show()
 <span class="k">with</span> <span class="n">config</span><span class="o">.</span><span class="n">override</span><span class="p">(</span><span class="n">forest</span><span class="p">):</span>
     <span class="n">demo</span><span class="p">()</span><span class="o">.</span><span class="n">show</span><span class="p">()</span>
 </pre></div>
-<div class="clipboard-copy-txt" id="cell-18">from datachart.constants import COLORS
+<div class="clipboard-copy-txt" id="cell-19">from datachart.constants import COLORS
 from datachart.themes import derive_theme
 
 forest = derive_theme(THEME.MINIMAL, lead=COLORS.Greens)
@@ -6436,10 +6561,10 @@ with config.override(forest):
 <div class="jp-Collapser jp-InputCollapser jp-Cell-inputCollapser">
 </div>
 <div class="jp-InputArea jp-Cell-inputArea">
-<div class="jp-InputPrompt jp-InputArea-prompt">In [20]:</div><div class="jp-CodeMirrorEditor jp-Editor jp-InputArea-editor" data-type="inline">
+<div class="jp-InputPrompt jp-InputArea-prompt">In [21]:</div><div class="jp-CodeMirrorEditor jp-Editor jp-InputArea-editor" data-type="inline">
 <div class="CodeMirror cm-s-jupyter">
 <div class="zeroclipboard-container">
-<clipboard-copy ,="" aria-label="Copy to Clipboard" for="cell-19">
+<clipboard-copy ,="" aria-label="Copy to Clipboard" for="cell-20">
 <div>
 <span class="notice" hidden="">Copied!</span>
 <svg aria-hidden="true" class="clipboard-copy-icon" data-view-component="true" height="20" version="1.1" viewbox="0 0 16 16" width="20">
@@ -6452,7 +6577,7 @@ with config.override(forest):
 <div class="highlight-ipynb hl-python"><pre><span></span><span class="k">with</span> <span class="n">config</span><span class="o">.</span><span class="n">override</span><span class="p">(</span><span class="n">derive_theme</span><span class="p">(</span><span class="n">THEME</span><span class="o">.</span><span class="n">MINIMAL</span><span class="p">,</span> <span class="n">lead</span><span class="o">=</span><span class="n">COLORS</span><span class="o">.</span><span class="n">Dark2</span><span class="p">)):</span>
     <span class="n">demo</span><span class="p">()</span><span class="o">.</span><span class="n">show</span><span class="p">()</span>
 </pre></div>
-<div class="clipboard-copy-txt" id="cell-19">with config.override(derive_theme(THEME.MINIMAL, lead=COLORS.Dark2)):
+<div class="clipboard-copy-txt" id="cell-20">with config.override(derive_theme(THEME.MINIMAL, lead=COLORS.Dark2)):
     demo().show()</div>
 </div>
 </div>
@@ -6488,10 +6613,10 @@ with config.override(forest):
 <div class="jp-Collapser jp-InputCollapser jp-Cell-inputCollapser">
 </div>
 <div class="jp-InputArea jp-Cell-inputArea">
-<div class="jp-InputPrompt jp-InputArea-prompt">In [21]:</div><div class="jp-CodeMirrorEditor jp-Editor jp-InputArea-editor" data-type="inline">
+<div class="jp-InputPrompt jp-InputArea-prompt">In [22]:</div><div class="jp-CodeMirrorEditor jp-Editor jp-InputArea-editor" data-type="inline">
 <div class="CodeMirror cm-s-jupyter">
 <div class="zeroclipboard-container">
-<clipboard-copy ,="" aria-label="Copy to Clipboard" for="cell-20">
+<clipboard-copy ,="" aria-label="Copy to Clipboard" for="cell-21">
 <div>
 <span class="notice" hidden="">Copied!</span>
 <svg aria-hidden="true" class="clipboard-copy-icon" data-view-component="true" height="20" version="1.1" viewbox="0 0 16 16" width="20">
@@ -6509,7 +6634,7 @@ with config.override(forest):
 <span class="k">with</span> <span class="n">config</span><span class="o">.</span><span class="n">override</span><span class="p">(</span><span class="n">derive_theme</span><span class="p">(</span><span class="n">THEME</span><span class="o">.</span><span class="n">DARK</span><span class="p">,</span> <span class="n">lead</span><span class="o">=</span><span class="n">COLORS</span><span class="o">.</span><span class="n">Oranges</span><span class="p">)):</span>
     <span class="n">demo</span><span class="p">()</span><span class="o">.</span><span class="n">show</span><span class="p">()</span>
 </pre></div>
-<div class="clipboard-copy-txt" id="cell-20">ember = derive_theme(THEME.INK, lead=COLORS.Rust, font_general_family="serif")
+<div class="clipboard-copy-txt" id="cell-21">ember = derive_theme(THEME.INK, lead=COLORS.Rust, font_general_family="serif")
 config.register_theme("ember", ember)
 with config.using_theme("ember"):
     demo().show()
@@ -6540,7 +6665,7 @@ with config.override(derive_theme(THEME.DARK, lead=COLORS.Oranges)):
 </div>
 </div>
 </div>
-<div class="jp-Cell jp-MarkdownCell jp-Notebook-cell" id="cell-id=4d531be1">
+<div class="jp-Cell jp-MarkdownCell jp-Notebook-cell" id="cell-id=3873f4c5">
 <div class="jp-Cell-inputWrapper" tabindex="0">
 <div class="jp-Collapser jp-InputCollapser jp-Cell-inputCollapser">
 </div>
@@ -6551,15 +6676,15 @@ with config.override(derive_theme(THEME.DARK, lead=COLORS.Oranges)):
 </div>
 </div>
 </div><div class="jp-Cell jp-CodeCell jp-Notebook-cell">
-<div class="jp-Cell jp-CodeCell jp-Notebook-cell" id="cell-id=750c428d">
+<div class="jp-Cell jp-CodeCell jp-Notebook-cell" id="cell-id=babee2d2">
 <div class="jp-Cell-inputWrapper" tabindex="0">
 <div class="jp-Collapser jp-InputCollapser jp-Cell-inputCollapser">
 </div>
 <div class="jp-InputArea jp-Cell-inputArea">
-<div class="jp-InputPrompt jp-InputArea-prompt">In [22]:</div><div class="jp-CodeMirrorEditor jp-Editor jp-InputArea-editor" data-type="inline">
+<div class="jp-InputPrompt jp-InputArea-prompt">In [23]:</div><div class="jp-CodeMirrorEditor jp-Editor jp-InputArea-editor" data-type="inline">
 <div class="CodeMirror cm-s-jupyter">
 <div class="zeroclipboard-container">
-<clipboard-copy ,="" aria-label="Copy to Clipboard" for="cell-21">
+<clipboard-copy ,="" aria-label="Copy to Clipboard" for="cell-22">
 <div>
 <span class="notice" hidden="">Copied!</span>
 <svg aria-hidden="true" class="clipboard-copy-icon" data-view-component="true" height="20" version="1.1" viewbox="0 0 16 16" width="20">
@@ -6583,7 +6708,7 @@ with config.override(derive_theme(THEME.DARK, lead=COLORS.Oranges)):
 <span class="k">with</span> <span class="n">config</span><span class="o">.</span><span class="n">override</span><span class="p">(</span><span class="n">derive_theme</span><span class="p">(</span><span class="n">THEME</span><span class="o">.</span><span class="n">MINIMAL</span><span class="p">,</span> <span class="n">lead</span><span class="o">=</span><span class="n">COLORS</span><span class="o">.</span><span class="n">Contrast</span><span class="p">,</span> <span class="n">traits</span><span class="o">=</span><span class="p">[</span><span class="n">TRAIT</span><span class="o">.</span><span class="n">PATTERNED</span><span class="p">,</span> <span class="n">TRAIT</span><span class="o">.</span><span class="n">HATCHED</span><span class="p">])):</span>
     <span class="n">demo</span><span class="p">()</span><span class="o">.</span><span class="n">show</span><span class="p">()</span>
 </pre></div>
-<div class="clipboard-copy-txt" id="cell-21">from datachart.constants import TRAIT
+<div class="clipboard-copy-txt" id="cell-22">from datachart.constants import TRAIT
 
 mutedhatch = derive_theme(
     THEME.DEFAULT,
@@ -6652,10 +6777,10 @@ with config.override(derive_theme(THEME.MINIMAL, lead=COLORS.Contrast, traits=[T
 <div class="jp-Collapser jp-InputCollapser jp-Cell-inputCollapser">
 </div>
 <div class="jp-InputArea jp-Cell-inputArea">
-<div class="jp-InputPrompt jp-InputArea-prompt">In [23]:</div><div class="jp-CodeMirrorEditor jp-Editor jp-InputArea-editor" data-type="inline">
+<div class="jp-InputPrompt jp-InputArea-prompt">In [24]:</div><div class="jp-CodeMirrorEditor jp-Editor jp-InputArea-editor" data-type="inline">
 <div class="CodeMirror cm-s-jupyter">
 <div class="zeroclipboard-container">
-<clipboard-copy ,="" aria-label="Copy to Clipboard" for="cell-22">
+<clipboard-copy ,="" aria-label="Copy to Clipboard" for="cell-23">
 <div>
 <span class="notice" hidden="">Copied!</span>
 <svg aria-hidden="true" class="clipboard-copy-icon" data-view-component="true" height="20" version="1.1" viewbox="0 0 16 16" width="20">
@@ -6672,7 +6797,7 @@ with config.override(derive_theme(THEME.MINIMAL, lead=COLORS.Contrast, traits=[T
 <span class="n">config</span><span class="o">.</span><span class="n">save_theme</span><span class="p">(</span><span class="n">folder</span> <span class="o">/</span> <span class="s2">"neon.json"</span><span class="p">,</span> <span class="n">name</span><span class="o">=</span><span class="s2">"neon"</span><span class="p">)</span>
 <span class="nb">print</span><span class="p">((</span><span class="n">folder</span> <span class="o">/</span> <span class="s2">"neon.json"</span><span class="p">)</span><span class="o">.</span><span class="n">read_text</span><span class="p">())</span>
 </pre></div>
-<div class="clipboard-copy-txt" id="cell-22">import tempfile
+<div class="clipboard-copy-txt" id="cell-23">import tempfile
 from pathlib import Path
 
 folder = Path(tempfile.mkdtemp())
@@ -6752,10 +6877,10 @@ print((folder / "neon.json").read_text())
 <div class="jp-Collapser jp-InputCollapser jp-Cell-inputCollapser">
 </div>
 <div class="jp-InputArea jp-Cell-inputArea">
-<div class="jp-InputPrompt jp-InputArea-prompt">In [24]:</div><div class="jp-CodeMirrorEditor jp-Editor jp-InputArea-editor" data-type="inline">
+<div class="jp-InputPrompt jp-InputArea-prompt">In [25]:</div><div class="jp-CodeMirrorEditor jp-Editor jp-InputArea-editor" data-type="inline">
 <div class="CodeMirror cm-s-jupyter">
 <div class="zeroclipboard-container">
-<clipboard-copy ,="" aria-label="Copy to Clipboard" for="cell-23">
+<clipboard-copy ,="" aria-label="Copy to Clipboard" for="cell-24">
 <div>
 <span class="notice" hidden="">Copied!</span>
 <svg aria-hidden="true" class="clipboard-copy-icon" data-view-component="true" height="20" version="1.1" viewbox="0 0 16 16" width="20">
@@ -6769,7 +6894,7 @@ print((folder / "neon.json").read_text())
 <span class="n">config</span><span class="o">.</span><span class="n">set_theme</span><span class="p">(</span><span class="n">name</span><span class="p">)</span>
 <span class="n">config</span><span class="o">.</span><span class="n">theme</span>
 </pre></div>
-<div class="clipboard-copy-txt" id="cell-23">name = config.load_theme(folder / "neon.json", name="neon-shared")
+<div class="clipboard-copy-txt" id="cell-24">name = config.load_theme(folder / "neon.json", name="neon-shared")
 config.set_theme(name)
 config.theme
 </div>
@@ -6782,7 +6907,7 @@ config.theme
 </div>
 <div class="jp-OutputArea jp-Cell-outputArea">
 <div class="jp-OutputArea-child jp-OutputArea-executeResult">
-<div class="jp-OutputPrompt jp-OutputArea-prompt">Out[24]:</div>
+<div class="jp-OutputPrompt jp-OutputArea-prompt">Out[25]:</div>
 <div class="jp-RenderedText jp-OutputArea-output jp-OutputArea-executeResult" data-mime-type="text/plain" tabindex="0">
 <pre>'neon-shared'</pre>
 </div>
@@ -6824,10 +6949,10 @@ config.theme
 <div class="jp-Collapser jp-InputCollapser jp-Cell-inputCollapser">
 </div>
 <div class="jp-InputArea jp-Cell-inputArea">
-<div class="jp-InputPrompt jp-InputArea-prompt">In [25]:</div><div class="jp-CodeMirrorEditor jp-Editor jp-InputArea-editor" data-type="inline">
+<div class="jp-InputPrompt jp-InputArea-prompt">In [26]:</div><div class="jp-CodeMirrorEditor jp-Editor jp-InputArea-editor" data-type="inline">
 <div class="CodeMirror cm-s-jupyter">
 <div class="zeroclipboard-container">
-<clipboard-copy ,="" aria-label="Copy to Clipboard" for="cell-24">
+<clipboard-copy ,="" aria-label="Copy to Clipboard" for="cell-25">
 <div>
 <span class="notice" hidden="">Copied!</span>
 <svg aria-hidden="true" class="clipboard-copy-icon" data-view-component="true" height="20" version="1.1" viewbox="0 0 16 16" width="20">
@@ -6839,7 +6964,7 @@ config.theme
 </div>
 <div class="highlight-ipynb hl-python"><pre><span></span><span class="n">config</span><span class="o">.</span><span class="n">reset</span><span class="p">()</span>
 </pre></div>
-<div class="clipboard-copy-txt" id="cell-24">config.reset()
+<div class="clipboard-copy-txt" id="cell-25">config.reset()
 </div>
 </div>
 </div>

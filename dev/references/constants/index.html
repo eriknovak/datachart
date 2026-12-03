@@ -4397,6 +4397,17 @@
 </li>
         
           <li class="md-nav__item">
+  <a href="#datachart.constants.OVERPRINT" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        <code class="doc-symbol doc-symbol-toc doc-symbol-class"></code>&nbsp;OVERPRINT
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
   <a href="#datachart.constants.COLORS" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -5449,6 +5460,17 @@
 </li>
         
           <li class="md-nav__item">
+  <a href="#datachart.constants.OVERPRINT" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        <code class="doc-symbol doc-symbol-toc doc-symbol-class"></code>&nbsp;OVERPRINT
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
   <a href="#datachart.constants.COLORS" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -6187,6 +6209,14 @@ config.</p>
               <div class="doc-md-description">
                 <p>The <code>plot_bar_hatch</code> and <code>plot_hist_hatch</code> style attributes
          and the <code>HATCH</code> theme's hatch cycle.</p>
+              </div>
+            </td>
+          </tr>
+          <tr class="doc-section-item">
+            <td><code><a class="autorefs autorefs-internal" title="&lt;code class=&quot;doc-symbol doc-symbol-heading doc-symbol-class&quot;&gt;&lt;/code&gt;            &lt;span class=&quot;doc doc-object-name doc-class-name&quot;&gt;datachart.constants.OVERPRINT&lt;/span&gt;" href="#datachart.constants.OVERPRINT">OVERPRINT</a></code></td>
+            <td class="doc-class-details">
+              <div class="doc-md-description">
+                <p>The <code>plot_overprint</code> style attribute.</p>
               </div>
             </td>
           </tr>
@@ -8887,6 +8917,110 @@ by the <code>HATCH</code> theme's hatch cycle.</p>
             <td class="doc-attribute-details">
               <div class="doc-md-description">
                 <p>The stars hatch style. Equals to <code>"*"</code>.</p>
+              </div>
+              <p>
+                  <span class="doc-attribute-annotation">
+                    <b>TYPE:</b>
+                      <code><span title="str">str</span></code>
+                  </span>
+              </p>
+            </td>
+          </tr>
+      </tbody>
+    </table>
+
+
+
+
+
+
+
+
+
+
+
+<div class="doc doc-children">
+
+
+
+
+
+
+
+
+
+
+
+
+  </div>
+
+    </div>
+
+</div>
+
+<div class="doc doc-object doc-class">
+
+
+
+<h3 id="datachart.constants.OVERPRINT" class="doc doc-heading">
+<code class="doc-symbol doc-symbol-heading doc-symbol-class"></code>            <span class="doc doc-object-name doc-class-name">datachart.constants.OVERPRINT</span>
+
+
+</h3>
+
+
+    <div class="doc doc-contents first">
+            <p class="doc doc-class-bases">
+              Bases: <code><a class="autorefs autorefs-internal" title="&lt;code class=&quot;doc-symbol doc-symbol-heading doc-symbol-class&quot;&gt;&lt;/code&gt;            &lt;span class=&quot;doc doc-object-name doc-class-name&quot;&gt;datachart.constants.Domain&lt;/span&gt;" href="#datachart.constants.Domain">Domain</a></code></p>
+
+
+
+        <p>The supported overprint modes.</p>
+<p>Used by the <code>plot_overprint</code> style attribute. Overprinted fills (area
+fills and error bands, confidence bands, overlaid bars, histograms that
+are not stacked, ridgeline fills, the density fills on a scatter matrix's
+diagonal, scatter points) combine where they overlap as printed colors do
+on paper, darker than either and the same whichever is drawn first. Lines, text and furniture are never
+overprinted.</p>
+
+
+<p><span class="doc-section-title">Examples:</span></p>
+    <div class="highlight"><pre><span></span><code><a id="__codelineno-0-1" name="__codelineno-0-1" href="#__codelineno-0-1"></a><span class="gp">&gt;&gt;&gt; </span><span class="kn">from</span><span class="w"> </span><span class="nn">datachart.constants</span><span class="w"> </span><span class="kn">import</span> <span class="n">OVERPRINT</span>
+<a id="__codelineno-0-2" name="__codelineno-0-2" href="#__codelineno-0-2"></a><span class="gp">&gt;&gt;&gt; </span><span class="n">OVERPRINT</span><span class="o">.</span><span class="n">MULTIPLY</span>
+<a id="__codelineno-0-3" name="__codelineno-0-3" href="#__codelineno-0-3"></a><span class="go">"multiply"</span>
+</code></pre></div>
+
+
+<table>
+      <thead>
+        <tr>
+          <th><span class="doc-section-title">ATTRIBUTE</span></th>
+          <th><span>DESCRIPTION</span></th>
+        </tr>
+      </thead>
+      <tbody>
+          <tr class="doc-section-item">
+            <td><code><span title="datachart.constants.OVERPRINT.DEFAULT">DEFAULT</span></code></td>
+            <td class="doc-attribute-details">
+              <div class="doc-md-description">
+                <p>The default overprint mode. Equals to <code>None</code>, which draws
+fills one over another as matplotlib does.</p>
+              </div>
+              <p>
+                  <span class="doc-attribute-annotation">
+                    <b>TYPE:</b>
+                      <code><span title="str">str</span></code>
+                  </span>
+              </p>
+            </td>
+          </tr>
+          <tr class="doc-section-item">
+            <td><code><span title="datachart.constants.OVERPRINT.MULTIPLY">MULTIPLY</span></code></td>
+            <td class="doc-attribute-details">
+              <div class="doc-md-description">
+                <p>Each fill multiplies the colors beneath it: a fill of
+color S and alpha a over a backdrop B gives (1 - a)·B + a·B·S per
+channel. Equals to <code>"multiply"</code>.</p>
               </div>
               <p>
                   <span class="doc-attribute-annotation">

@@ -39,6 +39,7 @@ Each class and what reads it: a chart parameter, a style attribute, or the confi
 | CLASS         | DESCRIPTION                                                                                       |
 | ------------- | ------------------------------------------------------------------------------------------------- |
 | `HATCH_STYLE` | The plot_bar_hatch and plot_hist_hatch style attributes and the HATCH theme's hatch cycle.        |
+| `OVERPRINT`   | The plot_overprint style attribute.                                                               |
 | `COLORS`      | The color_general_singular and color_general_multiple config attributes and the themes' palettes. |
 | `EMPHASIS`    | emphasis of the charts and of a Panel item; the emphasis key of a record.                         |
 
@@ -489,6 +490,27 @@ None
 | `DOTS`             | The dots hatch style. Equals to ".". **TYPE:** `str`             |
 | `CIRCLES`          | The circles hatch style. Equals to "o". **TYPE:** `str`          |
 | `STARS`            | The stars hatch style. Equals to "\*". **TYPE:** `str`           |
+
+### datachart.constants.OVERPRINT
+
+Bases: `Domain`
+
+The supported overprint modes.
+
+Used by the `plot_overprint` style attribute. Overprinted fills (area fills and error bands, confidence bands, overlaid bars, histograms that are not stacked, ridgeline fills, the density fills on a scatter matrix's diagonal, scatter points) combine where they overlap as printed colors do on paper, darker than either and the same whichever is drawn first. Lines, text and furniture are never overprinted.
+
+Examples:
+
+```
+>>> from datachart.constants import OVERPRINT
+>>> OVERPRINT.MULTIPLY
+"multiply"
+```
+
+| ATTRIBUTE  | DESCRIPTION                                                                                                                                                            |
+| ---------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `DEFAULT`  | The default overprint mode. Equals to None, which draws fills one over another as matplotlib does. **TYPE:** `str`                                                     |
+| `MULTIPLY` | Each fill multiplies the colors beneath it: a fill of color S and alpha a over a backdrop B gives (1 - a)·B + a·B·S per channel. Equals to "multiply". **TYPE:** `str` |
 
 ### datachart.constants.COLORS
 
