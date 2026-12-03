@@ -37,6 +37,8 @@ FRONTS = [name for name in datachart.charts.__all__ if name != "ScatterMatrix"]
 UNSET = dict.fromkeys(
     [
         "aspect_ratio",
+        "caption",
+        "description",
         "emphasis_rule",
         "figsize",
         "legend",
@@ -137,6 +139,16 @@ class TestSharedParameters(unittest.TestCase):
                 with self.subTest(front=front.__name__, parameter=name):
                     self.assertEqual(params[name].annotation, Optional[row.annotation])
                     self.assertEqual(params[name].default, row.default)
+
+    def test_every_front_takes_the_figure_text_lines(self):
+        fronts = [getattr(datachart.charts, name) for name in datachart.charts.__all__]
+        for front in fronts + [Panel, Grid]:
+            params = inspect.signature(front).parameters
+            for name in ("description", "caption"):
+                with self.subTest(front=front.__name__, parameter=name):
+                    self.assertIn(name, params)
+                    self.assertEqual(params[name].annotation, Optional[str])
+                    self.assertIsNone(params[name].default)
 
     def test_grid_takes_the_figure_furniture(self):
         params = inspect.signature(Grid).parameters

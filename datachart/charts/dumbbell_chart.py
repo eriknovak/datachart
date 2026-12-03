@@ -44,6 +44,8 @@ def DumbbellChart(
     data: Union[List[DumbbellRecordAttrs], List[List[DumbbellRecordAttrs]]],
     *,
     title: Optional[str] = None,
+    description: Optional[str] = None,
+    caption: Optional[str] = None,
     xlabel: Optional[str] = None,
     ylabel: Optional[str] = None,
     subtitle: Optional[Union[str, List[Optional[str]]]] = None,
@@ -169,6 +171,11 @@ def DumbbellChart(
             several charts, or draws one per subplot with `subplots`. See
             [`DumbbellRecordAttrs`][datachart.typings.DumbbellRecordAttrs].
         title: The title of the chart.
+        description: Quieter text under the title, for the measure and
+            unit, wrapped to the width the layout gives the plot; it takes
+            the title's place when there is no title.
+        caption: One quiet line at the foot of the figure, for the source
+            and notes.
         xlabel: The label of the horizontal axis.
         ylabel: The label of the vertical axis.
         subtitle: The subtitle of each chart; the legend label of an overlaid

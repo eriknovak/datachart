@@ -192,6 +192,16 @@ class FontStyleAttrs(TypedDict):
             subtitles align on the plot area: `"left"` shares its left edge,
             `"center"` its centre.
 
+        font_description_size (Union[int, float, str, None]): The description font size.
+        font_description_color (Union[str, None]): The description font color.
+        font_description_style (Union[FONT_STYLE, str, None]): The description font style.
+        font_description_weight (Union[FONT_WEIGHT, str, None]): The description font weight.
+
+        font_caption_size (Union[int, float, str, None]): The caption font size.
+        font_caption_color (Union[str, None]): The caption font color.
+        font_caption_style (Union[FONT_STYLE, str, None]): The caption font style.
+        font_caption_weight (Union[FONT_WEIGHT, str, None]): The caption font weight.
+
         font_subtitle_size (Union[int, float, str, None]): The subtitle font size.
         font_subtitle_color (Union[str, None]): The subtitle font color.
         font_subtitle_style (Union[FONT_STYLE, str, None]): The subtitle font style.
@@ -223,6 +233,16 @@ class FontStyleAttrs(TypedDict):
     font_title_style: Union[FONT_STYLE, str, None]
     font_title_weight: Union[FONT_WEIGHT, str, None]
     font_title_alignment: Union[TITLE_ALIGN, str, None]
+    # description font style
+    font_description_size: Union[int, float, str, None]
+    font_description_color: Union[str, None]
+    font_description_style: Union[FONT_STYLE, str, None]
+    font_description_weight: Union[FONT_WEIGHT, str, None]
+    # caption font style
+    font_caption_size: Union[int, float, str, None]
+    font_caption_color: Union[str, None]
+    font_caption_style: Union[FONT_STYLE, str, None]
+    font_caption_weight: Union[FONT_WEIGHT, str, None]
     # subtitle font style
     font_subtitle_size: Union[int, float, str, None]
     font_subtitle_color: Union[str, None]

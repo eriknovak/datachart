@@ -1,7 +1,8 @@
 """Validation of user-facing values.
 
 Each function raises ``ValueError`` when a value is not one the charts accept,
-so the fronts fail early with one message instead of deep inside matplotlib.
+or ``TypeError`` when it has the wrong type, so the fronts fail early with one
+message instead of deep inside matplotlib.
 """
 
 import math
@@ -959,6 +960,30 @@ def validate_gantt_arrow_entry(value):
     if value is None:
         return GANTT_ARROW_ENTRY.DEFAULT
     return GANTT_ARROW_ENTRY.check(value, "plot_gantt_dependency_entry")
+
+
+def validate_figure_text(name: str, value) -> Optional[str]:
+    """A figure text line as given, with an empty string read as no line.
+
+    Args:
+        name: The parameter's name, for the message.
+        value: The line given, or None.
+
+    Returns:
+        The line, or None for None and for an empty string.
+
+    Raises:
+        TypeError: If the value is not a string.
+
+    """
+
+    if value is None:
+        return None
+    if not isinstance(value, str):
+        raise TypeError(
+            f"`{name}` must be a string, got {type(value).__name__}: {value!r}"
+        )
+    return value or None
 
 
 def validate_overprint(value):

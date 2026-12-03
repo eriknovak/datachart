@@ -1854,6 +1854,8 @@ class Panel:
             },
             "xlabel": get_text_style("xlabel"),
             "ylabel": get_text_style("ylabel"),
+            "description": get_text_style("description"),
+            "caption": get_text_style("caption"),
         }
 
     @staticmethod

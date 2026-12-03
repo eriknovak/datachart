@@ -62,6 +62,16 @@ BASE_THEME: StyleAttrs = {
     "font_title_weight": FONT_WEIGHT.NORMAL,
     # on the plot area, never the figure (ADR 0099)
     "font_title_alignment": TITLE_ALIGN.LEFT,
+    # description style: the quieter line under the title (#387)
+    "font_description_size": 11,
+    "font_description_color": "#555555",
+    "font_description_style": FONT_STYLE.NORMAL,
+    "font_description_weight": FONT_WEIGHT.NORMAL,
+    # caption style: the quiet line at the foot of the figure (#388)
+    "font_caption_size": 10.5,
+    "font_caption_color": "#555555",
+    "font_caption_style": FONT_STYLE.NORMAL,
+    "font_caption_weight": FONT_WEIGHT.NORMAL,
     # subtitle size style
     "font_subtitle_size": 11,
     "font_subtitle_color": "#000000",

@@ -33,6 +33,8 @@ def PyramidChart(
     data: List[List[BarRecordAttrs]],
     *,
     title: Optional[str] = None,
+    description: Optional[str] = None,
+    caption: Optional[str] = None,
     xlabel: Optional[str] = None,
     ylabel: Optional[str] = None,
     subtitle: Optional[Union[str, List[Optional[str]]]] = None,
@@ -152,6 +154,11 @@ def PyramidChart(
             the second the right. Values are positive for both sides; the
             chart mirrors the left side itself.
         title: The title of the chart.
+        description: Quieter text under the title, for the measure and
+            unit, wrapped to the width the layout gives the plot; it takes
+            the title's place when there is no title.
+        caption: One quiet line at the foot of the figure, for the source
+            and notes.
         xlabel: The label of the horizontal value axis.
         ylabel: The label of the vertical category axis.
         subtitle: The names of the two sides. Used as legend labels.

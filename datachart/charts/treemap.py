@@ -27,6 +27,8 @@ def Treemap(
     show_legend: Optional[bool] = None,
     legend: Optional[LegendSettingAttrs] = None,
     title: Optional[str] = None,
+    description: Optional[str] = None,
+    caption: Optional[str] = None,
     subtitle: Optional[Union[str, List[Optional[str]]]] = None,
     emphasis: None = None,
     emphasis_rule: Optional[EmphasisRuleAttrs] = None,
@@ -90,6 +92,11 @@ def Treemap(
             and alignment; each field falls back to the theme. See
             [`LegendSettingAttrs`][datachart.typings.LegendSettingAttrs].
         title: The title of the chart.
+        description: Quieter text under the title, for the measure and
+            unit, wrapped to the width the layout gives the plot; it takes
+            the title's place when there is no title.
+        caption: One quiet line at the foot of the figure, for the source
+            and notes.
         subtitle: The subtitle(s) for individual charts.
         emphasis: Not supported: emphasis is set per record through its
             `emphasis` key. Passing a value raises `ValueError`.

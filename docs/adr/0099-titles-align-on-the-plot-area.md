@@ -1,5 +1,6 @@
 ---
 status: accepted
+amended-by: [0100]
 ---
 
 # Titles align on the plot area, left by default

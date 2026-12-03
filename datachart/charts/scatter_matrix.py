@@ -7,6 +7,7 @@ from matplotlib.gridspec import GridSpec
 from ..config import config
 from ..utils.figure import (
     _align_axes_columns,
+    FIGURE_LABEL_KEYS,
     _apply_figure_labels,
     _render_grid_node,
     node_legend,
@@ -24,6 +25,7 @@ from ..utils._internal.layers import (
 )
 from ..utils._internal.chart_kinds import build_chart_panel_settings
 from ..utils._internal.plot_engine import composition_panel
+from ..utils._internal.validate import validate_figure_text
 from ..utils._internal.chart_kinds import chart_kind, check_domains
 from ..typings import (
     LegendSettingAttrs,
@@ -256,6 +258,8 @@ def ScatterMatrix(
     sharex: Optional[bool] = None,
     sharey: Optional[bool] = None,
     title: Optional[str] = None,
+    description: Optional[str] = None,
+    caption: Optional[str] = None,
     figsize: Optional[Union[FIG_SIZE, Tuple[float, float]]] = None,
     show_legend: Optional[bool] = None,
     legend: Optional[LegendSettingAttrs] = None,
@@ -330,6 +334,11 @@ def ScatterMatrix(
             axis shows its row's scale too; its histogram or density curve
             keeps its own, unlabelled height.
         title: The title of the figure.
+        description: Quieter text under the title, for the measure and
+            unit, wrapped to the width the layout gives the plot; it takes
+            the title's place when there is no title.
+        caption: One quiet line at the foot of the figure, for the source
+            and notes.
         figsize: The size of the figure; the cells stay square inside it.
             Defaults to 2.2 inches per cell, shrunk so the figure is at most
             6.3 inches (a full page width) wide.
@@ -355,9 +364,12 @@ def ScatterMatrix(
             dimension is missing or not numeric, or `hue` is missing, has
             missing values, or is numeric, or the legend location is not
             an outside edge.
+        TypeError: If `description` or `caption` is not a string.
 
     """
     check_domains(locals(), chart_kind("scattermatrix").domains)
+    description = validate_figure_text("description", description)
+    caption = validate_figure_text("caption", caption)
     columns = _columns(data)
     dims = _resolve_dimensions(columns, dimensions, hue)
     groups = _resolve_groups(columns, hue)
@@ -474,6 +486,8 @@ def ScatterMatrix(
         "cells": cells,
         "shape": (n - trim, n - trim),
         "title": title,
+        "description": description,
+        "caption": caption,
         "xlabel": None,
         "ylabel": None,
         "sharex": "col" if sharex else False,
@@ -494,11 +508,13 @@ def ScatterMatrix(
         cell = min(CELL_SIZE, (FIG_SIZE.FULL_MEDIUM[0] - column) / size)
         figsize = (cell * size + column, cell * size + row)
     figure = new_figure(figsize=figsize)
-    # the figure title is the suptitle; nested, the node renders it as a heading
+    # the title and lines are the figure's; nested, the node renders them as rows
     plot_axes = _render_grid_node(
-        figure, {**node, "title": None}, GridSpec(1, 1, figure=figure)[0]
+        figure,
+        {**node, **dict.fromkeys(FIGURE_LABEL_KEYS)},
+        GridSpec(1, 1, figure=figure)[0],
     )
-    _apply_figure_labels(figure, title, None, None, plot_axes)
+    _apply_figure_labels(figure, title, None, None, plot_axes, node)
     _align_axes_columns(figure)
     figure._chart_metadata = node
     return figure

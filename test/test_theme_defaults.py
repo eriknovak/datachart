@@ -18,7 +18,9 @@ from datachart.charts import (
 from datachart.config import config
 from datachart.constants import THEME, TITLE_ALIGN
 from datachart.config.configuration import THEMES
+from datachart.themes import derive_theme
 from datachart.themes._base import BASE_THEME
+from datachart.utils._internal.colors import wcag_contrast
 from datachart.utils import Grid, Panel
 
 # the themes whose scatter points carry an ink outline, numeric hues included
@@ -463,6 +465,8 @@ class TestDarkTheme(unittest.TestCase):
             "font_general_color",
             "font_title_color",
             "font_subtitle_color",
+            "font_description_color",
+            "font_caption_color",
             "font_xlabel_color",
             "font_ylabel_color",
             "plot_legend_label_color",
@@ -667,6 +671,64 @@ class TestTitleAlignmentKey(unittest.TestCase):
         )
 
 
+# WCAG 2 contrast floor for body text against the face it sits on
+TEXT_CONTRAST = 4.5
+FIGURE_TEXT_THEME_KEYS = [
+    f"font_{line}_{field}"
+    for line in ("description", "caption")
+    for field in ("size", "color", "style", "weight")
+]
+
+
+class TestFigureTextKeys(unittest.TestCase):
+    """Every predefined theme styles the description and caption (#387, #388)."""
+
+    def tearDown(self):
+        config.set_theme(THEME.DEFAULT)
+        if "figure-text-probe" in THEMES:
+            del THEMES["figure-text-probe"]
+
+    def test_every_theme_sets_the_eight_keys(self):
+        for name, theme in THEMES.items():
+            for key in FIGURE_TEXT_THEME_KEYS:
+                with self.subTest(theme=name, key=key):
+                    self.assertIsNotNone(theme.get(key))
+
+    def test_the_lines_stay_readable_and_quiet(self):
+        for name, theme in THEMES.items():
+            # the lines sit on the figure, outside the axes
+            face = theme.get("figure_facecolor") or "#FFFFFF"
+            for line in ("description", "caption"):
+                with self.subTest(theme=name, line=line):
+                    self.assertGreaterEqual(theme[f"font_{line}_size"], 10.5)
+                    self.assertEqual(theme[f"font_{line}_weight"], "normal")
+                    contrast = wcag_contrast(theme[f"font_{line}_color"], face)
+                    self.assertGreaterEqual(contrast, TEXT_CONTRAST)
+            with self.subTest(theme=name, line="description under title"):
+                self.assertLess(
+                    theme["font_description_size"], theme["font_title_size"]
+                )
+
+    def test_derive_and_register_take_the_keys(self):
+        overrides = {"font_description_color": "#333333", "font_caption_size": 12}
+        derived = derive_theme(THEME.DEFAULT, lead=["#000000", "#FFFFFF"], **overrides)
+        config.register_theme("figure-text-probe", {**BASE_THEME, **overrides})
+        for key, value in overrides.items():
+            with self.subTest(key=key):
+                self.assertEqual(derived[key], value)
+                self.assertEqual(THEMES["figure-text-probe"][key], value)
+
+    def test_a_misspelt_key_still_raises(self):
+        with self.assertRaisesRegex(ValueError, "font_descripton_size"):
+            derive_theme(
+                THEME.DEFAULT, lead=["#000000", "#FFFFFF"], font_descripton_size=11
+            )
+        with self.assertRaisesRegex(ValueError, "font_captoin_color"):
+            config.register_theme(
+                "figure-text-probe", {"font_captoin_color": "#000000"}
+            )
+
+
 class TestOverprintDefault(unittest.TestCase):
     def test_every_built_in_theme_leaves_overprint_off(self):
         """No built-in theme overprints, so no built-in figure changes (ADR 0102)."""
@@ -690,4 +752,3 @@ class TestCornerRadiusThemeKeys(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
-

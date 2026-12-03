@@ -1217,6 +1217,8 @@ _Labels = List[str]
 # holds numbers or dates, and the annotation says which (ADR 0067)
 _SHARED = (
     SharedParameter("title", str),
+    SharedParameter("description", str),
+    SharedParameter("caption", str),
     SharedParameter("xlabel", str),
     SharedParameter("ylabel", str),
     SharedParameter("figsize", Union[FIG_SIZE, Tuple[float, float]]),

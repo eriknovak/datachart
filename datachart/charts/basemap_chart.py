@@ -26,6 +26,8 @@ def BasemapChart(
     geometry: Optional[Union[BasemapDataAttrs, List[BasemapDataAttrs]]] = None,
     position: Optional[Union[DRAW_POSITION, str]] = None,
     title: Optional[str] = None,
+    description: Optional[str] = None,
+    caption: Optional[str] = None,
     xlabel: Optional[str] = None,
     ylabel: Optional[str] = None,
     figsize: Optional[Union[FIG_SIZE, Tuple[float, float]]] = None,
@@ -103,6 +105,11 @@ def BasemapChart(
             under the reference lines. See
             [`DRAW_POSITION`][datachart.constants.DRAW_POSITION].
         title: The title of the chart.
+        description: Quieter text under the title, for the measure and
+            unit, wrapped to the width the layout gives the plot; it takes
+            the title's place when there is no title.
+        caption: One quiet line at the foot of the figure, for the source
+            and notes.
         xlabel: The label of the x-axis.
         ylabel: The label of the y-axis.
         figsize: The size of the figure as (width, height) in inches. See

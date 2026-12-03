@@ -17,9 +17,10 @@ from .config_helpers import (
     axes_title_position,
     configure_labels,
     get_subplot_config,
+    get_text_style,
     get_title_alignment,
 )
-from .figures import anchor_title, new_figure
+from .figures import anchor_title, new_figure, reserve_figure_texts, wrap_text
 from .chart_builder import build_charts_structure
 from .chart_kinds import (
     ChartKind,
@@ -30,14 +31,59 @@ from .chart_kinds import (
     splits_datasets,
 )
 from .layers import Layer, Panel, LayerGroup, group_from_chart, layers_per_chart
+from .validate import validate_figure_text
 from ...constants import COLORBAR_LOCATION, FIG_SIZE, ORIENTATION
 
 # ================================================
 # Chart Rendering
 # ================================================
 
+# the figure text lines beside the title: one under it, one at the foot
+FIGURE_TEXT_KEYS = ("description", "caption")
 # the figure-level settings a subplots figure carries into a grid cell
-SUBPLOT_FURNITURE_KEYS = ("title", "xlabel", "ylabel", "sharex", "sharey")
+SUBPLOT_FURNITURE_KEYS = (
+    "title",
+    "xlabel",
+    "ylabel",
+    "sharex",
+    "sharey",
+) + FIGURE_TEXT_KEYS
+
+
+def figure_texts(params: dict) -> dict:
+    """The figure text lines of a front's arguments, checked; "" reads as None."""
+
+    return {
+        name: validate_figure_text(name, params.get(name)) for name in FIGURE_TEXT_KEYS
+    }
+
+
+def draw_figure_texts(figure: plt.Figure, texts: dict, labels: dict, axes) -> None:
+    """Draw the figure text lines that are given, themed, beside the title and x label.
+
+    Args:
+        figure: The figure to draw on.
+        texts: The lines by key, `"description"` and `"caption"` among
+            them; None draws none.
+        labels: The figure-level labels already drawn, by key.
+        axes: The axes whose plot areas the lines align on, as the title does.
+
+    """
+
+    lines = {
+        key: figure.text(0, 0, texts[key], **get_text_style(key))
+        for key in FIGURE_TEXT_KEYS
+        if texts.get(key)
+    }
+    if not lines:
+        return
+    for text in lines.values():
+        anchor_title(text, get_title_alignment(), axes)
+    if "description" in lines:
+        wrap_text(lines["description"], axes)
+    reserve_figure_texts(
+        figure, lines, {key: labels.get(key) for key in ("title", "xlabel")}
+    )
 
 
 def single_plot_axes_labels(kind: ChartKind, layers: List[Layer]) -> tuple:
@@ -97,6 +143,8 @@ def composition_panel(
     if title is None and len(charts) == 1:
         title = charts[0].get("subtitle", None)
     composition_settings["title"] = title
+    for key in FIGURE_TEXT_KEYS:
+        composition_settings[key] = settings.get(key)
     return Panel([group_from_chart(layers, settings)], composition_settings)
 
 
@@ -117,6 +165,7 @@ def render(chart_type: str, params: dict) -> plt.Figure:
     """
 
     kind = chart_kind(chart_type)
+    params = {**params, **figure_texts(params)}
     for name, reason in kind.rejects.items():
         if params.get(name) is not None:
             raise ValueError(reason)
@@ -278,9 +327,10 @@ def render_chart(
     if is_single_plot:
         figure_labels = [(k, a) for k, a in figure_labels if k not in axes_labels]
     drawn_labels = configure_labels(settings, figure_labels)
+    plot_axes = axes[: 1 if is_single_plot else len(layers_per_chart(layers))]
     if settings.get("title") is not None:
-        plot_axes = axes[: 1 if is_single_plot else len(layers_per_chart(layers))]
         anchor_title(drawn_labels["title"], title_alignment, plot_axes)
+    draw_figure_texts(figure, settings, drawn_labels, plot_axes)
 
     # metadata transport: the layers and panel settings compositions consume
     figure._chart_metadata = {

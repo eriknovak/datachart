@@ -1,6 +1,6 @@
 from ._base import make_theme
 from ..typings import StyleAttrs
-from ..constants import COLORS
+from ..constants import COLORS, FONT_STYLE, FONT_WEIGHT
 
 # the numeric hue ramp parallel coords and the scatter chart share
 NUMERIC_HUE_RAMP = ["#DCD3F7", "#A796EE", "#7048E8", "#3B1E9E"]
@@ -22,6 +22,14 @@ MINIMAL_THEME: StyleAttrs = make_theme(
         "color_scatter_hue_continuous": list(NUMERIC_HUE_RAMP),
         "font_general_color": "#1F1F1F",
         "font_title_color": "#1F1F1F",
+        "font_description_size": 11,
+        "font_description_color": "#5C5C5C",
+        "font_description_style": FONT_STYLE.NORMAL,
+        "font_description_weight": FONT_WEIGHT.NORMAL,
+        "font_caption_size": 10.5,
+        "font_caption_color": "#5C5C5C",
+        "font_caption_style": FONT_STYLE.NORMAL,
+        "font_caption_weight": FONT_WEIGHT.NORMAL,
         "axes_spines_top_visible": False,
         "axes_spines_right_visible": False,
         "axes_spines_left_visible": False,

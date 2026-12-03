@@ -281,4 +281,10 @@ The options every chart shares, worth a guide of their own.
 
     ![A line chart with one series highlighted and the rest muted](../../assets/imgs/gallery-highlighting.png)
 
+-   [Figure Text](../styling/figure-text.ipynb)
+
+    A title that states the finding, a description for the measure and unit, and a caption for the source, on any chart, `Panel` or `Grid`.
+
+    ![A bar chart with a title, a grey description under it, and a source caption at its foot](../../assets/imgs/gallery-figuretext.png)
+
 </div>

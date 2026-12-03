@@ -12,16 +12,19 @@ import inspect
 import io
 import itertools
 import numbers
+import re
 import threading
 import warnings
 
 import numpy as np
-from matplotlib.backends.backend_agg import FigureCanvasAgg
+from matplotlib import cbook
+from matplotlib.backends.backend_agg import FigureCanvasAgg, RendererAgg
 from matplotlib.collections import PathCollection, PolyCollection
 from matplotlib.figure import Figure
 from matplotlib.layout_engine import ConstrainedLayoutEngine
 from matplotlib.lines import Line2D
 from matplotlib.patches import FancyArrowPatch, PathPatch
+from matplotlib.transforms import ScaledTranslation
 
 from ...constants import TITLE_ALIGN
 
@@ -219,6 +222,240 @@ def _align_titles(figure: Figure) -> None:
         text.set_x(transform.inverted().transform((display_x, display_y))[0])
         # a retitle through matplotlib resets the alignment to its own default
         text.set_horizontalalignment(alignment)
+
+
+# the space between a figure text line and the title or x label beside it
+FIGURE_TEXT_GAP_PT = 4
+# the space above the caption: it closes the figure, apart from the chart
+CAPTION_GAP_PT = 12
+# layouts rerun after a re-wrap: a fixed-aspect plot settles within these
+WRAP_RELAYOUTS = 3
+
+
+def reserve_figure_texts(figure, lines: dict, labels: dict) -> None:
+    """Have every layout of the figure leave room for its text lines.
+
+    The layout lays the plot out in a band between the lines, so the plot
+    area shrinks and nothing overlaps. The description then sits under the
+    title, or in its place when there is none (#387); the caption sits at
+    the foot, below the x label (#388).
+
+    Args:
+        figure: The figure the lines are drawn on.
+        lines: The `"description"` and `"caption"` text artists; None for a
+            line not drawn.
+        labels: The figure title and x label artists, by `"title"` and
+            `"xlabel"`; None or an empty one for a label the figure lacks.
+
+    """
+
+    kept = {
+        key: text
+        for key, text in {**labels, **lines}.items()
+        if text is not None and text.get_text()
+    }
+    if "description" in kept:
+        kept["description"].set_verticalalignment("top")
+    if "caption" in kept:
+        kept["caption"].set_verticalalignment("bottom")
+    figure.__dict__["_figure_texts"] = kept
+
+
+def _measured(text, fig):
+    """The text's box at the figure's dpi now, in display units.
+
+    A text keeps the renderer of its last draw, which may hold another
+    save's dpi; a fresh renderer at the figure's dpi measures it as laid out.
+    """
+
+    return text.get_window_extent(RendererAgg(1, 1, fig.dpi))
+
+
+def text_height_points(text) -> float:
+    """The text's height in points, whatever renderer drew it last."""
+
+    figure = text.figure
+    return _measured(text, figure).height * 72 / figure.dpi
+
+
+def _figure_text_spacing(engine, fig) -> tuple:
+    """The layout pad, the line gap and the caption gap, as figure height fractions."""
+
+    height = fig.get_figheight()
+    return (
+        engine.get()["h_pad"] / height,
+        FIGURE_TEXT_GAP_PT / 72 / height,
+        CAPTION_GAP_PT / 72 / height,
+    )
+
+
+def wrap_text(text, axes) -> None:
+    """Wrap `text` to the width the layout gives `axes`, again at every layout.
+
+    The text's own line breaks are kept; each line then breaks between words
+    so that it fits the span of the axes' layout slots together, from where
+    the aligned text starts. The slot is the plot area, except for a
+    fixed-aspect plot, which is drawn narrower than its slot: its text may
+    run past the drawn plot but stays in the slot. A word longer than the
+    span keeps a line of its own.
+
+    Args:
+        text: The text to wrap, as written.
+        axes: The axes whose plot areas give the width; with none drawn, the
+            text keeps its own lines.
+
+    """
+
+    wraps = text.figure.__dict__.setdefault("_text_wraps", [])
+    wraps.append((text, text.get_text(), list(axes)))
+
+
+# a word of a math line: a run of characters or a whole math span; an escaped
+# dollar sign never opens or closes a span
+_MATH_WORD = re.compile(r"(?:\\\$|\$(?:\\.|[^$\\])*\$|\S)+")
+# a dollar sign not escaped by a backslash
+_DOLLAR = re.compile(r"(?<!\\)\$")
+
+
+def _wrapped(source: str, width: float, text, renderer) -> str:
+    """`source` with each of its lines broken between words to fit `width` pixels.
+
+    Each line of `source` is math or plain text as matplotlib reads it: a
+    line with an even number of unescaped dollar signs is math, and its math
+    spans stay whole. A plain line splits at spaces, and a wrapped line that
+    matplotlib would read as math gets its dollar signs escaped, so it stays
+    plain. Each candidate line is measured the way the text renders it.
+    """
+
+    prop = text.get_fontproperties()
+    usetex = text.get_usetex()
+    lines = []
+    for paragraph in source.split("\n"):
+        is_math = usetex or cbook.is_math_text(paragraph)
+        words = _MATH_WORD.findall(paragraph) if is_math else paragraph.split()
+        broken, line = [], ""
+        for word in words:
+            candidate = f"{line} {word}" if line else word
+            math = "TeX" if usetex else is_math and cbook.is_math_text(candidate)
+            # outside math, matplotlib draws an escaped dollar sign as a plain one
+            drawn = candidate if math else candidate.replace("\\$", "$")
+            fits = renderer.get_text_width_height_descent(drawn, prop, math)[0]
+            if line and fits > width:
+                broken.append(line)
+                line = word
+            else:
+                line = candidate
+        broken.append(line)
+        if not is_math:
+            broken = [
+                _DOLLAR.sub(r"\\$", part) if cbook.is_math_text(part) else part
+                for part in broken
+            ]
+        lines += broken
+    return "\n".join(lines)
+
+
+def _wrap_texts(figure: Figure) -> bool:
+    """Re-wrap every wrapped text to its plot area as laid out now.
+
+    Returns whether any text changed its lines.
+    """
+
+    renderer = RendererAgg(1, 1, figure.dpi)
+    alignments = {
+        id(text): alignment
+        for text, alignment, _ in figure.__dict__.get("_title_anchors", ())
+    }
+    changed = False
+    for text, source, axes in figure.__dict__.get("_text_wraps", ()):
+        axes = [ax for ax in axes if ax.figure is figure]
+        if not axes:
+            continue
+        # the layout's slot: a fixed aspect narrows the plot with the text height
+        slots = [ax.get_position(original=True) for ax in axes]
+        plots = [ax.get_position() for ax in axes]
+        left, right = min(b.x0 for b in slots), max(b.x1 for b in slots)
+        start, end = min(b.x0 for b in plots), max(b.x1 for b in plots)
+        if alignments.get(id(text), TITLE_ALIGN.LEFT) == TITLE_ALIGN.LEFT:
+            span = right - start
+        else:
+            centre = (start + end) / 2
+            span = 2 * min(centre - left, right - centre)
+        wrapped = _wrapped(source, span * figure.bbox.width, text, renderer)
+        if wrapped != text.get_text():
+            text.set_text(wrapped)
+            changed = True
+    if changed:
+        for ax, entries, edge in figure.__dict__.get("_text_stacks", ()):
+            _place_stack(ax, entries, edge)
+    return changed
+
+
+def stack_texts(ax, entries: list, edge: str) -> None:
+    """Stack texts outward from one edge of `ax`, again after every re-wrap.
+
+    Args:
+        ax: The axes whose `"bottom"` or `"top"` edge the stack starts from.
+        entries: The (text, gap) pairs from the edge outward; the gap, in
+            points, is the space before the text: from the edge for the
+            first, from the text before it for the rest.
+        edge: The axes edge the stack starts from.
+
+    """
+
+    ax.figure.__dict__.setdefault("_text_stacks", []).append((ax, entries, edge))
+    _place_stack(ax, entries, edge)
+
+
+def _place_stack(ax, entries: list, edge: str) -> None:
+    """Shift each stacked text past the gaps and the texts before it."""
+
+    outward = 1 if edge == "bottom" else -1
+    shift = 0.0
+    for text, gap in entries:
+        shift += gap
+        transform = ax.transAxes
+        if shift:
+            transform = transform + ScaledTranslation(
+                0, outward * shift / 72, ax.figure.dpi_scale_trans
+            )
+        text.set_transform(transform)
+        shift += text_height_points(text)
+
+
+def _figure_text_band(engine, fig) -> tuple:
+    """The figure fractions the figure text lines take at the top and bottom."""
+
+    lines = fig.__dict__.get("_figure_texts", {})
+    h_pad, gap, caption_gap = _figure_text_spacing(engine, fig)
+    top = bottom = 0.0
+    if "description" in lines:
+        height = _measured(lines["description"], fig).height / fig.bbox.height
+        # under a title the layout's own title margin pads below the line
+        top = height + (gap if "title" in lines else h_pad)
+    if "caption" in lines:
+        # the layout's own margin pads the x label or the axes above the line
+        bottom = _measured(lines["caption"], fig).height / fig.bbox.height
+        bottom += caption_gap
+    return top, bottom
+
+
+def _place_figure_texts(engine, fig) -> None:
+    """Put the figure text lines beside the title and x label, as laid out now."""
+
+    lines = fig.__dict__.get("_figure_texts", {})
+    h_pad, gap, caption_gap = _figure_text_spacing(engine, fig)
+    if "description" in lines:
+        y = 1 - h_pad
+        if "title" in lines:
+            y = _measured(lines["title"], fig).y0 / fig.bbox.height - gap
+        lines["description"].set_y(y)
+    if "caption" in lines:
+        lines["caption"].set_y(h_pad)
+        if "xlabel" in lines:
+            height = _measured(lines["caption"], fig).height / fig.bbox.height
+            # the layout puts the x label at the foot; it rises above the line
+            lines["xlabel"].set_y(h_pad + height + caption_gap)
 
 
 def _overprint_off(figure: Figure) -> None:
@@ -475,12 +712,36 @@ _fallback_warned = False
 
 
 class TitleAlignedLayoutEngine(ConstrainedLayoutEngine):
-    """Constrained layout that places the anchored titles once it has solved."""
+    """Constrained layout that places the anchored titles once it has solved.
+
+    The figure text lines take a band of the figure the layout leaves free,
+    for this layout only: the engine keeps the rect it was given. Wrapped
+    texts break to the width the layout gives the plot before the layout; when the solved width
+    breaks them into other lines, the layout runs again, a few times at most.
+    """
 
     def execute(self, fig):
-        result = super().execute(fig)
+        _wrap_texts(fig)
+        result = self._execute_in_band(fig)
+        for _ in range(WRAP_RELAYOUTS):
+            if not _wrap_texts(fig):
+                break
+            result = self._execute_in_band(fig)
+        _place_figure_texts(self, fig)
         _align_titles(fig)
         return result
+
+    def _execute_in_band(self, fig):
+        top, bottom = _figure_text_band(self, fig)
+        rect = self.get()["rect"]
+        if top or bottom:
+            x, y, width, height = rect
+            # text taller than the figure collapses the plot, as matplotlib warns
+            self.set(rect=(x, y + bottom, width, max(height - top - bottom, 0)))
+        try:
+            return super().execute(fig)
+        finally:
+            self.set(rect=rect)
 
 
 class NestedGridLayoutEngine(TitleAlignedLayoutEngine):
