@@ -10,7 +10,7 @@ The styling guides cover everything that controls how charts look: the predefine
 
 -   [Themes](themes.ipynb)
 
-    Applying the predefined themes, what a theme controls, and building and sharing your own, shown on a neon noir theme.
+    Applying the predefined themes, what a theme controls, rounded bars and heatmap tiles, overprinted fills, and building and sharing your own, shown on a neon noir theme.
 
     ![The same bar chart under the default, ink, material, and sketch themes](../../assets/imgs/gallery-themes.png)
 
