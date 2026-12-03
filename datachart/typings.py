@@ -10,13 +10,7 @@ chart's reference page; the shared ones on the typings page.
 
 import os
 from datetime import date, datetime
-import sys
-from typing import TypedDict, Union, Tuple, List, Optional, Dict, Literal
-
-if sys.version_info >= (3, 11):
-    from typing import NotRequired
-else:
-    from typing_extensions import NotRequired
+from typing import NotRequired, TypedDict, Union, Tuple, List, Optional, Dict, Literal
 
 import numpy as np
 import matplotlib.colors as colors
