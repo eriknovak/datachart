@@ -123,6 +123,10 @@ Which constants the parameters of each chart accept, by chart family. A constant
     options:
         heading_level: 3
 
+::: datachart.constants.OVERPRINT
+    options:
+        heading_level: 3
+
 ::: datachart.constants.COLORS
     options:
         heading_level: 3

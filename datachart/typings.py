@@ -45,6 +45,7 @@ from .constants import (
     NETWORK_LAYOUT,
     NETWORK_LABEL_POSITION,
     ORIENTATION,
+    OVERPRINT,
     SHOW_GRID,
     TITLE_ALIGN,
     VALUE_FORMAT,
@@ -105,6 +106,7 @@ __all__ = [
     "NetworkSingleChartAttrs",
     "NetworkStyleAttrs",
     "OverlayStyleAttrs",
+    "OverprintStyleAttrs",
     "PanelItemSettingAttrs",
     "ParallelCoordsRecordAttrs",
     "ParallelCoordsStyleAttrs",
@@ -1437,6 +1439,31 @@ class InkStyleAttrs(TypedDict):
     plot_value_etch: Union[Dict[str, List[str]], None]
 
 
+class OverprintStyleAttrs(TypedDict):
+    """The typing for the overprint attribute: how overlapping fills combine.
+
+    Attributes:
+        plot_overprint (Union[OVERPRINT, str, None]): With `OVERPRINT.MULTIPLY`,
+            the fills that overlap by design (area fills and error bands under
+            lines, stacked areas, regression confidence bands, bars in overlay
+            mode, histograms that are not stacked, ridgeline fills, the
+            density fills on a scatter matrix's diagonal and scatter points)
+            multiply where they cross, as printed colors do on paper: the
+            overlap is darker than either fill and the same whichever is drawn
+            first. Lines, error bars, text and furniture are drawn as usual,
+            above the fills.
+            Raster output (PNG, notebooks) is exact; PDF and SVG output embed
+            the overprinted fills as one image at the save dpi while text,
+            lines and furniture stay vector. With the hover extra
+            (`show(interactive=True)`) the screen shows the fills without
+            overprint, with a warning; a saved figure stays overprinted.
+            `None` draws fills one over another.
+
+    """
+
+    plot_overprint: Union[OVERPRINT, str, None]
+
+
 class OverlayStyleAttrs(TypedDict):
     """The typing for the overlay style: how `Panel` layers the charts it
     combines on one axes.
@@ -1524,6 +1551,7 @@ class StyleAttrs(
     ThemeDefaultAttrs,
     SketchStyleAttrs,
     InkStyleAttrs,
+    OverprintStyleAttrs,
     OverlayStyleAttrs,
 ):
     """The style attributes. Combines all style typings."""

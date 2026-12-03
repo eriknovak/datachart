@@ -113,6 +113,8 @@ BASE_THEME: StyleAttrs = {
     "plot_ink_stroke": None,
     "plot_etch": None,
     "plot_value_etch": None,
+    # overprinted fills multiply where they overlap (ADR 0102); None means off
+    "plot_overprint": None,
     # plot legend style
     "plot_legend_shadow": False,
     "plot_legend_frameon": True,

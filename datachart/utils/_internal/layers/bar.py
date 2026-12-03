@@ -57,6 +57,7 @@ from .base import (
     LengthFromZeroMixin,
     MARKER_ROLE_ORDER,
     NO_LEGEND,
+    OverprintMixin,
     RoundedBar,
     TEXT_ANNOTATION_ZORDER,
     UnclippedMarksMixin,
@@ -141,7 +142,7 @@ class _BandLabels(mticker.Formatter):
         return max(1, math.ceil((reach + BAND_LABEL_GAP) / band))
 
 
-class BarLayer(LengthFromZeroMixin, BarSlotMixin, Layer):
+class BarLayer(LengthFromZeroMixin, BarSlotMixin, OverprintMixin, Layer):
     kind = "bar"
     color_style = "bar_style"
     labels_past_mark = True
@@ -256,6 +257,7 @@ class BarLayer(LengthFromZeroMixin, BarSlotMixin, Layer):
                 if outer is None or outer[i]:
                     RoundedBar.adopt(bar, self.corner_radius, self.is_horizontal)
         self._etch(bars.patches)
+        self._overprint(ctx, bars.patches)
         roles = self._record_roles(ctx.emphasis, len(bars))
         self._apply_patch_emphasis(bars.patches, roles)
         self._name_legend_patch(bars, roles)
@@ -1164,7 +1166,7 @@ class GanttLayer(BarLayer):
         return resolve
 
 
-class HistogramLayer(LengthFromZeroMixin, BinnedMarksMixin, Layer):
+class HistogramLayer(LengthFromZeroMixin, BinnedMarksMixin, OverprintMixin, Layer):
     kind = "histogram"
     color_style = "hist_style"
     labels_past_mark = True
@@ -1259,6 +1261,11 @@ class HistogramLayer(LengthFromZeroMixin, BinnedMarksMixin, Layer):
             if is_step:
                 self._trim_step_outline(bars[0], ctx)
         self._etch(bars.patches if isinstance(bars, BarContainer) else bars)
+        # a step outline is a line, never overprinted
+        if not is_step:
+            self._overprint(
+                ctx, bars.patches if isinstance(bars, BarContainer) else bars
+            )
         self._register_bins(ax, ctx, bars, edges, counts)
         if self.show_values and ctx.emphasis != EMPHASIS_BACKGROUND:
             self._label_bins(ax, bars, edges, counts, ctx.hist_slot is not None)
@@ -1342,7 +1349,7 @@ class HistogramLayer(LengthFromZeroMixin, BinnedMarksMixin, Layer):
         self.register_hover(outline, resolve)
 
 
-class KdeLayer(Layer):
+class KdeLayer(OverprintMixin, Layer):
     """A density curve of one chart's `x` values, with a soft fill beneath.
 
     The scatter matrix draws one per hue group on its diagonal (ADR 0051);
@@ -1388,7 +1395,7 @@ class KdeLayer(Layer):
         self._stroke_halo(line_style)
         (line,) = ax.plot(x, y, label=self.label(ctx), **line_style)
         if self.kde_style["alpha"]:
-            ax.fill_between(
+            band = ax.fill_between(
                 x,
                 0,
                 y,
@@ -1397,6 +1404,7 @@ class KdeLayer(Layer):
                 linewidth=0,
                 zorder=line.get_zorder() - 0.1,
             )
+            self._overprint(ctx, [band])
         # a density starts at zero: the autoscale margin stops there
         line.sticky_edges.y.append(0)
         self.register_hover(line, _point_resolver(self.label(ctx), x, y, ctx.transpose))

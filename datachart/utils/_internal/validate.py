@@ -28,6 +28,7 @@ from ...constants import (
     EMPHASIS,
     HISTOGRAM_BINS,
     LEGEND_LOCATION,
+    OVERPRINT,
     TITLE_ALIGN,
     GANTT_ARROW_ENTRY,
     GANTT_SORT_KEY,
@@ -958,6 +959,12 @@ def validate_gantt_arrow_entry(value):
     if value is None:
         return GANTT_ARROW_ENTRY.DEFAULT
     return GANTT_ARROW_ENTRY.check(value, "plot_gantt_dependency_entry")
+
+
+def validate_overprint(value):
+    """Validate the overprint mode style; None draws fills one over another."""
+
+    return OVERPRINT.check(value, "plot_overprint")
 
 
 def validate_corner_radius(value, key: str) -> float:

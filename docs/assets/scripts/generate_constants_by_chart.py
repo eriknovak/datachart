@@ -134,6 +134,7 @@ SHARED = {
     "ThemeDefaultAttrs",
     "SketchStyleAttrs",
     "InkStyleAttrs",
+    "OverprintStyleAttrs",
     "OverlayStyleAttrs",
 }
 # shared style groups a chart's `style` reads, keyed by the parameter that

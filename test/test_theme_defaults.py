@@ -667,6 +667,14 @@ class TestTitleAlignmentKey(unittest.TestCase):
         )
 
 
+class TestOverprintDefault(unittest.TestCase):
+    def test_every_built_in_theme_leaves_overprint_off(self):
+        """No built-in theme overprints, so no built-in figure changes (ADR 0102)."""
+        for name, theme in THEMES.items():
+            with self.subTest(theme=name):
+                self.assertIsNone(theme.get("plot_overprint", "missing"))
+
+
 class TestCornerRadiusThemeKeys(unittest.TestCase):
     """Every predefined theme leaves the corner radius keys off (issue #389)."""
 
