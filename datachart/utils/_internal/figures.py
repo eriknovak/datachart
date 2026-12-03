@@ -458,6 +458,29 @@ def _place_figure_texts(engine, fig) -> None:
             lines["xlabel"].set_y(h_pad + height + caption_gap)
 
 
+def _overprint_off(figure: Figure) -> None:
+    """Draw the overprinted fills of `figure` plainly on screen, warning once (ADR 0102)."""
+
+    # the layers import this module, so the composite is read at call time
+    from .layers.base import Overprint
+
+    composites = [
+        artist
+        for ax in figure.axes
+        for artist in ax.artists
+        if isinstance(artist, Overprint) and artist.on_screen
+    ]
+    if not composites:
+        return
+    for composite in composites:
+        composite.screen_off()
+    warnings.warn(
+        "`plot_overprint` renders off on screen with show(interactive=True): "
+        "the overlapping fills blend as without it. A saved figure stays "
+        "overprinted."
+    )
+
+
 class DatachartFigure(Figure):
     """A figure owned by the caller, never registered with pyplot.
 
@@ -573,6 +596,8 @@ class DatachartFigure(Figure):
 
         import mplcursors
 
+        # a hovered mark redraws alone, which an overprint composite cannot follow
+        _overprint_off(self)
         if getattr(self, "_hover_canvas", None) is self.canvas:
             return
         _extend_pickers()

@@ -29,6 +29,7 @@ from ...constants import (
     EMPHASIS,
     HISTOGRAM_BINS,
     LEGEND_LOCATION,
+    OVERPRINT,
     TITLE_ALIGN,
     GANTT_ARROW_ENTRY,
     GANTT_SORT_KEY,
@@ -983,6 +984,24 @@ def validate_figure_text(name: str, value) -> Optional[str]:
             f"`{name}` must be a string, got {type(value).__name__}: {value!r}"
         )
     return value or None
+
+
+def validate_overprint(value):
+    """Validate the overprint mode style; None draws fills one over another."""
+
+    return OVERPRINT.check(value, "plot_overprint")
+
+
+def validate_corner_radius(value, key: str) -> float:
+    """Validate a corner radius in points; None reads as 0, square corners."""
+
+    if value is None:
+        return 0.0
+    if not is_number(value) or not math.isfinite(value) or value < 0:
+        raise ValueError(
+            f"`{key}` must be a number of points >= 0 or None, got {value!r}."
+        )
+    return float(value)
 
 
 def validate_title_alignment(value):

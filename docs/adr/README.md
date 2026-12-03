@@ -92,6 +92,8 @@ adds no tag; one that reverses, narrows, widens or replaces a commitment does.
 - [0091](0091-readable-text-floor.md) — Readable text has a 10.5 pt floor in every predefined theme, and text that does not fit is left out
 - [0099](0099-titles-align-on-the-plot-area.md) — Titles align on the plot area, left by default, through one theme key (amended by [0100](0100-figure-description-and-caption.md))
 - [0100](0100-figure-description-and-caption.md) — A figure carries a description under its title and a caption at its foot, through two shared parameters and eight theme keys
+- [0101](0101-rounded-corners-in-display-space.md) — Rounded corners are built in display space, and a rounded heatmap draws tiles
+- [0102](0102-overprint-multiply-composite.md) — Overprinted fills multiply through one rasterized composite per panel
 
 See also 0009, which names the themes for their look, and 0063, which moves the
 theme faces out of the wheel.
@@ -151,7 +153,7 @@ theme faces out of the wheel.
 - [0060](0060-image-chart.md) — An image is a chart front anchored by an extent, not a setting on other charts (amended by [0062](0062-basemap.md))
 - [0062](0062-basemap.md) — The basemap draws unprojected outlines fetched into a cache (amended by [0063](0063-downloaded-theme-fonts.md))
 - [0076](0076-line-end-labels.md) — End labels are the line family's direct-label mode
-- [0089](0089-heatmap-missing-cells-drawn-as-no-data.md) — A missing heatmap cell is drawn as a hatched "No data" cell, named beside the colorbar
+- [0089](0089-heatmap-missing-cells-drawn-as-no-data.md) — A missing heatmap cell is drawn as a hatched "No data" cell, named beside the colorbar (amended by [0101](0101-rounded-corners-in-display-space.md))
 - [0097](0097-lollipop-bar-mark.md) — A lollipop is a bar layer that draws a stem and a dot
 
 ## Distribution and packaging

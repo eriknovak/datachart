@@ -15,7 +15,7 @@ from ...constants import (
     TITLE_ALIGN,
 )
 from .fonts import FACES, ensure_face, font_available
-from .validate import validate_title_alignment
+from .validate import validate_corner_radius, validate_title_alignment
 
 # ================================================
 # Helper Functions
@@ -291,6 +291,24 @@ def get_lollipop_style(chart_style: dict) -> dict:
     ]
 
     return create_config_dict(chart_style, config_attrs)
+
+
+def get_corner_radius(chart_style: dict, key: str) -> float:
+    """The corner radius a mark style asks for, in points.
+
+    Args:
+        chart_style: The chart style dictionary.
+        key: The theme key holding the radius.
+
+    Returns:
+        The radius; 0 when the key is unset or None.
+
+    Raises:
+        ValueError: If the radius is negative or not a number.
+
+    """
+
+    return validate_corner_radius(chart_style.get(key, config.get(key)), key)
 
 
 # -------------------------------------

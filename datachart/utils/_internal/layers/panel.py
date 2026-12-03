@@ -41,6 +41,7 @@ from ..validate import (
     validate_shared_x,
     validate_bracket_endpoint,
     validate_ticks_format,
+    validate_overprint,
 )
 from ..figures import anchor_title
 from ..config_helpers import (
@@ -79,6 +80,8 @@ from .base import (
     LineStyleCycleMixin,
     MarkerCycleMixin,
     NO_LEGEND,
+    Overprint,
+    OverprintMixin,
     PackedMarksMixin,
     PointLabelMixin,
     SPAN_SIDES,
@@ -864,6 +867,26 @@ def _sorted_category_order(layer: "Layer", labels: list) -> list:
         return labels
     own = dict(zip(_chart_column("label", layer.chart) or (), labels))
     return [own.get(label, label) for label in order]
+
+
+def _stack_outer_segments(stack: list, category_index: Optional[dict]) -> list:
+    """Per bar layer of a stack, which of its bars end their stack.
+
+    A bar ends its stack when no later layer adds a length at its category;
+    a missing or zero bar adds none. A layer off the category axis gets None.
+    """
+
+    covered = np.zeros(len(category_index or ()), dtype=bool)
+    outers = [None] * len(stack)
+    for idx in reversed(range(len(stack))):
+        labels, y = stack[idx].category_labels(), stack[idx].y_values()
+        if category_index is None or labels is None:
+            continue
+        positions = _category_positions(labels, category_index)
+        outers[idx] = ~covered[positions]
+        if y is not None:
+            covered[positions] |= np.nan_to_num(np.asarray(y, dtype=float)) != 0
+    return outers
 
 
 def _bracket_categories(layers: List["Layer"], category_index: dict) -> tuple:
@@ -1896,6 +1919,8 @@ class Panel:
             "font_family": resolve_font_family(),
             # the render-scoped rc attribute (ADR 0027); None means off
             "sketch_params": config.get("plot_sketch_params"),
+            # how overlapping fills combine (ADR 0102); None means off
+            "overprint": validate_overprint(config.get("plot_overprint")),
         }
 
     def _text_halo(self) -> list:
@@ -2079,6 +2104,7 @@ class Panel:
                 # bottoms accumulate per category slot, whatever the record order
                 for stack in by_axis(bar_layers):
                     bottoms = np.zeros(len(category_index or ()))
+                    outers = _stack_outer_segments(stack, category_index)
                     for idx, layer in enumerate(stack):
                         labels, y = layer.category_labels(), layer.y_values()
                         stacks = category_index is not None and labels is not None
@@ -2088,6 +2114,7 @@ class Panel:
                             width=layer.bar_width,
                             bottom=bottoms[positions] if stacks else None,
                             show_yerr=idx == len(stack) - 1,
+                            outer=outers[idx] if stacks else None,
                         )
                         if stacks and y is not None:
                             # a missing bar adds nothing to the stack
@@ -2143,6 +2170,17 @@ class Panel:
             )
 
         zorder_defaults = s.get("zorder_defaults", {})
+        # fills that overlap by design overprint; bars and histograms only
+        # when the panel draws them over each other (ADR 0102)
+        overprint_on = (s.get("furniture") or {}).get("overprint") is not None
+
+        def overprints(layer) -> bool:
+            if not overprint_on or not isinstance(layer, OverprintMixin):
+                return False
+            if isinstance(layer, BarSlotMixin):
+                # pyramid sides never truly overlap
+                return bar_mode == BAR_MODE.OVERLAY and not s.get("pyramid")
+            return id(layer) not in hist_slots
 
         group_layers = [l for l in self.layers if isinstance(l, CategoryGroupMixin)]
         paired_count = sum(l.paired for l in group_layers)
@@ -2220,6 +2258,7 @@ class Panel:
         # draw the layers group by group, in order
         # user limits name the host axes, so only host marks are hidden past them
         limit_marks = []
+        overprinted = []
         user_limits = None if self.bare else _user_limits(s)
         for group, target_ax in zip(self.groups, group_axes):
             cycle = cycles[palette_key(group.palette)]
@@ -2298,8 +2337,10 @@ class Panel:
                     hue_scale=None if hue is None else hue.scale,
                     hue_colorbar=hue is not None and layer is hue.owner,
                     axis_limits=user_limits if target_ax is ax else None,
+                    overprint=overprints(layer),
                 )
                 layer.draw(target_ax, ctx)
+                overprinted.extend(layer.take_overprint_marks())
                 hover_targets.extend(layer.take_hover_targets())
                 marks = layer.take_limit_marks()
                 if target_ax is ax:
@@ -2318,6 +2359,10 @@ class Panel:
             limit_marks,
             set(hist_slots),
         )
+        # after the furniture, so the composite takes the marks' final zorder;
+        # one for the panel, so fills on the twin value axis multiply too
+        if overprinted:
+            Overprint(ax, overprinted)
 
     @staticmethod
     def category_index(layers: List[Layer]) -> Optional[dict]:

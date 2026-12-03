@@ -1,6 +1,7 @@
 """The layer base: Layer, DrawContext, the mixins, ink effects, shared helpers."""
 
 import hashlib
+import inspect
 import itertools
 from contextlib import contextmanager
 import json
@@ -11,10 +12,12 @@ from typing import Any, Callable, List, Optional, Union
 import numpy as np
 import matplotlib.pyplot as plt
 import matplotlib as mpl
+from matplotlib.artist import Artist, allow_rasterization
+from matplotlib.backends.backend_agg import RendererAgg
 from matplotlib.container import BarContainer
-from matplotlib.colors import to_hex, to_rgb
+from matplotlib.colors import to_hex, to_rgb, to_rgba
 from matplotlib.markers import MarkerStyle
-from matplotlib.patches import Patch
+from matplotlib.patches import Patch, Rectangle
 from matplotlib.path import Path
 from matplotlib.text import Annotation
 from matplotlib.textpath import text_to_path
@@ -577,6 +580,8 @@ class BarSlot:
     width: Optional[float] = None
     bottom: Optional[np.ndarray] = None
     show_yerr: bool = True
+    # per bar, whether it ends its stack; None outside a stack
+    outer: Optional[np.ndarray] = None
 
 
 @dataclass(frozen=True)
@@ -635,6 +640,8 @@ class DrawContext:
     hue_colorbar: bool = False
     # the xmin, xmax, ymin and ymax the user set on the axes, applied after draw
     axis_limits: Optional[dict] = None
+    # the panel overprints the layer's fills (ADR 0102)
+    overprint: bool = False
 
 
 # ================================================
@@ -764,6 +771,8 @@ class Layer:
         self._hover_targets = []
         # (artist, (x, y)) marks drawn past the axes, hidden past a user limit
         self._limit_marks = []
+        # artist groups the panel overprints, registered by the draw in progress
+        self._overprint_marks = []
         self.settings = settings
         self.subtitle = chart.get("subtitle", None)
         self.style = chart.get("style", {}) or {}
@@ -971,6 +980,12 @@ class Layer:
         """Hand over the marks registered by the last draw and forget them."""
 
         marks, self._limit_marks = self._limit_marks, []
+        return marks
+
+    def take_overprint_marks(self) -> list:
+        """Hand over the overprinted marks of the last draw and forget them."""
+
+        marks, self._overprint_marks = self._overprint_marks, []
         return marks
 
     def take_hover_targets(self) -> list:
@@ -1621,6 +1636,23 @@ class LineStyleCycleMixin:
     """Series lines the panel's line-style cycle reaches."""
 
 
+class OverprintMixin:
+    """Fills that overlap by design, which the panel overprints (ADR 0102)."""
+
+    def _overprint(self, ctx: DrawContext, artists) -> None:
+        """Register `artists` as one overprinted mark when the panel asks for it.
+
+        A mark's artists render into one buffer and blend there as usual, so
+        a mark groups artists that do not overlap one another (one series'
+        bars); fills that may overlap are registered one by one.
+        """
+
+        mark = [artist for artist in artists if artist is not None]
+        if ctx.overprint and mark:
+            # rebound, never appended: a composed copy shares the source's list
+            self._overprint_marks = [*self._overprint_marks, mark]
+
+
 class MarkerCycleMixin:
     """Point marks the panel's marker cycle reaches."""
 
@@ -1640,6 +1672,88 @@ class CategoryGroupMixin:
         """
 
         return {}
+
+
+# the handle length, in radii, of a cubic Bezier that draws a quarter circle
+QUARTER_ARC_HANDLE = 4 * (math.sqrt(2) - 1) / 3
+
+
+def _rounded_outline(corners: np.ndarray, radii: list) -> Path:
+    """A closed outline through four display `corners`, each rounded to its radius.
+
+    The corners run in drawing order; a zero radius keeps that corner square.
+    """
+
+    vertices, codes = [], []
+    for i, corner in enumerate(corners):
+        before, after = corners[i - 1], corners[(i + 1) % 4]
+        radius = radii[i]
+        if radius <= 0:
+            vertices.append(corner)
+            codes.append(Path.LINETO)
+            continue
+        inward = (corner - before) / np.hypot(*(corner - before))
+        outward = (after - corner) / np.hypot(*(after - corner))
+        start, end = corner - radius * inward, corner + radius * outward
+        handle = QUARTER_ARC_HANDLE * radius
+        vertices += [start, start + handle * inward, end - handle * outward, end]
+        codes += [Path.LINETO] + [Path.CURVE4] * 3
+    codes[0] = Path.MOVETO
+    vertices.append(vertices[0])
+    codes.append(Path.CLOSEPOLY)
+    return Path(np.asarray(vertices), codes)
+
+
+class RoundedBar(Rectangle):
+    """A bar whose data-end corners round to a radius in points.
+
+    The rectangle's `xy` side is the baseline and stays square; the far end
+    of its length rounds. The outline is rebuilt in display space whenever
+    the path is read, so the radius holds in points at any figure size and
+    dpi, and shrinks to fit the bar: at most half its width and its length.
+    """
+
+    corner_radius = 0.0
+    horizontal = False
+
+    @classmethod
+    def adopt(cls, bar: Rectangle, radius: float, horizontal: bool) -> None:
+        """Round the data end of a bar that `bar` or `barh` drew.
+
+        The bar keeps its identity, so every property, container and
+        registration it already carries stays with it.
+
+        Args:
+            bar: The bar rectangle.
+            radius: The corner radius, in points.
+            horizontal: Whether the bar's length runs along x.
+        """
+
+        bar.__class__ = cls
+        bar.corner_radius = radius
+        bar.horizontal = horizontal
+
+    def get_path(self) -> Path:
+        unit = super().get_path()
+        if self.axes is None:
+            return unit
+        # the outline is built in display space, then carried back to the
+        # unit square the patch transform maps
+        transform = self.get_transform()
+        # the unit square's x runs across a vertical bar, y along its length
+        across, along = ((0, 1), (1, 0)) if self.horizontal else ((1, 0), (0, 1))
+        base, base_side, end = transform.transform([(0, 0), across, along])
+        width = np.hypot(*(base_side - base))
+        length = np.hypot(*(end - base))
+        # a missing bar has no extent to round
+        if not (np.isfinite(width) and np.isfinite(length)):
+            return unit
+        radius = min(_points_to_px(self.axes, self.corner_radius), width / 2, length)
+        if radius <= 0:
+            return unit
+        corners = np.array([base, base_side, base_side + end - base, end])
+        outline = _rounded_outline(corners, [0.0, 0.0, radius, radius])
+        return transform.inverted().transform_path(outline)
 
 
 class MarkClipBox(TransformedBbox):
@@ -2124,6 +2238,157 @@ class Etch(patheffects.AbstractPathEffect):
         if gc.get_linewidth() > 0:
             with _derived_gc(renderer, gc) as outline:
                 renderer.draw_path(outline, tpath, affine, None)
+
+
+def _skip_draw(renderer) -> None:
+    """An overprinted artist's draw: its panel's `Overprint` draws it instead."""
+
+
+def _opaque_rgb(color, ground) -> np.ndarray:
+    """`color` laid over the opaque RGB `ground`, as an RGB array."""
+
+    rgba = np.asarray(to_rgba(color), dtype=np.float32)
+    return rgba[3] * rgba[:3] + (1 - rgba[3]) * ground
+
+
+class Overprint(Artist):
+    """The overprinted marks of one panel, multiplied over its face (ADR 0102).
+
+    Each mark (a group of artists) renders into its own offscreen buffer at
+    the renderer's resolution. A mark of color S and alpha a multiplies the
+    backdrop B to (1 - a)·B + a·B·S, so overlaps are the same in any order.
+    The composite draws as one image in the panel's host axes, under its
+    lowest mark, so fills on a twin value axis multiply too. The
+    marks stay in the axes but draw nothing themselves, so legends, data
+    limits and emphasis read them as usual. After `screen_off()`, an
+    on-screen draw hands each mark its own draw back and the composite draws
+    nothing; a save still multiplies. The artist is rasterized: a
+    vector backend hands it a raster renderer at the save dpi and embeds the
+    result as one image.
+    """
+
+    def __init__(self, ax: plt.Axes, marks: List[list]):
+        super().__init__()
+        self.marks = marks
+        # whether on-screen draws multiply; a save always does
+        self.on_screen = True
+        # a hair under the lowest mark, so a line of the same zorder stays above
+        lowest = min(artist.get_zorder() for mark in marks for artist in mark)
+        self.set_zorder(np.nextafter(lowest, -np.inf))
+        self.set_in_layout(False)
+        self._suppress_marks(True)
+        ax.add_artist(self)
+
+    def screen_off(self) -> None:
+        """Draw the marks plainly on screen from now on; a save still multiplies."""
+
+        self.on_screen = False
+
+    def _suppress_marks(self, suppress: bool) -> None:
+        """Take the marks' draw over, or hand each its own draw back."""
+
+        for mark in self.marks:
+            for artist in mark:
+                if suppress:
+                    artist.draw = _skip_draw
+                else:
+                    artist.__dict__.pop("draw", None)
+
+    def _backdrop(self, offscreen: RendererAgg, box: tuple) -> np.ndarray:
+        """The opaque RGB under the composite in `box`: the axes face over the figure's.
+
+        The face renders offscreen, so a round polar face stays round.
+        """
+
+        figure = self.axes.figure
+        paper = np.ones(3, dtype=np.float32)
+        if figure.patch.get_visible():
+            paper = _opaque_rgb(figure.patch.get_facecolor(), paper)
+        face = self.axes.patch
+        if not face.get_visible():
+            return paper
+        offscreen.clear()
+        type(face).draw(face, offscreen)
+        top, bottom, left, right = box
+        crop = np.asarray(offscreen.buffer_rgba())[top:bottom, left:right]
+        rgba = crop.astype(np.float32) / 255
+        alpha = rgba[..., 3:]
+        return alpha * rgba[..., :3] + (1 - alpha) * paper
+
+    def _render_marks(self, offscreen: RendererAgg) -> list:
+        """Each mark's (box, RGBA crop) at the renderer's size; blank marks dropped."""
+
+        crops = []
+        for mark in self.marks:
+            offscreen.clear()
+            for artist in mark:
+                type(artist).draw(artist, offscreen)
+            rgba = np.asarray(offscreen.buffer_rgba())
+            covered = rgba[..., 3] > 0
+            rows = np.flatnonzero(covered.any(axis=1))
+            if not rows.size:
+                continue
+            cols = np.flatnonzero(covered.any(axis=0))
+            box = (rows[0], rows[-1] + 1, cols[0], cols[-1] + 1)
+            crop = rgba[box[0] : box[1], box[2] : box[3]]
+            crops.append((box, crop.astype(np.float32) / 255))
+        return crops
+
+    def get_rasterized(self) -> bool:
+        """Always rasterized: PDF and SVG embed the composite as one image."""
+
+        return True
+
+    def draw(self, renderer) -> None:
+        if not self.get_visible():
+            return
+        # the composite draws before every mark of the pass, the host axes
+        # before its twin, so the marks follow what it decides here
+        multiply = self.on_screen or self.axes.figure.canvas.is_saving()
+        self._suppress_marks(multiply)
+        # a layout pass sets plain-function no-ops on the renderer, where every
+        # real one draws through a method; read before rasterizing swaps it
+        if multiply and not inspect.isfunction(renderer.draw_image):
+            self._draw_composite(renderer)
+
+    @allow_rasterization
+    def _draw_composite(self, renderer) -> None:
+        """Multiply the marks and draw them as one image."""
+
+        height = int(renderer.height)
+        offscreen = RendererAgg(int(renderer.width), height, renderer.dpi)
+        crops = self._render_marks(offscreen)
+        if not crops:
+            return
+
+        # multiply every mark into one factor over the union of their boxes
+        box = tuple(
+            reduce(b[0][i] for b in crops)
+            for i, reduce in enumerate((min, max, min, max))
+        )
+        top, left = box[0], box[2]
+        factor = np.ones((box[1] - top, box[3] - left, 3), dtype=np.float32)
+        uncovered = np.ones(factor.shape[:2], dtype=np.float32)
+        for (r0, r1, c0, c1), rgba in crops:
+            alpha = rgba[..., 3:]
+            region = (slice(r0 - top, r1 - top), slice(c0 - left, c1 - left))
+            factor[region] *= 1 - alpha + alpha * rgba[..., :3]
+            uncovered[region] *= 1 - alpha[..., 0]
+
+        # one straight-alpha image that, laid over the backdrop, gives backdrop
+        # times factor: coverage 1 - prod(1 - a), color B·(F - prod(1 - a)) / cov
+        coverage = 1 - uncovered
+        backdrop = self._backdrop(offscreen, box)
+        color = backdrop * (factor - uncovered[..., None])
+        np.divide(color, coverage[..., None], out=color, where=coverage[..., None] > 0)
+        image = np.empty(factor.shape[:2] + (4,), dtype=np.uint8)
+        image[..., :3] = np.rint(np.clip(color, 0, 1) * 255)
+        image[..., 3] = np.rint(coverage * 255)
+
+        gc = renderer.new_gc()
+        # the renderer takes an image's rows bottom up
+        renderer.draw_image(gc, left, height - box[1], image[::-1])
+        gc.restore()
 
 
 def step_edges(n: int, centre: Optional[float] = None) -> np.ndarray:

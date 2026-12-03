@@ -484,12 +484,14 @@ integer positions. `x`/`y` are tick labels, not coordinates — uneven spacing
 never changes cell size; that is the contour's job. `order` (a
 `HEATMAP_ORDER`) keeps the input order or reorders rows, columns or both by
 hierarchical clustering, each chart on its own. A bare figure: rejected
-in `Panel`, a cell in `Grid`.
+in `Panel`, a cell in `Grid`. With `plot_heatmap_corner_radius` set, each
+cell draws as a rounded tile and the tiles sit `plot_heatmap_edge_width`
+apart (ADR 0101).
 _Avoid_: matrix plot, image plot, colormesh
 
 **No-data cell**:
 A heatmap cell whose value is missing (`None`, `NaN` or `±inf`), drawn as a
-neutral hatched square under the value image so it cannot be read as a low
+neutral hatched square, or a rounded tile when the cells round, under the value image so it cannot be read as a low
 value (`plot_heatmap_missing_color`, `plot_heatmap_missing_hatch`). With a
 colorbar, a "No data" swatch beside it names the style. Both keys `None` turn
 the cell and the swatch off, for a matrix whose blank half is redundant. The
@@ -949,6 +951,15 @@ hand-etched lines over a wash), and the value etch (a value scale drawn as
 wash-and-etch steps with a step legend in place of the colorbar). Each rides
 on its artists; `None` means off.
 _Avoid_: fantasy mode, rc path effects
+
+**Overprint**:
+The theme's two-colour print look (ADR 0102): where overprinted fills cross,
+the overlap shows their colours multiplied over the axes face, whatever the
+draw order. Fills that overlap by design overprint (areas, bands, overlay
+bars and histograms, ridge bodies, density fills, scatter points); lines,
+text and furniture never do. The panel draws them as one composite image;
+`None` means off.
+_Avoid_: ink, blend mode
 
 **Hatch cycle**:
 A theme-defined sequence of hatch patterns the panel assigns per bar/histogram

@@ -123,6 +123,8 @@ BASE_THEME: StyleAttrs = {
     "plot_ink_stroke": None,
     "plot_etch": None,
     "plot_value_etch": None,
+    # overprinted fills multiply where they overlap (ADR 0102); None means off
+    "plot_overprint": None,
     # plot legend style
     "plot_legend_shadow": False,
     "plot_legend_frameon": True,
@@ -217,6 +219,8 @@ BASE_THEME: StyleAttrs = {
     "plot_bar_hatch": None,
     "plot_bar_edge_width": 0.6,
     "plot_bar_edge_color": "#FFFFFF",
+    # the radius of a bar's data-end corners, in points; None draws square ends
+    "plot_bar_corner_radius": None,
     "plot_bar_error_color": "#000000",
     # the lollipop mark: a stem from zero and a dot at the value
     "plot_bar_stem_width": 1.6,
@@ -357,6 +361,8 @@ BASE_THEME: StyleAttrs = {
     "plot_heatmap_frame_color": "#333333",
     "plot_heatmap_edge_width": 0,
     "plot_heatmap_edge_color": "#FFFFFF",
+    # the radius of a cell's corners, in points; None draws one square image
+    "plot_heatmap_corner_radius": None,
     # the muted grey; the hatch draws in the cell border color
     "plot_heatmap_missing_color": "#CFCFCF",
     "plot_heatmap_missing_hatch": "//",

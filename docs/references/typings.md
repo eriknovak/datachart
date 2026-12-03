@@ -219,6 +219,10 @@ The keys a theme defines and [`config`](config.md) holds: colors, fonts, axes, l
     options:
         heading_level: 3
 
+::: datachart.typings.OverprintStyleAttrs
+    options:
+        heading_level: 3
+
 ::: datachart.typings.OverlayStyleAttrs
     options:
         heading_level: 3
