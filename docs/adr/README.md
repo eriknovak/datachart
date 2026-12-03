@@ -90,7 +90,8 @@ adds no tag; one that reverses, narrows, widens or replaces a commitment does.
 - [0081](0081-violin-and-ridge-theme-defaults.md) — Themes set the violin inner, the strip jitter and the ridge marks
 - [0088](0088-installed-themes-through-entry-points.md) — An installed package registers its themes and names the startup theme through entry points
 - [0091](0091-readable-text-floor.md) — Readable text has a 10.5 pt floor in every predefined theme, and text that does not fit is left out
-- [0099](0099-titles-align-on-the-plot-area.md) — Titles align on the plot area, left by default, through one theme key
+- [0099](0099-titles-align-on-the-plot-area.md) — Titles align on the plot area, left by default, through one theme key (amended by [0100](0100-figure-description-and-caption.md))
+- [0100](0100-figure-description-and-caption.md) — A figure carries a description under its title and a caption at its foot, through two shared parameters and eight theme keys
 
 See also 0009, which names the themes for their look, and 0063, which moves the
 theme faces out of the wheel.

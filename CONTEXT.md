@@ -817,6 +817,24 @@ stays recessive: the grid is a solid hairline one step off the face and a
 legend carries no title unless the caller names one (ADR 0075).
 _Avoid_: chrome, decorations
 
+**Description**:
+The quieter text under a figure's title that gives the measure and unit, set by the
+shared `description` parameter and styled by the theme's `font_description_*` keys.
+It aligns on the plot area as the title does, wraps to the width the layout gives
+that plot, which on a fixed-aspect chart is wider than the drawn plot, takes the
+title's place when there is none, and the layout reserves its height. In a `Grid`
+cell it sits under the cell title, and in a nested grid under its heading (ADR
+0100).
+_Avoid_: subtitle, deck, standfirst
+
+**Caption**:
+The quiet line of text at the foot of a figure that names the source and any
+note on the data, set by the shared `caption` parameter and styled by the
+theme's `font_caption_*` keys. It is the lowest text of the figure, below the
+x label, a bottom legend and a bottom colorbar, aligns on the plot area as the
+title does, and the layout reserves its height (ADR 0100).
+_Avoid_: footnote, source line
+
 **Palette overflow**:
 More series, hue levels or groups than a cycling palette has colours, so the
 colours repeat and two units read as one. The panel warns once per palette

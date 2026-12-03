@@ -39,6 +39,8 @@ def RaincloudPlot(
     data: Union[List[RaincloudRecordAttrs], List[List[RaincloudRecordAttrs]]],
     *,
     title: Optional[str] = None,
+    description: Optional[str] = None,
+    caption: Optional[str] = None,
     xlabel: Optional[str] = None,
     ylabel: Optional[str] = None,
     subtitle: Optional[Union[str, List[Optional[str]]]] = None,
@@ -165,6 +167,11 @@ def RaincloudPlot(
             (drawn as subplots). Each data point should have a `label`
             (category) and `value` (numeric).
         title: The title of the chart.
+        description: Quieter text under the title, for the measure and
+            unit, wrapped to the width the layout gives the plot; it takes
+            the title's place when there is no title.
+        caption: One quiet line at the foot of the figure, for the source
+            and notes.
         xlabel: The x-axis label.
         ylabel: The y-axis label.
         subtitle: The subtitle(s) for individual charts.

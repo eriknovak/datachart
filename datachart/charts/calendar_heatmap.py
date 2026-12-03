@@ -26,6 +26,8 @@ def CalendarHeatmap(
     data: Union[CalendarHeatmapDataAttrs, List[CalendarHeatmapDataAttrs]],
     *,
     title: Optional[str] = None,
+    description: Optional[str] = None,
+    caption: Optional[str] = None,
     subtitle: Optional[Union[str, List[Optional[str]]]] = None,
     emphasis: None = None,
     year: Optional[int] = None,
@@ -84,6 +86,11 @@ def CalendarHeatmap(
             at a time; a day absent from the list, or valued `None`, is
             drawn blank.
         title: The title of the chart.
+        description: Quieter text under the title, for the measure and
+            unit, wrapped to the width the layout gives the plot; it takes
+            the title's place when there is no title.
+        caption: One quiet line at the foot of the figure, for the source
+            and notes.
         subtitle: The subtitle(s) for individual datasets. A dataset that
             spans several years names each calendar by its year, after the
             subtitle when one is given.

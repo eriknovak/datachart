@@ -30,12 +30,20 @@ from ._internal.figures import (
     anchor_title as _anchor_title,
     new_figure as _new_figure,
     parent_cell as _parent_cell,
+    stack_texts as _stack_texts,
     subgridspec as _subgridspec,
+    wrap_text as _wrap_text,
+    CAPTION_GAP_PT as _CAPTION_GAP_PT,
+    FIGURE_TEXT_GAP_PT as _FIGURE_TEXT_GAP_PT,
 )
 from ._internal.layers import grid_label_colors as _grid_label_colors
 from ._internal.layers.panel import LEGEND_HANDLER_MAP as _LEGEND_HANDLER_MAP
 from ._internal.layers.ticks import fit_ticks as _fit_ticks
-from ._internal.plot_engine import SUBPLOT_FURNITURE_KEYS as _SUBPLOT_FURNITURE_KEYS
+from ._internal.plot_engine import (
+    FIGURE_TEXT_KEYS as _FIGURE_TEXT_KEYS,
+    SUBPLOT_FURNITURE_KEYS as _SUBPLOT_FURNITURE_KEYS,
+    draw_figure_texts as _draw_figure_texts,
+)
 from ._internal.validate import (
     validate_layout_specs as _validate_layout_specs,
 )
@@ -50,6 +58,8 @@ __all__ = ["save_figure"]
 LEGEND_COLUMN_WIDTH = 0.3
 # a thin grid row, roughly one text line, as a fraction of a cell (ADR 0007)
 LABEL_ROW_HEIGHT = 0.12
+# a row the layout sizes to its text line alone, as a fraction of a cell
+TEXT_LINE_ROW_HEIGHT = 0.01
 # per grid legend edge: the legend's anchor point in its axes and its `loc`
 LEGEND_ANCHORS = {
     "right": ((0.0, 0.5), "center left"),
@@ -201,10 +211,12 @@ def _apply_figure_labels(
     xlabel: Optional[str],
     ylabel: Optional[str],
     plot_axes: List[plt.Axes],
+    texts: Optional[Dict[str, Optional[str]]] = None,
 ) -> None:
-    """Set the figure-level title and axis labels that are given, themed.
+    """Set the figure-level title, axis labels and text lines that are given, themed.
 
-    The title aligns on the plot areas of `plot_axes`, as the theme says.
+    The title and the lines in `texts` align on the plot areas of
+    `plot_axes`, as the theme says.
     """
     labels = {"title": title, "xlabel": xlabel, "ylabel": ylabel}
     drawn = _configure_labels(
@@ -217,6 +229,7 @@ def _apply_figure_labels(
     )
     if "title" in drawn:
         _anchor_title(drawn["title"], _get_title_alignment(), plot_axes)
+    _draw_figure_texts(figure, texts or {}, drawn, plot_axes)
 
 
 def _render_grid_node(
@@ -228,11 +241,16 @@ def _render_grid_node(
     """Rebuild a nested grid inside one parent cell, or fill the owner figure.
 
     The node is the nested grid figure's own metadata: its cell tree, layout
-    shape, title, axis labels, and sharex/sharey. The subgrid nests in the
-    owner figure's gridspec so one constrained-layout pass aligns its axes
-    envelope with sibling cells. A title reserves a thin heading row rendered
-    in the subtitle style — a section heading, not the figure's title — and
-    the axis labels a footer row and a left column; sharing stays local to
+    shape, title, description, caption, axis labels, and sharex/sharey. The
+    subgrid nests in the owner figure's gridspec so one constrained-layout
+    pass aligns its axes envelope with sibling cells. A title reserves a thin
+    heading row rendered in the subtitle style — a section heading, not the
+    figure's title — with the description under it, and the axis labels a
+    footer row and a left column. The caption hangs under the x label, or
+    takes a last thin row of its own when there is no x label or a bottom
+    legend comes after it. A panel cell whose figure carries lines gives
+    them thin rows of the cell: its description, with its title above it,
+    over the plot, and its caption under it. Sharing stays local to
     the node, anchored on its first shareable axes — or, for a `"col"` x or
     `"row"` y share, on the first one in the cell's column or row. A node
     `legend` — one legend for the whole grid — takes the outermost column or
@@ -248,10 +266,13 @@ def _render_grid_node(
     overrides = {**node.get("overrides", {}), **(overrides or {})}
     nrows, ncols = node["shape"]
     title, xlabel, ylabel = node.get("title"), node.get("xlabel"), node.get("ylabel")
+    description, caption = node.get("description"), node.get("caption")
     legend = node.get("legend")
     edge = legend.get("edge", "right") if legend else None
+    # the caption hangs under the x label, else takes a row of its own last
+    caption_row = caption and (not xlabel or edge == "bottom")
     heights = (
-        ([LABEL_ROW_HEIGHT] if title else [])
+        ([LABEL_ROW_HEIGHT] if title or description else [])
         + ([LABEL_ROW_HEIGHT] if edge == "top" else [])
         + [1] * nrows
         + ([LABEL_ROW_HEIGHT] if xlabel else [])
@@ -263,6 +284,13 @@ def _render_grid_node(
         + [1] * ncols
         + ([LEGEND_COLUMN_WIDTH] if edge == "right" else [])
     )
+    if caption_row:
+        # the caption's row sits in a gridspec of its own with no row spacing,
+        # so its gap from the cells above is the same at any grid height
+        split = {"height_ratios": [sum(heights), TEXT_LINE_ROW_HEIGHT], "hspace": 0}
+        # a grid's own caption is drawn as figure text, so a caption row has a cell
+        outer = _subgridspec(owner, subplot_spec, 2, 1, **split)
+        subplot_spec, caption_spec = outer[0, 0], outer[1, 0]
     ratios = {"height_ratios": heights, "width_ratios": widths}
     # with no parent cell the grid lays out on the figure's own gridspec
     sub_gs = (
@@ -270,31 +298,49 @@ def _render_grid_node(
         if subplot_spec is None
         else _subgridspec(owner, subplot_spec, len(heights), len(widths), **ratios)
     )
-    row_offset = (1 if title else 0) + (1 if edge == "top" else 0)
+    row_offset = (1 if title or description else 0) + (1 if edge == "top" else 0)
     col_offset = (1 if edge == "left" else 0) + (1 if ylabel else 0)
     body_rows = slice(row_offset, row_offset + nrows)
     body_cols = slice(col_offset, col_offset + ncols)
-    heading = None
-    if title:
-        heading = _label_axes(
+    # the bottom legend's row is the last
+    legend_row = len(heights) - 1
+    # the texts that align on the drawn cells, as titles do
+    anchored = []
+    wrapped = None
+    if title or description:
+        heading = _heading_axes(
             owner,
             sub_gs[0, body_cols],
+            description,
+            _get_text_style("description"),
             title,
-            (0.5, 0.0),
-            "center",
-            "bottom",
-            "subtitle",
+            _get_text_style("subtitle"),
+        )
+        wrapped = heading[0] if description else None
+        anchored += heading
+    if caption_row:
+        anchored += _stacked_axes(
+            owner,
+            caption_spec,
+            [(caption, _get_text_style("caption"), _own_row_caption_gap(owner))],
+            "top",
         )
     if xlabel:
-        _label_axes(
+        footer = _stacked_axes(
             owner,
             sub_gs[row_offset + nrows, body_cols],
-            xlabel,
-            (0.5, 1.0),
-            "center",
+            [
+                (xlabel, _get_text_style("xlabel"), 0),
+                (
+                    None if caption_row else caption,
+                    _get_text_style("caption"),
+                    _CAPTION_GAP_PT,
+                ),
+            ],
             "top",
-            "xlabel",
         )
+        # the x label centres on its row; the caption aligns as titles do
+        anchored += footer[1:]
     if ylabel:
         _label_axes(
             owner,
@@ -319,6 +365,7 @@ def _render_grid_node(
     # every cell's axes exists before any draws: a cell that measures its
     # text against the layout sees the whole grid
     placed = []
+    line_specs = {}
     for cell in node["cells"]:
         layout = cell["spec"]
         row = layout["row"] + row_offset
@@ -327,6 +374,25 @@ def _render_grid_node(
             row : row + layout["rowspan"],
             col : col + layout["colspan"],
         ]
+        lines = _cell_lines(cell)
+        if lines:
+            # the cell's own lines take rows of the cell, its plot the rest
+            line_heights = (
+                [TEXT_LINE_ROW_HEIGHT] * ("description" in lines)
+                + [1]
+                + [TEXT_LINE_ROW_HEIGHT] * ("caption" in lines)
+            )
+            # no row spacing, so the lines keep their gaps at any grid height
+            line_gs = _subgridspec(
+                owner,
+                cell_spec,
+                len(line_heights),
+                1,
+                height_ratios=line_heights,
+                hspace=0,
+            )
+            cell_spec = line_gs[int("description" in lines), 0]
+            line_specs[len(placed)] = line_gs
         # grid and polar cells swap their axes and share no cartesian limits
         shareable = "panel" in cell and (
             not cell["panel"].layers or cell["panel"].projection != "polar"
@@ -353,9 +419,16 @@ def _render_grid_node(
             ax.remove()
             plot_axes += _render_grid_node(owner, cell["grid"], nested_spec, overrides)
             continue
-        drawn = _render_cell(owner, cell, ax, overrides)
+        lines = _cell_lines(cell)
+        # a cell's description sits under its title: both move above the plot
+        cell_overrides = (
+            {**overrides, "title": None} if "description" in lines else overrides
+        )
+        drawn = _render_cell(owner, cell, ax, cell_overrides)
         if drawn[1].layers:
             plot_axes.append(drawn[0])
+        if lines:
+            _draw_cell_lines(owner, line_specs[index], lines, cell, drawn[0])
         if node.get("box_aspect"):
             drawn[0].set_box_aspect(node["box_aspect"])
         if node.get("fit_ticks") and drawn[0].axison:
@@ -378,13 +451,128 @@ def _render_grid_node(
             "right": sub_gs[body_rows, -1],
             "left": sub_gs[body_rows, 0],
             "top": sub_gs[row_offset - 1, body_cols],
-            "bottom": sub_gs[-1, body_cols],
+            "bottom": sub_gs[legend_row, body_cols],
         }[edge]
         _legend_axes(owner, spec, entries, legend)
 
-    if heading is not None:
-        _anchor_title(heading, _get_title_alignment(), plot_axes)
+    for text in anchored:
+        _anchor_title(text, _get_title_alignment(), plot_axes)
+    if wrapped is not None:
+        _wrap_text(wrapped, plot_axes)
     return plot_axes
+
+
+def _cell_lines(cell: Dict[str, Any]) -> Dict[str, str]:
+    """The text lines a panel cell's own figure carries, by key; empty for none."""
+    settings = cell["panel"].settings if "panel" in cell else {}
+    return {key: settings[key] for key in _FIGURE_TEXT_KEYS if settings.get(key)}
+
+
+def _draw_cell_lines(
+    owner: plt.Figure,
+    line_gs: Any,
+    lines: Dict[str, str],
+    cell: Dict[str, Any],
+    ax: plt.Axes,
+) -> None:
+    """Draw a cell's title over its description, and its caption, in the cell's rows.
+
+    The texts take the styles the cell's panel snapshotted when its figure
+    was built, and align on the cell's plot area as its title does.
+    """
+    settings = cell["panel"].settings
+    styles = settings["label_styles"]
+    # the title style without its axes placement, which the row replaces
+    title_style = dict(styles["title"])
+    alignment = title_style.pop("horizontalalignment")
+    title_style.pop("x")
+    texts = []
+    if "description" in lines:
+        texts += _heading_axes(
+            owner,
+            line_gs[0, 0],
+            lines["description"],
+            styles["description"],
+            settings.get("title"),
+            title_style,
+        )
+        _wrap_text(texts[0], [ax])
+    if "caption" in lines:
+        texts += _stacked_axes(
+            owner,
+            line_gs[-1, 0],
+            [(lines["caption"], styles["caption"], _own_row_caption_gap(owner))],
+            "top",
+        )
+    for text in texts:
+        _anchor_title(text, alignment, [ax])
+
+
+def _own_row_caption_gap(owner: plt.Figure) -> float:
+    """The caption's gap in a row of its own, in points.
+
+    The row sits in a gridspec with no row spacing, where the layout pads
+    each side of the row boundary by its pad; the gap gives that padding back
+    and the caption sits as far below the chart as in a single figure.
+    """
+    pad = owner.get_layout_engine().get()["h_pad"] * 72
+    return max(_CAPTION_GAP_PT - 2 * pad, 0.0)
+
+
+def _heading_axes(
+    owner: plt.Figure,
+    spec: SubplotSpec,
+    description: Optional[str],
+    description_style: Dict[str, Any],
+    title: Optional[str],
+    title_style: Dict[str, Any],
+) -> List[Text]:
+    """A heading row: the title over the description, the description first."""
+    return _stacked_axes(
+        owner,
+        spec,
+        [
+            (description, description_style, 0),
+            (title, title_style, _FIGURE_TEXT_GAP_PT if description else 0),
+        ],
+        "bottom",
+    )
+
+
+def _stacked_axes(
+    owner: plt.Figure,
+    spec: SubplotSpec,
+    texts: List[Tuple[Optional[str], Dict[str, Any], float]],
+    edge: str,
+) -> List[Text]:
+    """An invisible axes in `spec` carrying texts stacked from one edge of its row.
+
+    The texts start at the `edge` of the row, `"bottom"` or `"top"`, and
+    each sits past the one before it, away from the plot. The stack is
+    re-placed when a wrapped text in it takes other lines. A text given as
+    None is left out. Returns the texts drawn, in order.
+
+    Args:
+        owner: The figure the axes is added to.
+        spec: The row the axes fills.
+        texts: The (text, style, gap) triples, from the row edge outward;
+            the gap, in points, is the space before the text.
+        edge: The row edge the stack starts from.
+
+    """
+    ax = owner.add_subplot(spec)
+    ax.axis("off")
+    y, va = (0.0, "bottom") if edge == "bottom" else (1.0, "top")
+    entries = [
+        (
+            ax.text(0.5, y, text, ha="center", va=va, transform=ax.transAxes, **style),
+            gap,
+        )
+        for text, style, gap in texts
+        if text
+    ]
+    _stack_texts(ax, entries, edge)
+    return [text for text, _ in entries]
 
 
 def _label_axes(
@@ -597,6 +785,9 @@ GRID_LEGEND_EDGES = {
     "outside bottom": "bottom",
     "lower center": "bottom",
 }
+# a grid's labels and lines: figure-level on the grid, rows of a nested grid
+FIGURE_LABEL_KEYS = ("title", "xlabel", "ylabel") + _FIGURE_TEXT_KEYS
+
 # the grid furniture laid over every cell's own panel settings
 CELL_OVERRIDE_KEYS = (
     "show_grid",
@@ -614,6 +805,8 @@ def _figure_grid_layout_impl(
     figures: List[plt.Figure],
     *,
     title: Optional[str] = None,
+    description: Optional[str] = None,
+    caption: Optional[str] = None,
     xlabel: Optional[str] = None,
     ylabel: Optional[str] = None,
     layout_specs: Optional[List[Dict[str, int]]] = None,
@@ -641,6 +834,8 @@ def _figure_grid_layout_impl(
     Args:
         figures: List of matplotlib Figure objects to combine.
         title: Optional title for the combined figure.
+        description: Optional line under the title.
+        caption: Optional line at the foot of the figure.
         xlabel: Optional x-axis label for the whole grid.
         ylabel: Optional y-axis label for the whole grid.
         layout_specs: Optional list of layout specifications for custom grid layouts.
@@ -724,6 +919,8 @@ def _figure_grid_layout_impl(
         "cells": cells,
         "shape": (nrows, ncols),
         "title": title,
+        "description": description,
+        "caption": caption,
         "xlabel": xlabel,
         "ylabel": ylabel,
         "sharex": bool(sharex),
@@ -740,11 +937,11 @@ def _figure_grid_layout_impl(
     # the labels are the figure's; nested, the node renders them in its cell
     plot_axes = _render_grid_node(
         combined_fig,
-        {**node, "title": None, "xlabel": None, "ylabel": None},
+        {**node, **dict.fromkeys(FIGURE_LABEL_KEYS)},
         None,
         {"label_colors": label_colors} if label_colors else None,
     )
-    _apply_figure_labels(combined_fig, title, xlabel, ylabel, plot_axes)
+    _apply_figure_labels(combined_fig, title, xlabel, ylabel, plot_axes, node)
     _align_axes_columns(combined_fig)
 
     combined_fig._chart_metadata = node

@@ -21,6 +21,8 @@ def SankeyChart(
     show_values: Optional[bool] = None,
     value_format: Optional[Union[VALUE_FORMAT, str]] = None,
     title: Optional[str] = None,
+    description: Optional[str] = None,
+    caption: Optional[str] = None,
     subtitle: Optional[Union[str, List[Optional[str]]]] = None,
     emphasis: None = None,
     figsize: Optional[Union[FIG_SIZE, Tuple[float, float]]] = None,
@@ -77,6 +79,11 @@ def SankeyChart(
             [`VALUE_FORMAT.DEFAULT`][datachart.constants.VALUE_FORMAT]) or any
             `"{x:.1f}"`, `"{:.1f}%"`, or `"%g"` style string.
         title: The title of the chart.
+        description: Quieter text under the title, for the measure and
+            unit, wrapped to the width the layout gives the plot; it takes
+            the title's place when there is no title.
+        caption: One quiet line at the foot of the figure, for the source
+            and notes.
         subtitle: The subtitle(s) for individual charts.
         emphasis: Not supported: a Sankey has no series to mute or
             highlight. Passing a value raises `ValueError`.

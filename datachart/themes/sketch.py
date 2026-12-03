@@ -1,6 +1,6 @@
 from ._base import make_theme
 from ..typings import StyleAttrs
-from ..constants import COLORS, FONT_WEIGHT
+from ..constants import COLORS, FONT_STYLE, FONT_WEIGHT
 
 # the numeric hue ramp parallel coords and the scatter chart share
 NUMERIC_HUE_RAMP = ["#FDD49E", "#FC8D59", "#E4572E", "#99000D"]
@@ -27,6 +27,14 @@ SKETCH_THEME: StyleAttrs = make_theme(
         "font_title_size": 15,
         "font_title_color": "#222222",
         "font_title_weight": FONT_WEIGHT.BOLD,
+        "font_description_size": 11,
+        "font_description_color": "#555555",
+        "font_description_style": FONT_STYLE.NORMAL,
+        "font_description_weight": FONT_WEIGHT.NORMAL,
+        "font_caption_size": 10.5,
+        "font_caption_color": "#555555",
+        "font_caption_style": FONT_STYLE.NORMAL,
+        "font_caption_weight": FONT_WEIGHT.NORMAL,
         "axes_spines_width": 1.6,
         "axes_ticks_length": 5,
         "chart_default_show_grid": None,

@@ -47,6 +47,7 @@ from ._internal.chart_kinds import (
     check_domains as _check_domains,
 )
 from ._internal.figures import DatachartFigure, new_figure as _new_figure
+from ._internal.plot_engine import FIGURE_TEXT_KEYS as _FIGURE_TEXT_KEYS
 from ._internal.layers import (
     Panel as _PanelSeam,
     LayerGroup as _LayerGroup,
@@ -64,12 +65,17 @@ from ._internal.validate import (
     GRID_CHART_KEYS as _GRID_CHART_KEYS,
     validate_chart_dict as _validate_chart_dict,
     validate_emphasis_rule as _validate_emphasis_rule,
+    validate_figure_text as _validate_figure_text,
     validate_legend_location as _validate_legend_location,
     validate_max_cols as _validate_max_cols,
     validate_panel_options as _validate_panel_options,
 )
 
 __all__ = ["Panel", "Grid", "Annotate"]
+
+
+# a panel drawn as the whole figure leaves its title and lines to the figure
+_FIGURE_LINES_OFF = dict.fromkeys(("title",) + _FIGURE_TEXT_KEYS)
 
 
 def _extract_groups(figure: plt.Figure, index: int) -> Tuple[_PanelSeam, list]:
@@ -209,6 +215,8 @@ def Panel(
     charts: List[Union[plt.Figure, PanelItemSettingAttrs]],
     *,
     title: Optional[str] = None,
+    description: Optional[str] = None,
+    caption: Optional[str] = None,
     xlabel: Optional[str] = None,
     ylabel_left: Optional[str] = None,
     ylabel_right: Optional[str] = None,
@@ -331,6 +339,11 @@ def Panel(
               highlight layers are bolded and brought to the front among the
               data layers. A nested panel's figures keep their own roles.
         title: Title for the combined chart.
+        description: Quieter text under the title, for the measure and
+            unit, wrapped to the width the layout gives the plot; it takes
+            the title's place when there is no title.
+        caption: One quiet line at the foot of the figure, for the source
+            and notes.
         xlabel: Label for the category axis.
         ylabel_left: Label for the primary value axis.
         ylabel_right: Label for the secondary value axis (if using dual axes).
@@ -385,8 +398,11 @@ def Panel(
             cannot be overlaid (missing metadata, Grid figure), the figures
             mix horizontal and vertical orientations, or the panel stacks a
             lollipop bar figure.
+        TypeError: If `description` or `caption` is not a string.
     """
     _check_domains(locals(), {"scaley_right": AXIS_SCALE})
+    description = _validate_figure_text("description", description)
+    caption = _validate_figure_text("caption", caption)
     _validate_legend_location(legend)
     items = []
     for i, item in enumerate(charts):
@@ -489,6 +505,8 @@ def Panel(
         "legend_mode": "combined",
         **_get_legend_panel_settings(legend),
         "title": title,
+        "description": description,
+        "caption": caption,
         "xlabel": xlabel,
         "ylabel": ylabel_left,
         "ylabel_right": ylabel_right,
@@ -547,11 +565,11 @@ def Panel(
     ax = fig.subplots(
         subplot_kw={"projection": "polar"} if projection == "polar" else None
     )
-    # the panel title renders as the figure suptitle when the panel is the figure
-    panel.settings = {**panel_settings, "title": None}
+    # the panel title and text lines render on the figure when the panel is it
+    panel.settings = {**panel_settings, **_FIGURE_LINES_OFF}
     panel.render(ax)
     panel.settings = panel_settings
-    _apply_figure_labels(fig, title, None, None, [ax])
+    _apply_figure_labels(fig, title, None, None, [ax], panel_settings)
 
     fig._chart_metadata = {
         "type": "overlay",
@@ -657,12 +675,12 @@ def Annotate(
             {"projection": "polar"} if new_panel.projection == "polar" else None
         )
     )
-    # the panel title renders as the figure suptitle when the panel is the figure
+    # the panel title and text lines render on the figure when the panel is it
     title = panel.settings.get("title")
-    new_panel.settings = {**panel.settings, "title": None}
+    new_panel.settings = {**panel.settings, **_FIGURE_LINES_OFF}
     new_panel.render(ax)
     new_panel.settings = panel.settings
-    _apply_figure_labels(fig, title, None, None, [ax])
+    _apply_figure_labels(fig, title, None, None, [ax], panel.settings)
 
     fig._chart_metadata = {
         "type": metadata["type"],
@@ -723,6 +741,7 @@ def _annotate_subplots(
         figure.get_supxlabel(),
         figure.get_supylabel(),
         axes,
+        metadata["panel"].settings,
     )
 
     fig._chart_metadata = {**metadata, "panels": new_panels}
@@ -788,6 +807,8 @@ def Grid(
     ],
     *,
     title: Optional[str] = None,
+    description: Optional[str] = None,
+    caption: Optional[str] = None,
     xlabel: Optional[str] = None,
     ylabel: Optional[str] = None,
     max_cols: Optional[int] = None,
@@ -873,6 +894,12 @@ def Grid(
             optional "layout_spec" dict ('row', 'col', 'rowspan', 'colspan').
             Nested rows and layout_spec cannot be mixed.
         title: Optional title for the combined figure.
+        description: Quieter text under the grid title, for the measure and
+            unit, wrapped to the width the layout gives the plot. A nested grid
+            keeps its own under its heading.
+        caption: One quiet line at the foot of the grid, below the x label,
+            for the source and notes. A nested grid keeps its own under
+            its footer.
         xlabel: Optional x-axis label for the whole grid, drawn once below
             every cell. A nested grid keeps its own as a footer of its cell.
         ylabel: Optional y-axis label for the whole grid, drawn once to the
@@ -915,13 +942,18 @@ def Grid(
             positive integer, the legend location is unknown, a figure
             cannot be composed (missing metadata), or a log scale meets a
             non-positive value.
+        TypeError: If `description` or `caption` is not a string.
     """
     _check_domains(locals(), {})
+    description = _validate_figure_text("description", description)
+    caption = _validate_figure_text("caption", caption)
     _validate_max_cols(max_cols)
     _validate_legend_location(legend)
     if not charts:
         raise ValueError("At least one chart is required")
     furniture = {
+        "description": description,
+        "caption": caption,
         "sharex": sharex,
         "sharey": sharey,
         "show_legend": show_legend,

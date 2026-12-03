@@ -43,6 +43,8 @@ def RadialChart(
     *,
     mark: Optional[Union[RADIAL_TYPE, str]] = None,
     title: Optional[str] = None,
+    description: Optional[str] = None,
+    caption: Optional[str] = None,
     xlabel: Optional[str] = None,
     ylabel: Optional[str] = None,
     subtitle: Optional[Union[str, List[Optional[str]]]] = None,
@@ -133,6 +135,11 @@ def RadialChart(
         mark: The visual the whole figure draws: "line" (default), "bar", "scatter", or
             "histogram". See [`RADIAL_TYPE`][datachart.constants.RADIAL_TYPE].
         title: The title of the chart.
+        description: Quieter text under the title, for the measure and
+            unit, wrapped to the width the layout gives the plot; it takes
+            the title's place when there is no title.
+        caption: One quiet line at the foot of the figure, for the source
+            and notes.
         xlabel: The angular-axis label.
         ylabel: The radial-axis label.
         subtitle: The subtitle(s) for individual charts. Used as legend labels.
