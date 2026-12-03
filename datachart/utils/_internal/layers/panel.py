@@ -866,6 +866,26 @@ def _sorted_category_order(layer: "Layer", labels: list) -> list:
     return [own.get(label, label) for label in order]
 
 
+def _stack_outer_segments(stack: list, category_index: Optional[dict]) -> list:
+    """Per bar layer of a stack, which of its bars end their stack.
+
+    A bar ends its stack when no later layer adds a length at its category;
+    a missing or zero bar adds none. A layer off the category axis gets None.
+    """
+
+    covered = np.zeros(len(category_index or ()), dtype=bool)
+    outers = [None] * len(stack)
+    for idx in reversed(range(len(stack))):
+        labels, y = stack[idx].category_labels(), stack[idx].y_values()
+        if category_index is None or labels is None:
+            continue
+        positions = _category_positions(labels, category_index)
+        outers[idx] = ~covered[positions]
+        if y is not None:
+            covered[positions] |= np.nan_to_num(np.asarray(y, dtype=float)) != 0
+    return outers
+
+
 def _bracket_categories(layers: List["Layer"], category_index: dict) -> tuple:
     """A panel's categories for bracket placement, as (positions, tops).
 
@@ -2077,6 +2097,7 @@ class Panel:
                 # bottoms accumulate per category slot, whatever the record order
                 for stack in by_axis(bar_layers):
                     bottoms = np.zeros(len(category_index or ()))
+                    outers = _stack_outer_segments(stack, category_index)
                     for idx, layer in enumerate(stack):
                         labels, y = layer.category_labels(), layer.y_values()
                         stacks = category_index is not None and labels is not None
@@ -2086,6 +2107,7 @@ class Panel:
                             width=layer.bar_width,
                             bottom=bottoms[positions] if stacks else None,
                             show_yerr=idx == len(stack) - 1,
+                            outer=outers[idx] if stacks else None,
                         )
                         if stacks and y is not None:
                             # a missing bar adds nothing to the stack

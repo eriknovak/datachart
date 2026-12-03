@@ -667,5 +667,19 @@ class TestTitleAlignmentKey(unittest.TestCase):
         )
 
 
+class TestCornerRadiusThemeKeys(unittest.TestCase):
+    """Every predefined theme leaves the corner radius keys off (issue #389)."""
+
+    KEYS = ("plot_bar_corner_radius", "plot_heatmap_corner_radius")
+
+    def test_every_theme_sets_both_keys_to_none(self):
+        for name, theme in THEMES.items():
+            with self.subTest(theme=name):
+                for key in self.KEYS:
+                    self.assertIn(key, theme)
+                    self.assertIsNone(theme[key], key)
+
+
 if __name__ == "__main__":
     unittest.main()
+

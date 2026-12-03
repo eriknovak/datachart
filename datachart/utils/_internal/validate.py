@@ -960,6 +960,18 @@ def validate_gantt_arrow_entry(value):
     return GANTT_ARROW_ENTRY.check(value, "plot_gantt_dependency_entry")
 
 
+def validate_corner_radius(value, key: str) -> float:
+    """Validate a corner radius in points; None reads as 0, square corners."""
+
+    if value is None:
+        return 0.0
+    if not is_number(value) or not math.isfinite(value) or value < 0:
+        raise ValueError(
+            f"`{key}` must be a number of points >= 0 or None, got {value!r}."
+        )
+    return float(value)
+
+
 def validate_title_alignment(value):
     """Validate the title alignment style; None aligns titles left."""
 

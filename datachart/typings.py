@@ -524,6 +524,7 @@ class BarStyleAttrs(TypedDict):
         plot_bar_hatch (Union[HATCH_STYLE, str, None]): The hatch style of the bar.
         plot_bar_edge_width (Union[int, float, None]): The edge width of the bar.
         plot_bar_edge_color (Union[str, None]): The edge color of the bar.
+        plot_bar_corner_radius (Union[int, float, None]): The radius of the corners at a bar's data end, the end away from the baseline, in points; `None` or 0 draws square ends. Only the outer segment of a stack rounds, and the radius shrinks to fit a short or thin bar.
         plot_bar_error_color (Union[str, None]): The color of the error line of the bar.
         plot_bar_stem_width (Union[int, float, None]): The line width of a lollipop's stem.
         plot_bar_dot_size (Union[int, float, None]): The size of a lollipop's dot, in points.
@@ -538,6 +539,7 @@ class BarStyleAttrs(TypedDict):
     plot_bar_hatch: Union[HATCH_STYLE, str, None]
     plot_bar_edge_width: Union[int, float, None]
     plot_bar_edge_color: Union[str, None]
+    plot_bar_corner_radius: Union[int, float, None]
     plot_bar_error_color: Union[str, None]
     plot_bar_stem_width: Union[int, float, None]
     plot_bar_dot_size: Union[int, float, None]
@@ -757,6 +759,7 @@ class HeatmapStyleAttrs(TypedDict):
         plot_heatmap_frame_color (Union[str, None]): The color of the frame always drawn around heatmap axes.
         plot_heatmap_edge_width (Union[int, float, None]): The width of the borders drawn between the cells (0 draws none).
         plot_heatmap_edge_color (Union[str, None]): The color of the borders drawn between the cells.
+        plot_heatmap_corner_radius (Union[int, float, None]): The radius of each cell's corners, in points; `None` or 0 draws square cells. Set, each cell draws as a rounded tile and the tiles sit `plot_heatmap_edge_width` apart, so the gaps show the axes face in place of the cell borders; the radius shrinks to half the tile's shorter side.
         plot_heatmap_missing_color (Union[str, None]): The face color of the cells with no data (`None`, NaN or inf values); `None` leaves the face transparent.
         plot_heatmap_missing_hatch (Union[str, None]): The hatch pattern of the cells with no data (an empty string counts as `None`), drawn in the cell border color (`plot_heatmap_edge_color`); both missing keys `None` draw no such cells.
 
@@ -774,6 +777,7 @@ class HeatmapStyleAttrs(TypedDict):
     plot_heatmap_frame_color: Union[str, None]
     plot_heatmap_edge_width: Union[int, float, None]
     plot_heatmap_edge_color: Union[str, None]
+    plot_heatmap_corner_radius: Union[int, float, None]
     plot_heatmap_missing_color: Union[str, None]
     plot_heatmap_missing_hatch: Union[str, None]
 
