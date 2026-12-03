@@ -84,7 +84,7 @@
     <div data-md-component="skip">
       
         
-        <a href="#datachart-110-2026-12-02" class="md-skip">
+        <a href="#datachart-120-2026-12-03" class="md-skip">
           Skip to content
         </a>
       
@@ -4185,6 +4185,17 @@
     <ul class="md-nav__list" data-md-component="toc" data-md-scrollfix>
       
         <li class="md-nav__item">
+  <a href="#datachart-120-2026-12-03" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        datachart-1.2.0 (2026-12-03)
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
   <a href="#datachart-110-2026-12-02" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -4535,6 +4546,17 @@
     <ul class="md-nav__list" data-md-component="toc" data-md-scrollfix>
       
         <li class="md-nav__item">
+  <a href="#datachart-120-2026-12-03" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        datachart-1.2.0 (2026-12-03)
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
   <a href="#datachart-110-2026-12-02" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -4817,6 +4839,19 @@
 
   <h1>Changelog</h1>
 
+<h3 id="datachart-120-2026-12-03">datachart-1.2.0 (2026-12-03)</h3>
+<p><strong>New Features</strong></p>
+<ul>
+<li>Every chart, <code>Panel</code>, and <code>Grid</code> takes a <code>description</code>, a quieter line under the title for the measure and unit, and a <code>caption</code>, the lowest line of the figure for the source; the layout reserves room for both, they align with the title on the plot area, and grid cells carry their own; the <code>font_description_*</code> and <code>font_caption_*</code> theme keys style them</li>
+<li>The <code>plot_bar_corner_radius</code> theme key rounds the data end of <code>BarChart</code> and <code>PyramidChart</code> bars (only the outer segment of a stack), and <code>plot_heatmap_corner_radius</code> draws a <code>Heatmap</code> as rounded tiles with gaps; both radii are in points and hold at any size and dpi</li>
+<li>The <code>plot_overprint</code> theme key with <code>OVERPRINT.MULTIPLY</code> multiplies overlapping fills (area fills and error bands, stacked areas, regression bands, overlay bars, unstacked histograms, ridgelines, scatter matrix density fills) where they cross, whatever the draw order; lines and text stay on top, and PDF and SVG embed the composite as one image</li>
+</ul>
+<p>All three are off by default and in every predefined theme, so existing figures look the same.</p>
+<p><strong>Documentation</strong></p>
+<ul>
+<li>New Figure Text guide on description and caption lines, and new Themes guide sections on rounded corners and overprinting fills</li>
+<li>The theme reference lists the rounding and overprint keys, and the Bar Chart, Heatmap, and Line Chart guides link to them</li>
+</ul>
 <h3 id="datachart-110-2026-12-02">datachart-1.1.0 (2026-12-02)</h3>
 <p><strong>New Features</strong></p>
 <ul>

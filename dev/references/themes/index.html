@@ -4109,6 +4109,17 @@
 </li>
       
         <li class="md-nav__item">
+  <a href="#overprint" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Overprint
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
   <a href="#deriving-a-theme" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -4586,6 +4597,17 @@
 </li>
       
         <li class="md-nav__item">
+  <a href="#overprint" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Overprint
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
   <a href="#deriving-a-theme" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -5009,6 +5031,9 @@ applies.</p>
 </tbody>
 </table>
 <p>A radius larger than the mark shrinks to fit it: half a bar's width or its length, half a tile's shorter side. Lollipop bars, histograms, gantt bars and calendar heatmaps keep square corners, and legend swatches stay square.</p>
+<h2 id="overprint">Overprint</h2>
+<p>The <code>plot_overprint</code> style key makes overlapping fills combine as printed inks do: set to <a href="../constants/#datachart.constants.OVERPRINT"><code>OVERPRINT.MULTIPLY</code></a>, the overlap of two fills shows their colors multiplied, darker than either and the same whichever is drawn first. It is <code>None</code> in every predefined theme; set it with <a href="../config/#datachart.config.Config.update"><code>config.update</code></a>, <code>config.override</code>, or in your own theme. Its typing is <a href="../typings/#datachart.typings.OverprintStyleAttrs"><code>OverprintStyleAttrs</code></a>, and the <a href="../../how-to-guides/styling/themes/#overprinting-fills">Themes guide</a> shows it on a chart.</p>
+<p>It applies to area fills and error bands, regression confidence bands, stacked areas, bars in overlay mode, histograms that are not stacked, ridgeline fills, and the density fills and points of a scatter matrix. Lines, error bars, text and the axes furniture draw as usual, above the fills. A PDF or SVG embeds each panel's overprinted fills as one image at the save dpi, while text and lines stay vector.</p>
 <h2 id="deriving-a-theme">Deriving a Theme</h2>
 
 

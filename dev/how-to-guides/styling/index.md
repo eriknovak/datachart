@@ -4,7 +4,7 @@ The styling guides cover everything that controls how charts look: the predefine
 
 - [Themes](https://eriknovak.github.io/datachart/dev/how-to-guides/styling/themes/index.md)
 
-  Applying the predefined themes, what a theme controls, and building and sharing your own, shown on a neon noir theme.
+  Applying the predefined themes, what a theme controls, rounded bars and heatmap tiles, overprinted fills, and building and sharing your own, shown on a neon noir theme.
 
 - [Theme Gallery](https://eriknovak.github.io/datachart/dev/how-to-guides/styling/theme-gallery/index.md)
 

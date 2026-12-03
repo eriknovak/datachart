@@ -265,7 +265,7 @@ BarChart(
 
 ### Bar style
 
-The `style` dictionary sets the look of the bars: the color and alpha, the width as a fraction of the category width, the hatch pattern, and the edge; the attributes are listed in [datachart.typings.BarStyleAttrs](https://eriknovak.github.io/datachart/dev/references/charts/barchart/#datachart.typings.BarStyleAttrs), and any attribute left out keeps the value of the active theme. A chart that will be printed or photocopied has to survive without color: a hatch pattern from [HATCH_STYLE](https://eriknovak.github.io/datachart/dev/references/constants/#datachart.constants.HATCH_STYLE) and a dark edge keep the bars distinct in greyscale.
+The `style` dictionary sets the look of the bars: the color and alpha, the width as a fraction of the category width, the hatch pattern, and the edge; the attributes are listed in [datachart.typings.BarStyleAttrs](https://eriknovak.github.io/datachart/dev/references/charts/barchart/#datachart.typings.BarStyleAttrs), and any attribute left out keeps the value of the active theme. A chart that will be printed or photocopied has to survive without color: a hatch pattern from [HATCH_STYLE](https://eriknovak.github.io/datachart/dev/references/constants/#datachart.constants.HATCH_STYLE) and a dark edge keep the bars distinct in greyscale. `plot_bar_corner_radius` rounds the data end of each bar by a radius in points, as the [Themes](https://eriknovak.github.io/datachart/dev/how-to-guides/styling/themes/#rounding-bars-and-heatmap-tiles) guide shows.
 
 ```
 from datachart.constants import HATCH_STYLE

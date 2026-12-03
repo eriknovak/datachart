@@ -41,6 +41,12 @@ Two style keys round the corners of the marks, a look common in infographics and
 
 A radius larger than the mark shrinks to fit it: half a bar's width or its length, half a tile's shorter side. Lollipop bars, histograms, gantt bars and calendar heatmaps keep square corners, and legend swatches stay square.
 
+## Overprint
+
+The `plot_overprint` style key makes overlapping fills combine as printed inks do: set to [`OVERPRINT.MULTIPLY`](https://eriknovak.github.io/datachart/dev/references/constants/#datachart.constants.OVERPRINT), the overlap of two fills shows their colors multiplied, darker than either and the same whichever is drawn first. It is `None` in every predefined theme; set it with [`config.update`](https://eriknovak.github.io/datachart/dev/references/config/#datachart.config.Config.update), `config.override`, or in your own theme. Its typing is [`OverprintStyleAttrs`](https://eriknovak.github.io/datachart/dev/references/typings/#datachart.typings.OverprintStyleAttrs), and the [Themes guide](https://eriknovak.github.io/datachart/dev/how-to-guides/styling/themes/#overprinting-fills) shows it on a chart.
+
+It applies to area fills and error bands, regression confidence bands, stacked areas, bars in overlay mode, histograms that are not stacked, ridgeline fills, and the density fills and points of a scatter matrix. Lines, error bars, text and the axes furniture draw as usual, above the fills. A PDF or SVG embeds each panel's overprinted fills as one image at the save dpi, while text and lines stay vector.
+
 ## Deriving a Theme
 
 ### datachart.themes.derive_theme
