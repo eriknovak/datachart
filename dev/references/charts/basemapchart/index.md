@@ -17,6 +17,8 @@ BasemapChart(
     ) = None,
     position: DRAW_POSITION | str | None = None,
     title: str | None = None,
+    description: str | None = None,
+    caption: str | None = None,
     xlabel: str | None = None,
     ylabel: str | None = None,
     figsize: FIG_SIZE | tuple[float, float] | None = None,
@@ -66,6 +68,8 @@ Examples:
 | `geometry`     | Your own outlines, drawn in place of Natural Earth's: a {"lon", "lat", "feature"} dict, or a list of them. Cannot be combined with data, resolution or highlight. See BasemapDataAttrs. **TYPE:** \`BasemapDataAttrs |
 | `position`     | Where the map sits in the draw order: "below" (default) under the gridlines and every mark, or "above" over the marks and under the reference lines. See DRAW_POSITION. **TYPE:** \`DRAW_POSITION                    |
 | `title`        | The title of the chart. **TYPE:** \`str                                                                                                                                                                              |
+| `description`  | Quieter text under the title, for the measure and unit, wrapped to the width the layout gives the plot; it takes the title's place when there is no title. **TYPE:** \`str                                           |
+| `caption`      | One quiet line at the foot of the figure, for the source and notes. **TYPE:** \`str                                                                                                                                  |
 | `xlabel`       | The label of the x-axis. **TYPE:** \`str                                                                                                                                                                             |
 | `ylabel`       | The label of the y-axis. **TYPE:** \`str                                                                                                                                                                             |
 | `figsize`      | The size of the figure as (width, height) in inches. See FIG_SIZE. **TYPE:** \`FIG_SIZE                                                                                                                              |

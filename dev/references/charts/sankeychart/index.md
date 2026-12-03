@@ -18,6 +18,8 @@ SankeyChart(
     show_values: bool | None = None,
     value_format: VALUE_FORMAT | str | None = None,
     title: str | None = None,
+    description: str | None = None,
+    caption: str | None = None,
     subtitle: str | list[str | None] | None = None,
     emphasis: None = None,
     figsize: FIG_SIZE | tuple[float, float] | None = None,
@@ -68,6 +70,8 @@ Examples:
 | `show_values`   | Whether to write each flow's value on its ribbon. A value with no spot clear of the node bars, the labels and the other values is left out, and a warning suggests a larger figsize. **TYPE:** \`bool                                                                            |
 | `value_format`  | The format of the ribbon values: a VALUE_FORMAT constant (default VALUE_FORMAT.DEFAULT) or any "{x:.1f}", "{:.1f}%", or "%g" style string. **TYPE:** \`VALUE_FORMAT                                                                                                              |
 | `title`         | The title of the chart. **TYPE:** \`str                                                                                                                                                                                                                                          |
+| `description`   | Quieter text under the title, for the measure and unit, wrapped to the width the layout gives the plot; it takes the title's place when there is no title. **TYPE:** \`str                                                                                                       |
+| `caption`       | One quiet line at the foot of the figure, for the source and notes. **TYPE:** \`str                                                                                                                                                                                              |
 | `subtitle`      | The subtitle(s) for individual charts. **TYPE:** \`str                                                                                                                                                                                                                           |
 | `emphasis`      | Not supported: a Sankey has no series to mute or highlight. Passing a value raises ValueError. **TYPE:** `None` **DEFAULT:** `None`                                                                                                                                              |
 | `figsize`       | The size of the figure. **TYPE:** \`FIG_SIZE                                                                                                                                                                                                                                     |

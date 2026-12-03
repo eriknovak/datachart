@@ -14,6 +14,8 @@ ForestChart(
     ),
     *,
     title: str | None = None,
+    description: str | None = None,
+    caption: str | None = None,
     xlabel: str | None = None,
     ylabel: str | None = None,
     subtitle: str | list[str | None] | None = None,
@@ -148,6 +150,8 @@ Examples:
 | --------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `data`          | The records of the chart: a list of {label, estimate, low, high} dicts with optional group, text and emphasis keys. label names the row and is unique within the list; low \<= estimate \<= high. A list of such lists overlays several charts, or draws one per subplot with subplots. See ForestRecordAttrs. **TYPE:** \`list[ForestRecordAttrs] |
 | `title`         | The title of the chart. **TYPE:** \`str                                                                                                                                                                                                                                                                                                            |
+| `description`   | Quieter text under the title, for the measure and unit, wrapped to the width the layout gives the plot; it takes the title's place when there is no title. **TYPE:** \`str                                                                                                                                                                         |
+| `caption`       | One quiet line at the foot of the figure, for the source and notes. **TYPE:** \`str                                                                                                                                                                                                                                                                |
 | `xlabel`        | The label of the horizontal axis. **TYPE:** \`str                                                                                                                                                                                                                                                                                                  |
 | `ylabel`        | The label of the vertical axis. **TYPE:** \`str                                                                                                                                                                                                                                                                                                    |
 | `subtitle`      | The subtitle of each chart; the legend label of an overlaid chart. **TYPE:** \`str                                                                                                                                                                                                                                                                 |

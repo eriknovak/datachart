@@ -22,6 +22,8 @@ ScatterMatrix(
     sharex: bool | None = None,
     sharey: bool | None = None,
     title: str | None = None,
+    description: str | None = None,
+    caption: str | None = None,
     figsize: FIG_SIZE | tuple[float, float] | None = None,
     show_legend: bool | None = None,
     legend: LegendSettingAttrs | None = None,
@@ -78,6 +80,8 @@ Examples:
 | `sharex`           | Whether the cells of a column share one x-axis and only the bottom row labels its ticks (default True). **TYPE:** \`bool                                                                                                                                                                                                                              |
 | `sharey`           | Whether the cells of a row share one y-axis and only the left column labels its ticks (default True). A diagonal cell's axis shows its row's scale too; its histogram or density curve keeps its own, unlabelled height. **TYPE:** \`bool                                                                                                             |
 | `title`            | The title of the figure. **TYPE:** \`str                                                                                                                                                                                                                                                                                                              |
+| `description`      | Quieter text under the title, for the measure and unit, wrapped to the width the layout gives the plot; it takes the title's place when there is no title. **TYPE:** \`str                                                                                                                                                                            |
+| `caption`          | One quiet line at the foot of the figure, for the source and notes. **TYPE:** \`str                                                                                                                                                                                                                                                                   |
 | `figsize`          | The size of the figure; the cells stay square inside it. Defaults to 2.2 inches per cell, shrunk so the figure is at most 6.3 inches (a full page width) wide. **TYPE:** \`FIG_SIZE                                                                                                                                                                   |
 | `show_legend`      | Whether to show the legend of the hue groups (default True when hue is set). **TYPE:** \`bool                                                                                                                                                                                                                                                         |
 | `legend`           | The legend setting: title, column count, alignment and location. The title defaults to the hue column's name; an empty string hides it. The location is one of the four LEGEND_LOCATION.OUTSIDE\_\* edges (default right); a legend above or below the matrix lays its entries out in one row. See LegendSettingAttrs. **TYPE:** \`LegendSettingAttrs |
@@ -91,6 +95,7 @@ Examples:
 | RAISES       | DESCRIPTION                                                                                                                                                                                |
 | ------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
 | `ValueError` | If data is malformed or has no numeric column, a dimension is missing or not numeric, or hue is missing, has missing values, or is numeric, or the legend location is not an outside edge. |
+| `TypeError`  | If description or caption is not a string.                                                                                                                                                 |
 
 ## Data
 

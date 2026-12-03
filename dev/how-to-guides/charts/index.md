@@ -198,3 +198,7 @@ The options every chart shares, worth a guide of their own.
 - [Highlighting](https://eriknovak.github.io/datachart/dev/how-to-guides/styling/highlighting/index.md)
 
   Emphasizing and muting data series with the `emphasis` option, by role or by rule, on any chart.
+
+- [Figure Text](https://eriknovak.github.io/datachart/dev/how-to-guides/styling/figure-text/index.md)
+
+  A title that states the finding, a description for the measure and unit, and a caption for the source, on any chart, `Panel` or `Grid`.

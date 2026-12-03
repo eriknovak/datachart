@@ -11,6 +11,8 @@ PyramidChart(
     data: list[list[BarRecordAttrs]],
     *,
     title: str | None = None,
+    description: str | None = None,
+    caption: str | None = None,
     xlabel: str | None = None,
     ylabel: str | None = None,
     subtitle: str | list[str | None] | None = None,
@@ -150,6 +152,8 @@ Examples:
 | --------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `data`          | Exactly two lists of data points — the first is the left side, the second the right. Values are positive for both sides; the chart mirrors the left side itself. **TYPE:** `list[list[BarRecordAttrs]]`                                                                                       |
 | `title`         | The title of the chart. **TYPE:** \`str                                                                                                                                                                                                                                                       |
+| `description`   | Quieter text under the title, for the measure and unit, wrapped to the width the layout gives the plot; it takes the title's place when there is no title. **TYPE:** \`str                                                                                                                    |
+| `caption`       | One quiet line at the foot of the figure, for the source and notes. **TYPE:** \`str                                                                                                                                                                                                           |
 | `xlabel`        | The label of the horizontal value axis. **TYPE:** \`str                                                                                                                                                                                                                                       |
 | `ylabel`        | The label of the vertical category axis. **TYPE:** \`str                                                                                                                                                                                                                                      |
 | `subtitle`      | The names of the two sides. Used as legend labels. **TYPE:** \`str                                                                                                                                                                                                                            |

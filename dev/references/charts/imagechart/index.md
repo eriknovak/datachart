@@ -12,6 +12,8 @@ ImageChart(
     *,
     position: DRAW_POSITION | str | None = None,
     title: str | None = None,
+    description: str | None = None,
+    caption: str | None = None,
     xlabel: str | None = None,
     ylabel: str | None = None,
     subtitle: str | list[str | None] | None = None,
@@ -63,6 +65,8 @@ Examples:
 | `data`         | The picture and where it sits: a {"image", "extent"} dict, or a list of them to overlay several pictures or draw one per subplot. See ImageDataAttrs. **TYPE:** \`ImageDataAttrs                      |
 | `position`     | Where the picture sits in the draw order: "below" (default) under the gridlines and every mark, or "above" over the marks and under the reference lines. See DRAW_POSITION. **TYPE:** \`DRAW_POSITION |
 | `title`        | The title of the chart. **TYPE:** \`str                                                                                                                                                               |
+| `description`  | Quieter text under the title, for the measure and unit, wrapped to the width the layout gives the plot; it takes the title's place when there is no title. **TYPE:** \`str                            |
+| `caption`      | One quiet line at the foot of the figure, for the source and notes. **TYPE:** \`str                                                                                                                   |
 | `xlabel`       | The label of the x-axis. **TYPE:** \`str                                                                                                                                                              |
 | `ylabel`       | The label of the y-axis. **TYPE:** \`str                                                                                                                                                              |
 | `subtitle`     | The subtitle of each chart. **TYPE:** \`str                                                                                                                                                           |

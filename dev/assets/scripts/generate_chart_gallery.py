@@ -688,6 +688,18 @@ def highlighting():
     )
 
 
+def figuretext():
+    months = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"]
+    precipitation = [69, 70, 88, 99, 109, 144, 115, 137, 147, 147, 130, 107]
+    return BarChart(
+        [{"label": m, "y": v} for m, v in zip(months, precipitation)],
+        title="Autumn is the wettest season in Ljubljana",
+        description="Total precipitation per month (mm)",
+        caption="Source: ARSO, climate normals 1991–2020",
+        figsize=FIGSIZE,
+    )
+
+
 def colormaps():
     names = [
         "Blues",
@@ -717,7 +729,7 @@ def colormaps():
     return figure
 
 
-STYLING = (themes, themegallery, highlighting, colormaps)
+STYLING = (themes, themegallery, highlighting, figuretext, colormaps)
 
 CHARTS = (
     line,

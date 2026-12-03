@@ -211,7 +211,7 @@ The how-to guides showcase how to utilize the `datachart` package: creating char
 
 - [Charts](https://eriknovak.github.io/datachart/dev/how-to-guides/charts/index.md)
 
-  One guide per chart type, grouped by the question the chart answers, and the highlighting guide that applies to all of them.
+  One guide per chart type, grouped by the question the chart answers, and the highlighting and figure text guides that apply to all of them.
 
 - [Composition](https://eriknovak.github.io/datachart/dev/how-to-guides/composition/index.md)
 
@@ -430,6 +430,10 @@ The options every chart shares, worth a guide of their own.
 - [Highlighting](https://eriknovak.github.io/datachart/dev/how-to-guides/styling/highlighting/index.md)
 
   Emphasizing and muting data series with the `emphasis` option, by role or by rule, on any chart.
+
+- [Figure Text](https://eriknovak.github.io/datachart/dev/how-to-guides/styling/figure-text/index.md)
+
+  A title that states the finding, a description for the measure and unit, and a caption for the source, on any chart, `Panel` or `Grid`.
 
 # Line Chart
 
@@ -16450,6 +16454,218 @@ figure.show()
 
 Composed parallel-coordinates figures also normalize against shared per-dimension ranges inside a `Panel`, so a muted context figure and a highlighted runs figure line up on the same axis scales.
 
+# Figure Text
+
+A chart in a report reads from top to bottom. The title states the finding, a quieter line under it says what is measured and in which unit, and a line at the foot names where the data comes from. Every chart function of the [datachart.charts](https://eriknovak.github.io/datachart/dev/references/charts/index.md) module, [Panel](https://eriknovak.github.io/datachart/dev/references/utils/#datachart.utils.Panel) and [Grid](https://eriknovak.github.io/datachart/dev/references/utils/#datachart.utils.Grid) take the three lines as parameters: `title`, `description` and `caption`. The layout makes room for each line, so none of them overlaps the axes, the axis labels or the legend. This guide shows each line on its own, how the theme styles and aligns them, and how they behave when figures are composed.
+
+```
+from datachart.charts import BarChart, LineChart
+from datachart.config import config
+from datachart.constants import LEGEND_LOCATION, TITLE_ALIGN
+from datachart.utils import Grid, Panel
+```
+
+## Basics
+
+The examples in this guide share one dataset: the climate of Ljubljana, rounded from the published 1991–2020 normals of its weather station, the same values as in the [Panel](https://eriknovak.github.io/datachart/dev/how-to-guides/utility/panel/index.md) and [Grid](https://eriknovak.github.io/datachart/dev/how-to-guides/utility/grid/index.md) guides. `temperature_data` holds the mean temperature (in °C) and `precipitation_data` the total precipitation (in mm) of each month, and `city_data` holds the mean monthly temperature of three other European cities. The data lives in a hidden cell.
+
+Each precipitation data point is a dictionary with the month as `label` and the value as `y`:
+
+```
+precipitation_data[:3]
+```
+
+A title alone has to carry both the finding and the measure, so it either grows long or leaves the unit out. The `description` takes the measure and the `caption` the source, and the title is left to say what the reader should see:
+
+```
+figure = BarChart(
+    precipitation_data,
+    title="Autumn is the wettest season in Ljubljana",
+    description="Total precipitation per month (mm), 1991–2020 normals",
+    caption="Source: Slovenian Environment Agency (ARSO), climate normals 1991–2020",
+)
+figure.show()
+```
+
+## The Description
+
+Where does the unit go, so that the title can say what the chart shows? The description sits under the title, smaller and in a quieter grey, and the plot moves down to make room for it. A long description wraps onto several lines, at the width the layout gives the plot, and a `"\n"` in the text starts a new line where you want one:
+
+```
+figure = LineChart(
+    temperature_data,
+    title="July is the warmest month",
+    description="Mean air temperature (°C) per month at the Ljubljana–Bežigrad weather station, averaged over the 1991–2020 climate normals period",
+    xlabel="Month",
+    xticks=list(range(12)),
+    xticklabels=MONTHS,
+)
+figure.show()
+```
+
+A figure may carry a description without a title, for instance when the surrounding text already states the finding. The description then takes the title's place at the top of the figure:
+
+```
+figure = LineChart(
+    temperature_data,
+    description="Mean air temperature (°C) per month",
+    xticks=list(range(12)),
+    xticklabels=MONTHS,
+)
+figure.show()
+```
+
+## The Caption
+
+Where does the source go, so that it stays with the chart when the figure is copied into a slide? The caption is the lowest text of the figure: it sits under the x-axis label, under a legend placed below the plot, and under a colorbar at the bottom. Here the legend sits outside, below the plot, and the caption still ends the figure:
+
+```
+figure = LineChart(
+    [city_data["Helsinki"], temperature_data, city_data["Athens"]],
+    subtitle=["Helsinki", "Ljubljana", "Athens"],
+    title="Ljubljana's July is as warm as Athens' May",
+    description="Mean air temperature (°C) per month",
+    caption="Source: published climate normals of each city, rounded to whole degrees",
+    xlabel="Month",
+    xticks=list(range(12)),
+    xticklabels=MONTHS,
+    show_legend=True,
+    legend={"location": LEGEND_LOCATION.OUTSIDE_BOTTOM},
+)
+figure.show()
+```
+
+## Alignment
+
+Should the three lines start at the plot's left edge, or be centred over it? Both lines follow the theme's title alignment, so the title, the description and the caption always line up with each other. They align on the drawn plot area, never on the whole figure, so a y-axis label or a colorbar does not shift them. Left is the default; a theme or a `config.override` block switches to centred with the `font_title_alignment` key and a member of [TITLE_ALIGN](https://eriknovak.github.io/datachart/dev/references/constants/#datachart.constants.TITLE_ALIGN):
+
+```
+with config.override(font_title_alignment=TITLE_ALIGN.CENTER):
+    figure = BarChart(
+        precipitation_data,
+        title="Autumn is the wettest season in Ljubljana",
+        description="Total precipitation per month (mm)",
+        caption="Source: ARSO, climate normals 1991–2020",
+    )
+figure.show()
+```
+
+## Styling the Lines
+
+How do the lines look in another theme? Their size, colour, style and weight come from the theme, through the keys that start with `font_description_` and `font_caption_`, next to the title's own keys. Every predefined theme keeps both lines readable: at least 10.5 pt and in a grey with enough contrast against the page. The keys of the active theme can be listed from the config:
+
+```
+{
+    key: value
+    for key, value in config.config.items()
+    if key.startswith(("font_description_", "font_caption_"))
+}
+```
+
+The keys change like any other style key, for all figures with `config.update` or for one figure with `config.override`. The [Themes](https://eriknovak.github.io/datachart/dev/how-to-guides/styling/themes/index.md) guide shows how to put them in a theme of your own:
+
+```
+with config.override(font_description_color="#1F5F8B", font_description_size=12):
+    figure = BarChart(
+        precipitation_data,
+        title="Autumn is the wettest season in Ljubljana",
+        description="Total precipitation per month (mm)",
+    )
+figure.show()
+```
+
+## In Composed Figures
+
+What happens to the lines when figures are composed? A [Panel](https://eriknovak.github.io/datachart/dev/how-to-guides/utility/panel/index.md) or a [Grid](https://eriknovak.github.io/datachart/dev/how-to-guides/utility/grid/index.md) takes its own `description` and `caption`, which describe the whole composed figure, exactly as on a single chart. In a grid, each cell also keeps the lines of the figure it was drawn from: a cell's description sits under its title, and its caption at the foot of its cell. A cell with lines gives up some of its height to them, so it ends up shorter than a cell without, as the precipitation cell below shows:
+
+```
+figure = Grid(
+    [
+        [
+            LineChart(
+                temperature_data,
+                title="Temperature",
+                description="Mean per month (°C)",
+                xticks=[0, 3, 6, 9],
+                xticklabels=["Jan", "Apr", "Jul", "Oct"],
+            ),
+            BarChart(precipitation_data, title="Precipitation (mm)"),
+        ]
+    ],
+    title="Ljubljana is warmest in July and wettest in autumn",
+    caption="Source: ARSO, climate normals 1991–2020",
+)
+figure.show()
+```
+
+## Real-World Examples
+
+The three examples below put the lines to work on the same climate data: a grid that names its measure once, a panel whose description carries two units, and a caption that holds a note on the data as well as its source.
+
+### Example 1: How Much Warmer Is Athens Than Helsinki? (Description, Caption, Grid)
+
+Three climates are compared month by month. Each cell names its city, the grid's description carries the measure once for all of them, and the caption names the sources. The cells share the y-axis, so the heights compare directly:
+
+```
+cities = ["Helsinki", "London", "Athens"]
+figure = Grid(
+    [
+        [
+            LineChart(
+                city_data[city],
+                title=city,
+                xticks=[0, 3, 6, 9],
+                xticklabels=["Jan", "Apr", "Jul", "Oct"],
+            )
+            for city in cities
+        ]
+    ],
+    sharey=True,
+    title="Athens in January is as warm as Helsinki in May",
+    description="Mean air temperature (°C) per month",
+    caption="Source: published climate normals of each city, rounded to whole degrees",
+)
+figure.show()
+```
+
+### Example 2: When Does Rain Follow Warmth in Ljubljana? (Description With Two Units, Caption, Panel)
+
+A climograph overlays the monthly temperature on the monthly precipitation. The two series have two units, and the description names both, so the two y-axes need no long labels:
+
+```
+temperature_by_month = [
+    {"x": month, "y": value} for month, value in zip(MONTHS, TEMPERATURE)
+]
+figure = Panel(
+    [
+        BarChart(precipitation_data, subtitle="Precipitation"),
+        {"figure": LineChart(temperature_by_month, subtitle="Temperature"), "y_axis": "right"},
+    ],
+    title="Rain peaks after the summer heat",
+    description="Precipitation (mm, bars) and mean temperature (°C, line) per month",
+    caption="Source: ARSO, Ljubljana–Bežigrad, climate normals 1991–2020",
+    ylabel_left="mm",
+    ylabel_right="°C",
+    show_legend=True,
+)
+figure.show()
+```
+
+### Example 3: Which Months Bring More Than 130 mm of Rain? (Caption With a Note, Reference Line)
+
+A caption may hold a note on the data as well as the source. Here a reference line marks the threshold, and the caption's second line says how the values were rounded:
+
+```
+figure = BarChart(
+    precipitation_data,
+    title="Four months bring more than 130 mm of rain",
+    description="Total precipitation per month (mm)",
+    caption="Source: ARSO, climate normals 1991–2020\nValues rounded to whole millimetres",
+    hlines={"y": 130},
+)
+figure.show()
+```
+
 # Scatter Matrix
 
 A scatter matrix is the first look at a table with several numeric columns: it draws a scatter chart for every pair of columns at once, so you can see which pairs move together, which groups separate, and where the outliers are, before picking one pair to study in a [scatter chart](https://eriknovak.github.io/datachart/dev/how-to-guides/charts/scatterchart/index.md). This guide shows how to create scatter matrices with the [datachart.charts.ScatterMatrix](https://eriknovak.github.io/datachart/dev/references/charts/scattermatrix/#datachart.charts.ScatterMatrix) function, starting with the basics and building up to worked examples on real data.
@@ -19284,7 +19500,7 @@ with config.override(color_general_multiple=["#0B3954", "#FF6663", "#E0FF4F"]):
 config.reset()
 ```
 
-The titles follow the theme too. Every predefined theme aligns the figure title, the subplot subtitles and the [Grid](https://eriknovak.github.io/datachart/dev/how-to-guides/utility/grid/index.md) cell titles on the left edge of the plot area, so the title, the subtitles and the plot share one edge; a y-axis label, a legend or a colorbar beside the plot never moves it. `font_title_alignment` sets the edge with a [TITLE_ALIGN](https://eriknovak.github.io/datachart/dev/references/constants/#datachart.constants.TITLE_ALIGN) member: `LEFT` (the default) or `CENTER`, which centres each title over the plot area instead. There is no chart parameter for it, and a title takes the alignment of the theme it was built under, so set it before the charts are made, here with `override`:
+The titles follow the theme too. Every predefined theme aligns the figure title, the subplot subtitles and the [Grid](https://eriknovak.github.io/datachart/dev/how-to-guides/utility/grid/index.md) cell titles on the left edge of the plot area, so the title, the subtitles and the plot share one edge. A figure's description and caption take the same edge, as the [Figure Text](https://eriknovak.github.io/datachart/dev/how-to-guides/styling/figure-text/index.md) guide shows; a y-axis label, a legend or a colorbar beside the plot never moves it. `font_title_alignment` sets the edge with a [TITLE_ALIGN](https://eriknovak.github.io/datachart/dev/references/constants/#datachart.constants.TITLE_ALIGN) member: `LEFT` (the default) or `CENTER`, which centres each title over the plot area instead. There is no chart parameter for it, and a title takes the alignment of the theme it was built under, so set it before the charts are made, here with `override`:
 
 ```
 from datachart.constants import TITLE_ALIGN
@@ -23003,6 +23219,8 @@ LineChart(
     ),
     *,
     title: str | None = None,
+    description: str | None = None,
+    caption: str | None = None,
     xlabel: str | None = None,
     ylabel: str | None = None,
     subtitle: str | list[str | None] | None = None,
@@ -23153,6 +23371,8 @@ Examples:
 | ---------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `data`           | The data points for the line chart(s). Can be a single list of data points for one chart, or a list of lists for multiple charts/subplots. **TYPE:** \`list[LineRecordAttrs]                                                                                                                                                                                                                                            |
 | `title`          | The title of the chart. **TYPE:** \`str                                                                                                                                                                                                                                                                                                                                                                                 |
+| `description`    | Quieter text under the title, for the measure and unit, wrapped to the width the layout gives the plot; it takes the title's place when there is no title. **TYPE:** \`str                                                                                                                                                                                                                                              |
+| `caption`        | One quiet line at the foot of the figure, for the source and notes. **TYPE:** \`str                                                                                                                                                                                                                                                                                                                                     |
 | `xlabel`         | The x-axis label. **TYPE:** \`str                                                                                                                                                                                                                                                                                                                                                                                       |
 | `ylabel`         | The y-axis label. **TYPE:** \`str                                                                                                                                                                                                                                                                                                                                                                                       |
 | `subtitle`       | The subtitle(s) for individual charts. Used as legend labels. **TYPE:** \`str                                                                                                                                                                                                                                                                                                                                           |
@@ -23283,6 +23503,8 @@ StackedAreaChart(
     *,
     baseline: STACKED_AREA_BASELINE | str | None = None,
     title: str | None = None,
+    description: str | None = None,
+    caption: str | None = None,
     xlabel: str | None = None,
     ylabel: str | None = None,
     subtitle: str | list[str | None] | None = None,
@@ -23431,6 +23653,8 @@ Examples:
 | `data`           | The data points for the stacked series. A single list of points draws one band; a list of lists draws one band per series, the first at the bottom. Every series must hold the same x values in the same order. **TYPE:** \`list[LineRecordAttrs]                                                                                                                                                                            |
 | `baseline`       | Where the first series starts: "zero" (default), "percent" (each x normalised to 100), "sym" (centred on zero), "wiggle" or "weighted_wiggle" (streamgraph baselines). See STACKED_AREA_BASELINE. **TYPE:** \`STACKED_AREA_BASELINE                                                                                                                                                                                          |
 | `title`          | The title of the chart. **TYPE:** \`str                                                                                                                                                                                                                                                                                                                                                                                      |
+| `description`    | Quieter text under the title, for the measure and unit, wrapped to the width the layout gives the plot; it takes the title's place when there is no title. **TYPE:** \`str                                                                                                                                                                                                                                                   |
+| `caption`        | One quiet line at the foot of the figure, for the source and notes. **TYPE:** \`str                                                                                                                                                                                                                                                                                                                                          |
 | `xlabel`         | The x-axis label. **TYPE:** \`str                                                                                                                                                                                                                                                                                                                                                                                            |
 | `ylabel`         | The y-axis label. **TYPE:** \`str                                                                                                                                                                                                                                                                                                                                                                                            |
 | `subtitle`       | The subtitle(s) for individual series. Used as legend labels. **TYPE:** \`str                                                                                                                                                                                                                                                                                                                                                |
@@ -23561,6 +23785,8 @@ BumpChart(
     *,
     rank_by: BUMP_RANK | str | None = None,
     title: str | None = None,
+    description: str | None = None,
+    caption: str | None = None,
     xlabel: str | None = None,
     ylabel: str | None = None,
     subtitle: str | list[str | None] | None = None,
@@ -23701,6 +23927,8 @@ Examples:
 | `data`           | The data points of the series. Can be a single list of data points for one series, or a list of lists for several. **TYPE:** \`list[LineRecordAttrs]                                                                                                                                                                                                                                             |
 | `rank_by`        | How y becomes a rank, a BUMP_RANK member: VALUE_DESCENDING (default) ranks the highest value first at each period, VALUE_ASCENDING the lowest, and GIVEN reads y as the rank (a positive integer). Ranking reads the series present at a period; a series without a point there leaves a gap. Ties keep input order. **TYPE:** \`BUMP_RANK                                                       |
 | `title`          | The title of the chart. **TYPE:** \`str                                                                                                                                                                                                                                                                                                                                                          |
+| `description`    | Quieter text under the title, for the measure and unit, wrapped to the width the layout gives the plot; it takes the title's place when there is no title. **TYPE:** \`str                                                                                                                                                                                                                       |
+| `caption`        | One quiet line at the foot of the figure, for the source and notes. **TYPE:** \`str                                                                                                                                                                                                                                                                                                              |
 | `xlabel`         | The x-axis label. **TYPE:** \`str                                                                                                                                                                                                                                                                                                                                                                |
 | `ylabel`         | The y-axis label. **TYPE:** \`str                                                                                                                                                                                                                                                                                                                                                                |
 | `subtitle`       | The subtitle(s) of the series. Used as end labels and legend labels. **TYPE:** \`str                                                                                                                                                                                                                                                                                                             |
@@ -23819,6 +24047,8 @@ BarChart(
     data: list[BarRecordAttrs] | list[list[BarRecordAttrs]],
     *,
     title: str | None = None,
+    description: str | None = None,
+    caption: str | None = None,
     xlabel: str | None = None,
     ylabel: str | None = None,
     subtitle: str | list[str | None] | None = None,
@@ -23968,6 +24198,8 @@ Examples:
 | --------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `data`          | The data points for the bar chart(s). Can be a single list of data points for one chart, or a list of lists for multiple charts/subplots. **TYPE:** \`list[BarRecordAttrs]                                                                                                                                      |
 | `title`         | The title of the chart. **TYPE:** \`str                                                                                                                                                                                                                                                                         |
+| `description`   | Quieter text under the title, for the measure and unit, wrapped to the width the layout gives the plot; it takes the title's place when there is no title. **TYPE:** \`str                                                                                                                                      |
+| `caption`       | One quiet line at the foot of the figure, for the source and notes. **TYPE:** \`str                                                                                                                                                                                                                             |
 | `xlabel`        | The x-axis label. **TYPE:** \`str                                                                                                                                                                                                                                                                               |
 | `ylabel`        | The y-axis label. **TYPE:** \`str                                                                                                                                                                                                                                                                               |
 | `subtitle`      | The subtitle(s) for individual charts. Used as legend labels. **TYPE:** \`str                                                                                                                                                                                                                                   |
@@ -24105,6 +24337,8 @@ PyramidChart(
     data: list[list[BarRecordAttrs]],
     *,
     title: str | None = None,
+    description: str | None = None,
+    caption: str | None = None,
     xlabel: str | None = None,
     ylabel: str | None = None,
     subtitle: str | list[str | None] | None = None,
@@ -24244,6 +24478,8 @@ Examples:
 | --------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `data`          | Exactly two lists of data points — the first is the left side, the second the right. Values are positive for both sides; the chart mirrors the left side itself. **TYPE:** `list[list[BarRecordAttrs]]`                                                                                       |
 | `title`         | The title of the chart. **TYPE:** \`str                                                                                                                                                                                                                                                       |
+| `description`   | Quieter text under the title, for the measure and unit, wrapped to the width the layout gives the plot; it takes the title's place when there is no title. **TYPE:** \`str                                                                                                                    |
+| `caption`       | One quiet line at the foot of the figure, for the source and notes. **TYPE:** \`str                                                                                                                                                                                                           |
 | `xlabel`        | The label of the horizontal value axis. **TYPE:** \`str                                                                                                                                                                                                                                       |
 | `ylabel`        | The label of the vertical category axis. **TYPE:** \`str                                                                                                                                                                                                                                      |
 | `subtitle`      | The names of the two sides. Used as legend labels. **TYPE:** \`str                                                                                                                                                                                                                            |
@@ -24331,6 +24567,8 @@ RadialChart(
     *,
     mark: RADIAL_TYPE | str | None = None,
     title: str | None = None,
+    description: str | None = None,
+    caption: str | None = None,
     xlabel: str | None = None,
     ylabel: str | None = None,
     subtitle: str | list[str | None] | None = None,
@@ -24431,6 +24669,8 @@ Examples:
 | `data`            | The data points for the radial chart(s). Can be a single list of data points for one chart, or a list of lists for multiple charts/subplots. The line, bar, and scatter visuals take label/y points whose labels are placed evenly around the circle; the histogram visual takes numeric x observations in degrees, binned over \[0, 360). **TYPE:** \`list[RadialRecordAttrs] |
 | `mark`            | The visual the whole figure draws: "line" (default), "bar", "scatter", or "histogram". See RADIAL_TYPE. **TYPE:** \`RADIAL_TYPE                                                                                                                                                                                                                                                |
 | `title`           | The title of the chart. **TYPE:** \`str                                                                                                                                                                                                                                                                                                                                        |
+| `description`     | Quieter text under the title, for the measure and unit, wrapped to the width the layout gives the plot; it takes the title's place when there is no title. **TYPE:** \`str                                                                                                                                                                                                     |
+| `caption`         | One quiet line at the foot of the figure, for the source and notes. **TYPE:** \`str                                                                                                                                                                                                                                                                                            |
 | `xlabel`          | The angular-axis label. **TYPE:** \`str                                                                                                                                                                                                                                                                                                                                        |
 | `ylabel`          | The radial-axis label. **TYPE:** \`str                                                                                                                                                                                                                                                                                                                                         |
 | `subtitle`        | The subtitle(s) for individual charts. Used as legend labels. **TYPE:** \`str                                                                                                                                                                                                                                                                                                  |
@@ -24545,6 +24785,8 @@ CalendarHeatmap(
     ),
     *,
     title: str | None = None,
+    description: str | None = None,
+    caption: str | None = None,
     subtitle: str | list[str | None] | None = None,
     emphasis: None = None,
     year: int | None = None,
@@ -24603,6 +24845,8 @@ Examples:
 | --------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `data`                | The dated values: a {"date": [...], "value": [...]} dict, or a list of such dicts drawing one calendar per dataset. Dates are temporal objects (date, datetime, numpy.datetime64, or pandas Timestamp), each appearing once; date strings are never parsed. A calendar spans the months that hold data, whole months at a time; a day absent from the list, or valued None, is drawn blank. **TYPE:** \`CalendarHeatmapDataAttrs |
 | `title`               | The title of the chart. **TYPE:** \`str                                                                                                                                                                                                                                                                                                                                                                                          |
+| `description`         | Quieter text under the title, for the measure and unit, wrapped to the width the layout gives the plot; it takes the title's place when there is no title. **TYPE:** \`str                                                                                                                                                                                                                                                       |
+| `caption`             | One quiet line at the foot of the figure, for the source and notes. **TYPE:** \`str                                                                                                                                                                                                                                                                                                                                              |
 | `subtitle`            | The subtitle(s) for individual datasets. A dataset that spans several years names each calendar by its year, after the subtitle when one is given. **TYPE:** \`str                                                                                                                                                                                                                                                               |
 | `emphasis`            | Not supported: a calendar is a single raster layer with no series to mute or highlight. Passing a value raises ValueError. **TYPE:** `None` **DEFAULT:** `None`                                                                                                                                                                                                                                                                  |
 | `year`                | The one year to draw, colored over its own values. Without it every year the dates span is drawn, one calendar per year in year order, sharing one value range so the colors compare across years. **TYPE:** \`int                                                                                                                                                                                                               |
@@ -24708,6 +24952,8 @@ GanttChart(
     ),
     *,
     title: str | None = None,
+    description: str | None = None,
+    caption: str | None = None,
     xlabel: str | None = None,
     ylabel: str | None = None,
     subtitle: str | list[str | None] | None = None,
@@ -24807,6 +25053,8 @@ Examples:
 | -------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
 | `data`               | The task records of the schedule: a list of {task, start, end} dicts with optional group, progress, depends_on, and emphasis keys. start and end are date, datetime, numpy.datetime64, or pandas Timestamp objects; date strings are never parsed. A list of such lists draws one schedule per subplot. See GanttTaskRecordAttrs. **TYPE:** \`list[GanttTaskRecordAttrs]                                     |
 | `title`              | The title of the chart. **TYPE:** \`str                                                                                                                                                                                                                                                                                                                                                                      |
+| `description`        | Quieter text under the title, for the measure and unit, wrapped to the width the layout gives the plot; it takes the title's place when there is no title. **TYPE:** \`str                                                                                                                                                                                                                                   |
+| `caption`            | One quiet line at the foot of the figure, for the source and notes. **TYPE:** \`str                                                                                                                                                                                                                                                                                                                          |
 | `xlabel`             | The label of the horizontal date axis. **TYPE:** \`str                                                                                                                                                                                                                                                                                                                                                       |
 | `ylabel`             | The label of the vertical task axis. **TYPE:** \`str                                                                                                                                                                                                                                                                                                                                                         |
 | `subtitle`           | The subtitle of each schedule. **TYPE:** \`str                                                                                                                                                                                                                                                                                                                                                               |
@@ -24944,6 +25192,8 @@ DumbbellChart(
     ),
     *,
     title: str | None = None,
+    description: str | None = None,
+    caption: str | None = None,
     xlabel: str | None = None,
     ylabel: str | None = None,
     subtitle: str | list[str | None] | None = None,
@@ -25086,6 +25336,8 @@ Examples:
 | ----------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `data`            | The records of the chart: a list of {label, start, end} dicts with an optional emphasis key. label names the category and is unique within the list; start and end are finite numbers. A list of such lists overlays several charts, or draws one per subplot with subplots. See DumbbellRecordAttrs. **TYPE:** \`list[DumbbellRecordAttrs] |
 | `title`           | The title of the chart. **TYPE:** \`str                                                                                                                                                                                                                                                                                                     |
+| `description`     | Quieter text under the title, for the measure and unit, wrapped to the width the layout gives the plot; it takes the title's place when there is no title. **TYPE:** \`str                                                                                                                                                                  |
+| `caption`         | One quiet line at the foot of the figure, for the source and notes. **TYPE:** \`str                                                                                                                                                                                                                                                         |
 | `xlabel`          | The label of the horizontal axis. **TYPE:** \`str                                                                                                                                                                                                                                                                                           |
 | `ylabel`          | The label of the vertical axis. **TYPE:** \`str                                                                                                                                                                                                                                                                                             |
 | `subtitle`        | The subtitle of each chart; the legend label of an overlaid chart. **TYPE:** \`str                                                                                                                                                                                                                                                          |
@@ -25227,6 +25479,8 @@ ForestChart(
     ),
     *,
     title: str | None = None,
+    description: str | None = None,
+    caption: str | None = None,
     xlabel: str | None = None,
     ylabel: str | None = None,
     subtitle: str | list[str | None] | None = None,
@@ -25361,6 +25615,8 @@ Examples:
 | --------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `data`          | The records of the chart: a list of {label, estimate, low, high} dicts with optional group, text and emphasis keys. label names the row and is unique within the list; low \<= estimate \<= high. A list of such lists overlays several charts, or draws one per subplot with subplots. See ForestRecordAttrs. **TYPE:** \`list[ForestRecordAttrs] |
 | `title`         | The title of the chart. **TYPE:** \`str                                                                                                                                                                                                                                                                                                            |
+| `description`   | Quieter text under the title, for the measure and unit, wrapped to the width the layout gives the plot; it takes the title's place when there is no title. **TYPE:** \`str                                                                                                                                                                         |
+| `caption`       | One quiet line at the foot of the figure, for the source and notes. **TYPE:** \`str                                                                                                                                                                                                                                                                |
 | `xlabel`        | The label of the horizontal axis. **TYPE:** \`str                                                                                                                                                                                                                                                                                                  |
 | `ylabel`        | The label of the vertical axis. **TYPE:** \`str                                                                                                                                                                                                                                                                                                    |
 | `subtitle`      | The subtitle of each chart; the legend label of an overlaid chart. **TYPE:** \`str                                                                                                                                                                                                                                                                 |
@@ -25496,6 +25752,8 @@ Histogram(
     ),
     *,
     title: str | None = None,
+    description: str | None = None,
+    caption: str | None = None,
     xlabel: str | None = None,
     ylabel: str | None = None,
     subtitle: str | list[str | None] | None = None,
@@ -25636,6 +25894,8 @@ Examples:
 | ----------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `data`            | The data points for the histogram(s). Can be a single list of data points for one chart, or a list of lists for multiple charts/subplots. **TYPE:** \`list[HistRecordAttrs]                                                                                                                                                                                                                                                            |
 | `title`           | The title of the chart. **TYPE:** \`str                                                                                                                                                                                                                                                                                                                                                                                                |
+| `description`     | Quieter text under the title, for the measure and unit, wrapped to the width the layout gives the plot; it takes the title's place when there is no title. **TYPE:** \`str                                                                                                                                                                                                                                                             |
+| `caption`         | One quiet line at the foot of the figure, for the source and notes. **TYPE:** \`str                                                                                                                                                                                                                                                                                                                                                    |
 | `xlabel`          | The x-axis label. **TYPE:** \`str                                                                                                                                                                                                                                                                                                                                                                                                      |
 | `ylabel`          | The y-axis label. **TYPE:** \`str                                                                                                                                                                                                                                                                                                                                                                                                      |
 | `subtitle`        | The subtitle(s) for individual charts. Used as legend labels. **TYPE:** \`str                                                                                                                                                                                                                                                                                                                                                          |
@@ -25760,6 +26020,8 @@ BoxPlot(
     data: list[BoxRecordAttrs] | list[list[BoxRecordAttrs]],
     *,
     title: str | None = None,
+    description: str | None = None,
+    caption: str | None = None,
     xlabel: str | None = None,
     ylabel: str | None = None,
     subtitle: str | list[str | None] | None = None,
@@ -25907,6 +26169,8 @@ Examples:
 | --------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `data`          | The data points for the box plot(s). Can be a single list of data points for one chart, or a list of lists for subplots (requires subplots=True). Each data point should have a label (category) and value (numeric). **TYPE:** \`list[BoxRecordAttrs]                                                                                                                                                                              |
 | `title`         | The title of the chart. **TYPE:** \`str                                                                                                                                                                                                                                                                                                                                                                                             |
+| `description`   | Quieter text under the title, for the measure and unit, wrapped to the width the layout gives the plot; it takes the title's place when there is no title. **TYPE:** \`str                                                                                                                                                                                                                                                          |
+| `caption`       | One quiet line at the foot of the figure, for the source and notes. **TYPE:** \`str                                                                                                                                                                                                                                                                                                                                                 |
 | `xlabel`        | The x-axis label. **TYPE:** \`str                                                                                                                                                                                                                                                                                                                                                                                                   |
 | `ylabel`        | The y-axis label. **TYPE:** \`str                                                                                                                                                                                                                                                                                                                                                                                                   |
 | `subtitle`      | The subtitle(s) for individual charts: the subplot title and the legend label. **TYPE:** \`str                                                                                                                                                                                                                                                                                                                                      |
@@ -26042,6 +26306,8 @@ ViolinPlot(
     ),
     *,
     title: str | None = None,
+    description: str | None = None,
+    caption: str | None = None,
     xlabel: str | None = None,
     ylabel: str | None = None,
     subtitle: str | list[str | None] | None = None,
@@ -26192,6 +26458,8 @@ Examples:
 | --------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `data`          | The data points for the violin plot(s). Can be a single list of data points for one chart, or a list of lists for subplots (requires subplots=True). Each data point should have a label (category) and value (numeric). **TYPE:** \`list[ViolinRecordAttrs]                                                                                                                                                                        |
 | `title`         | The title of the chart. **TYPE:** \`str                                                                                                                                                                                                                                                                                                                                                                                             |
+| `description`   | Quieter text under the title, for the measure and unit, wrapped to the width the layout gives the plot; it takes the title's place when there is no title. **TYPE:** \`str                                                                                                                                                                                                                                                          |
+| `caption`       | One quiet line at the foot of the figure, for the source and notes. **TYPE:** \`str                                                                                                                                                                                                                                                                                                                                                 |
 | `xlabel`        | The x-axis label. **TYPE:** \`str                                                                                                                                                                                                                                                                                                                                                                                                   |
 | `ylabel`        | The y-axis label. **TYPE:** \`str                                                                                                                                                                                                                                                                                                                                                                                                   |
 | `subtitle`      | The subtitle(s) for individual charts: the subplot title and the legend label. **TYPE:** \`str                                                                                                                                                                                                                                                                                                                                      |
@@ -26325,6 +26593,8 @@ SwarmPlot(
     ),
     *,
     title: str | None = None,
+    description: str | None = None,
+    caption: str | None = None,
     xlabel: str | None = None,
     ylabel: str | None = None,
     subtitle: str | list[str | None] | None = None,
@@ -26472,6 +26742,8 @@ Examples:
 | --------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `data`          | The data points for the swarm plot(s). Can be a single list of data points for one chart, or a list of lists for multiple charts. Each data point should have a label (category) and value (numeric), and may carry its own emphasis role, which wins over its group's. **TYPE:** \`list[SwarmRecordAttrs]                                                                                                                          |
 | `title`         | The title of the chart. **TYPE:** \`str                                                                                                                                                                                                                                                                                                                                                                                             |
+| `description`   | Quieter text under the title, for the measure and unit, wrapped to the width the layout gives the plot; it takes the title's place when there is no title. **TYPE:** \`str                                                                                                                                                                                                                                                          |
+| `caption`       | One quiet line at the foot of the figure, for the source and notes. **TYPE:** \`str                                                                                                                                                                                                                                                                                                                                                 |
 | `xlabel`        | The x-axis label. **TYPE:** \`str                                                                                                                                                                                                                                                                                                                                                                                                   |
 | `ylabel`        | The y-axis label. **TYPE:** \`str                                                                                                                                                                                                                                                                                                                                                                                                   |
 | `subtitle`      | The subtitle(s) for individual charts. Used as legend labels. **TYPE:** \`str                                                                                                                                                                                                                                                                                                                                                       |
@@ -26598,6 +26870,8 @@ RaincloudPlot(
     ),
     *,
     title: str | None = None,
+    description: str | None = None,
+    caption: str | None = None,
     xlabel: str | None = None,
     ylabel: str | None = None,
     subtitle: str | list[str | None] | None = None,
@@ -26748,6 +27022,8 @@ Examples:
 | --------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `data`          | The data points for the raincloud plot(s). Can be a single list of data points for one chart, or a list of lists for multiple charts (drawn as subplots). Each data point should have a label (category) and value (numeric). **TYPE:** \`list[RaincloudRecordAttrs]                                                                                                                                                                |
 | `title`         | The title of the chart. **TYPE:** \`str                                                                                                                                                                                                                                                                                                                                                                                             |
+| `description`   | Quieter text under the title, for the measure and unit, wrapped to the width the layout gives the plot; it takes the title's place when there is no title. **TYPE:** \`str                                                                                                                                                                                                                                                          |
+| `caption`       | One quiet line at the foot of the figure, for the source and notes. **TYPE:** \`str                                                                                                                                                                                                                                                                                                                                                 |
 | `xlabel`        | The x-axis label. **TYPE:** \`str                                                                                                                                                                                                                                                                                                                                                                                                   |
 | `ylabel`        | The y-axis label. **TYPE:** \`str                                                                                                                                                                                                                                                                                                                                                                                                   |
 | `subtitle`      | The subtitle(s) for individual charts. **TYPE:** \`str                                                                                                                                                                                                                                                                                                                                                                              |
@@ -26869,6 +27145,8 @@ RidgelinePlot(
     ),
     *,
     title: str | None = None,
+    description: str | None = None,
+    caption: str | None = None,
     xlabel: str | None = None,
     ylabel: str | None = None,
     subtitle: str | list[str | None] | None = None,
@@ -27019,6 +27297,8 @@ Examples:
 | --------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `data`          | The data points for the ridgeline plot(s). Can be a single list of data points for one chart, or a list of lists for multiple charts/subplots. Each data point should have a label (category) and value (numeric). **TYPE:** \`list[RidgelineRecordAttrs]                                                                                                                                                                           |
 | `title`         | The title of the chart. **TYPE:** \`str                                                                                                                                                                                                                                                                                                                                                                                             |
+| `description`   | Quieter text under the title, for the measure and unit, wrapped to the width the layout gives the plot; it takes the title's place when there is no title. **TYPE:** \`str                                                                                                                                                                                                                                                          |
+| `caption`       | One quiet line at the foot of the figure, for the source and notes. **TYPE:** \`str                                                                                                                                                                                                                                                                                                                                                 |
 | `xlabel`        | The x-axis label. **TYPE:** \`str                                                                                                                                                                                                                                                                                                                                                                                                   |
 | `ylabel`        | The y-axis label. **TYPE:** \`str                                                                                                                                                                                                                                                                                                                                                                                                   |
 | `subtitle`      | The subtitle(s) for individual charts (subplots). **TYPE:** \`str                                                                                                                                                                                                                                                                                                                                                                   |
@@ -27153,6 +27433,8 @@ ScatterChart(
     ),
     *,
     title: str | None = None,
+    description: str | None = None,
+    caption: str | None = None,
     xlabel: str | None = None,
     ylabel: str | None = None,
     subtitle: str | list[str | None] | None = None,
@@ -27375,6 +27657,8 @@ Examples:
 | ------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
 | `data`             | The data points for the scatter chart(s). Can be a single list of data points for one chart, or a list of lists for multiple charts/subplots. A point may carry its own emphasis role, which wins over its chart's. **TYPE:** \`list[ScatterRecordAttrs]                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                   |
 | `title`            | The title of the chart. **TYPE:** \`str                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                    |
+| `description`      | Quieter text under the title, for the measure and unit, wrapped to the width the layout gives the plot; it takes the title's place when there is no title. **TYPE:** \`str                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                 |
+| `caption`          | One quiet line at the foot of the figure, for the source and notes. **TYPE:** \`str                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                        |
 | `xlabel`           | The x-axis label. **TYPE:** \`str                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                          |
 | `ylabel`           | The y-axis label. **TYPE:** \`str                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                          |
 | `subtitle`         | The subtitle(s) for individual charts. Used as legend labels. **TYPE:** \`str                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                              |
@@ -27527,6 +27811,8 @@ Heatmap(
     data: HeatmapDataAttrs | list[HeatmapDataAttrs],
     *,
     title: str | None = None,
+    description: str | None = None,
+    caption: str | None = None,
     xlabel: str | None = None,
     ylabel: str | None = None,
     subtitle: str | list[str | None] | None = None,
@@ -27620,6 +27906,8 @@ Examples:
 | --------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `data`          | The labelled grid(s) for the heatmap(s): one {x, y, z} dict, or a list of them for multiple heatmaps/subplots. z is the 2-D matrix of cell values (rows along y, columns along x; None cells draw as no-data cells); x and y are optional tick labels for its columns and rows (any values, the indices by default). Numbers or dates too many to label apart keep every k-th label, the smallest k that clears them; names keep every label and warn. An explicit xticks/xticklabels (yticks/yticklabels) overrides them, and they and an explicit rotation keep every label as set. An optional emphasis grid aligned with z gives a cell its own role: "background" fades it to the theme's muted alpha, "highlight" outlines it, None leaves it unchanged. **TYPE:** \`HeatmapDataAttrs |
 | `title`         | The title of the chart. **TYPE:** \`str                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                     |
+| `description`   | Quieter text under the title, for the measure and unit, wrapped to the width the layout gives the plot; it takes the title's place when there is no title. **TYPE:** \`str                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                  |
+| `caption`       | One quiet line at the foot of the figure, for the source and notes. **TYPE:** \`str                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                         |
 | `xlabel`        | The x-axis label. **TYPE:** \`str                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                           |
 | `ylabel`        | The y-axis label. **TYPE:** \`str                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                           |
 | `subtitle`      | The subtitle(s) for individual charts. **TYPE:** \`str                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                      |
@@ -27744,6 +28032,8 @@ ContourChart(
     data: ContourDataAttrs | list[ContourDataAttrs],
     *,
     title: str | None = None,
+    description: str | None = None,
+    caption: str | None = None,
     xlabel: str | None = None,
     ylabel: str | None = None,
     subtitle: str | list[str | None] | None = None,
@@ -27906,6 +28196,8 @@ Examples:
 | --------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `data`          | The gridded surface(s): a dictionary with the 2-D z grid and the optional x and y axis values (one per column and per row of z, the indices by default), or a list of them for multiple charts/subplots. **TYPE:** \`ContourDataAttrs                                                                                                                                                                                                 |
 | `title`         | The title of the chart. **TYPE:** \`str                                                                                                                                                                                                                                                                                                                                                                                               |
+| `description`   | Quieter text under the title, for the measure and unit, wrapped to the width the layout gives the plot; it takes the title's place when there is no title. **TYPE:** \`str                                                                                                                                                                                                                                                            |
+| `caption`       | One quiet line at the foot of the figure, for the source and notes. **TYPE:** \`str                                                                                                                                                                                                                                                                                                                                                   |
 | `xlabel`        | The x-axis label. **TYPE:** \`str                                                                                                                                                                                                                                                                                                                                                                                                     |
 | `ylabel`        | The y-axis label. **TYPE:** \`str                                                                                                                                                                                                                                                                                                                                                                                                     |
 | `subtitle`      | The subtitle(s) for individual charts. Used as legend labels. **TYPE:** \`str                                                                                                                                                                                                                                                                                                                                                         |
@@ -28036,6 +28328,8 @@ HexbinChart(
     data: HexbinDataAttrs | list[HexbinDataAttrs],
     *,
     title: str | None = None,
+    description: str | None = None,
+    caption: str | None = None,
     xlabel: str | None = None,
     ylabel: str | None = None,
     subtitle: str | list[str | None] | None = None,
@@ -28191,6 +28485,8 @@ Examples:
 | --------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `data`          | The points to bin: a dictionary with the x and y columns and an optional c column of per-point values, or a list of them for multiple charts/subplots. **TYPE:** \`HexbinDataAttrs                                                                                                                                                                                                                                                              |
 | `title`         | The title of the chart. **TYPE:** \`str                                                                                                                                                                                                                                                                                                                                                                                                         |
+| `description`   | Quieter text under the title, for the measure and unit, wrapped to the width the layout gives the plot; it takes the title's place when there is no title. **TYPE:** \`str                                                                                                                                                                                                                                                                      |
+| `caption`       | One quiet line at the foot of the figure, for the source and notes. **TYPE:** \`str                                                                                                                                                                                                                                                                                                                                                             |
 | `xlabel`        | The x-axis label. **TYPE:** \`str                                                                                                                                                                                                                                                                                                                                                                                                               |
 | `ylabel`        | The y-axis label. **TYPE:** \`str                                                                                                                                                                                                                                                                                                                                                                                                               |
 | `subtitle`      | The subtitle(s) for individual charts. **TYPE:** \`str                                                                                                                                                                                                                                                                                                                                                                                          |
@@ -28320,6 +28616,8 @@ ParallelCoords(
     ),
     *,
     title: str | None = None,
+    description: str | None = None,
+    caption: str | None = None,
     xlabel: str | None = None,
     ylabel: str | None = None,
     subtitle: str | list[str | None] | None = None,
@@ -28376,6 +28674,8 @@ Examples:
 | ----------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `data`            | The data points for the chart. Each data point is a dictionary where keys are dimension names and values are numeric or string values. Can optionally include a hue key for categorical coloring. **TYPE:** \`list[ParallelCoordsRecordAttrs]                                                                                                                                                                             |
 | `title`           | The title of the chart. **TYPE:** \`str                                                                                                                                                                                                                                                                                                                                                                                   |
+| `description`     | Quieter text under the title, for the measure and unit, wrapped to the width the layout gives the plot; it takes the title's place when there is no title. **TYPE:** \`str                                                                                                                                                                                                                                                |
+| `caption`         | One quiet line at the foot of the figure, for the source and notes. **TYPE:** \`str                                                                                                                                                                                                                                                                                                                                       |
 | `xlabel`          | The x-axis label. **TYPE:** \`str                                                                                                                                                                                                                                                                                                                                                                                         |
 | `ylabel`          | The y-axis label. **TYPE:** \`str                                                                                                                                                                                                                                                                                                                                                                                         |
 | `subtitle`        | The subtitle(s) for individual charts. **TYPE:** \`str                                                                                                                                                                                                                                                                                                                                                                    |
@@ -28492,6 +28792,8 @@ NetworkChart(
     show_legend: bool | None = None,
     legend: LegendSettingAttrs | None = None,
     title: str | None = None,
+    description: str | None = None,
+    caption: str | None = None,
     subtitle: str | list[str | None] | None = None,
     emphasis: None = None,
     emphasis_rule: EmphasisRuleAttrs | None = None,
@@ -28550,6 +28852,8 @@ Examples:
 | `show_legend`    | Whether to list the node groups in a legend. **TYPE:** \`bool                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                    |
 | `legend`         | The per-figure legend setting: title, location, column count and alignment; each field falls back to the theme. See LegendSettingAttrs. **TYPE:** \`LegendSettingAttrs                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                           |
 | `title`          | The title of the chart. **TYPE:** \`str                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                          |
+| `description`    | Quieter text under the title, for the measure and unit, wrapped to the width the layout gives the plot; it takes the title's place when there is no title. **TYPE:** \`str                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                       |
+| `caption`        | One quiet line at the foot of the figure, for the source and notes. **TYPE:** \`str                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                              |
 | `subtitle`       | The subtitle(s) for individual charts. **TYPE:** \`str                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                           |
 | `emphasis`       | Not supported: emphasis is set per node through its emphasis key. Passing a value raises ValueError. **TYPE:** `None` **DEFAULT:** `None`                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                        |
 | `emphasis_rule`  | A rule that highlights the nodes matching it and mutes the rest: {"above": v} or {"below": v} (strict), {"between": (lo, hi)} (inclusive), {"top": n} or {"bottom": n}, read against each node's size; a node without one raises. A node's own emphasis key wins. The rule takes no by. See EmphasisRuleAttrs. **TYPE:** \`EmphasisRuleAttrs                                                                                                                                                                                                                                                                                                                                                                                                                     |
@@ -28691,6 +28995,8 @@ ScatterMatrix(
     sharex: bool | None = None,
     sharey: bool | None = None,
     title: str | None = None,
+    description: str | None = None,
+    caption: str | None = None,
     figsize: FIG_SIZE | tuple[float, float] | None = None,
     show_legend: bool | None = None,
     legend: LegendSettingAttrs | None = None,
@@ -28747,6 +29053,8 @@ Examples:
 | `sharex`           | Whether the cells of a column share one x-axis and only the bottom row labels its ticks (default True). **TYPE:** \`bool                                                                                                                                                                                                                              |
 | `sharey`           | Whether the cells of a row share one y-axis and only the left column labels its ticks (default True). A diagonal cell's axis shows its row's scale too; its histogram or density curve keeps its own, unlabelled height. **TYPE:** \`bool                                                                                                             |
 | `title`            | The title of the figure. **TYPE:** \`str                                                                                                                                                                                                                                                                                                              |
+| `description`      | Quieter text under the title, for the measure and unit, wrapped to the width the layout gives the plot; it takes the title's place when there is no title. **TYPE:** \`str                                                                                                                                                                            |
+| `caption`          | One quiet line at the foot of the figure, for the source and notes. **TYPE:** \`str                                                                                                                                                                                                                                                                   |
 | `figsize`          | The size of the figure; the cells stay square inside it. Defaults to 2.2 inches per cell, shrunk so the figure is at most 6.3 inches (a full page width) wide. **TYPE:** \`FIG_SIZE                                                                                                                                                                   |
 | `show_legend`      | Whether to show the legend of the hue groups (default True when hue is set). **TYPE:** \`bool                                                                                                                                                                                                                                                         |
 | `legend`           | The legend setting: title, column count, alignment and location. The title defaults to the hue column's name; an empty string hides it. The location is one of the four LEGEND_LOCATION.OUTSIDE\_\* edges (default right); a legend above or below the matrix lays its entries out in one row. See LegendSettingAttrs. **TYPE:** \`LegendSettingAttrs |
@@ -28760,6 +29068,7 @@ Examples:
 | RAISES       | DESCRIPTION                                                                                                                                                                                |
 | ------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
 | `ValueError` | If data is malformed or has no numeric column, a dimension is missing or not numeric, or hue is missing, has missing values, or is numeric, or the legend location is not an outside edge. |
+| `TypeError`  | If description or caption is not a string.                                                                                                                                                 |
 
 ## Data
 
@@ -28835,6 +29144,8 @@ ImageChart(
     *,
     position: DRAW_POSITION | str | None = None,
     title: str | None = None,
+    description: str | None = None,
+    caption: str | None = None,
     xlabel: str | None = None,
     ylabel: str | None = None,
     subtitle: str | list[str | None] | None = None,
@@ -28886,6 +29197,8 @@ Examples:
 | `data`         | The picture and where it sits: a {"image", "extent"} dict, or a list of them to overlay several pictures or draw one per subplot. See ImageDataAttrs. **TYPE:** \`ImageDataAttrs                      |
 | `position`     | Where the picture sits in the draw order: "below" (default) under the gridlines and every mark, or "above" over the marks and under the reference lines. See DRAW_POSITION. **TYPE:** \`DRAW_POSITION |
 | `title`        | The title of the chart. **TYPE:** \`str                                                                                                                                                               |
+| `description`  | Quieter text under the title, for the measure and unit, wrapped to the width the layout gives the plot; it takes the title's place when there is no title. **TYPE:** \`str                            |
+| `caption`      | One quiet line at the foot of the figure, for the source and notes. **TYPE:** \`str                                                                                                                   |
 | `xlabel`       | The label of the x-axis. **TYPE:** \`str                                                                                                                                                              |
 | `ylabel`       | The label of the y-axis. **TYPE:** \`str                                                                                                                                                              |
 | `subtitle`     | The subtitle of each chart. **TYPE:** \`str                                                                                                                                                           |
@@ -28983,6 +29296,8 @@ BasemapChart(
     ) = None,
     position: DRAW_POSITION | str | None = None,
     title: str | None = None,
+    description: str | None = None,
+    caption: str | None = None,
     xlabel: str | None = None,
     ylabel: str | None = None,
     figsize: FIG_SIZE | tuple[float, float] | None = None,
@@ -29032,6 +29347,8 @@ Examples:
 | `geometry`     | Your own outlines, drawn in place of Natural Earth's: a {"lon", "lat", "feature"} dict, or a list of them. Cannot be combined with data, resolution or highlight. See BasemapDataAttrs. **TYPE:** \`BasemapDataAttrs |
 | `position`     | Where the map sits in the draw order: "below" (default) under the gridlines and every mark, or "above" over the marks and under the reference lines. See DRAW_POSITION. **TYPE:** \`DRAW_POSITION                    |
 | `title`        | The title of the chart. **TYPE:** \`str                                                                                                                                                                              |
+| `description`  | Quieter text under the title, for the measure and unit, wrapped to the width the layout gives the plot; it takes the title's place when there is no title. **TYPE:** \`str                                           |
+| `caption`      | One quiet line at the foot of the figure, for the source and notes. **TYPE:** \`str                                                                                                                                  |
 | `xlabel`       | The label of the x-axis. **TYPE:** \`str                                                                                                                                                                             |
 | `ylabel`       | The label of the y-axis. **TYPE:** \`str                                                                                                                                                                             |
 | `figsize`      | The size of the figure as (width, height) in inches. See FIG_SIZE. **TYPE:** \`FIG_SIZE                                                                                                                              |
@@ -29137,6 +29454,8 @@ SankeyChart(
     show_values: bool | None = None,
     value_format: VALUE_FORMAT | str | None = None,
     title: str | None = None,
+    description: str | None = None,
+    caption: str | None = None,
     subtitle: str | list[str | None] | None = None,
     emphasis: None = None,
     figsize: FIG_SIZE | tuple[float, float] | None = None,
@@ -29187,6 +29506,8 @@ Examples:
 | `show_values`   | Whether to write each flow's value on its ribbon. A value with no spot clear of the node bars, the labels and the other values is left out, and a warning suggests a larger figsize. **TYPE:** \`bool                                                                            |
 | `value_format`  | The format of the ribbon values: a VALUE_FORMAT constant (default VALUE_FORMAT.DEFAULT) or any "{x:.1f}", "{:.1f}%", or "%g" style string. **TYPE:** \`VALUE_FORMAT                                                                                                              |
 | `title`         | The title of the chart. **TYPE:** \`str                                                                                                                                                                                                                                          |
+| `description`   | Quieter text under the title, for the measure and unit, wrapped to the width the layout gives the plot; it takes the title's place when there is no title. **TYPE:** \`str                                                                                                       |
+| `caption`       | One quiet line at the foot of the figure, for the source and notes. **TYPE:** \`str                                                                                                                                                                                              |
 | `subtitle`      | The subtitle(s) for individual charts. **TYPE:** \`str                                                                                                                                                                                                                           |
 | `emphasis`      | Not supported: a Sankey has no series to mute or highlight. Passing a value raises ValueError. **TYPE:** `None` **DEFAULT:** `None`                                                                                                                                              |
 | `figsize`       | The size of the figure. **TYPE:** \`FIG_SIZE                                                                                                                                                                                                                                     |
@@ -29291,6 +29612,8 @@ Treemap(
     show_legend: bool | None = None,
     legend: LegendSettingAttrs | None = None,
     title: str | None = None,
+    description: str | None = None,
+    caption: str | None = None,
     subtitle: str | list[str | None] | None = None,
     emphasis: None = None,
     emphasis_rule: EmphasisRuleAttrs | None = None,
@@ -29344,6 +29667,8 @@ Examples:
 | `show_legend`   | Whether to list the top-level records in a legend; it names the groups too short for a header band. **TYPE:** \`bool                                                                                                                                                                                                                                                                                                                                                                                                                    |
 | `legend`        | The per-figure legend setting: title, location, column count and alignment; each field falls back to the theme. See LegendSettingAttrs. **TYPE:** \`LegendSettingAttrs                                                                                                                                                                                                                                                                                                                                                                  |
 | `title`         | The title of the chart. **TYPE:** \`str                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                 |
+| `description`   | Quieter text under the title, for the measure and unit, wrapped to the width the layout gives the plot; it takes the title's place when there is no title. **TYPE:** \`str                                                                                                                                                                                                                                                                                                                                                              |
+| `caption`       | One quiet line at the foot of the figure, for the source and notes. **TYPE:** \`str                                                                                                                                                                                                                                                                                                                                                                                                                                                     |
 | `subtitle`      | The subtitle(s) for individual charts. **TYPE:** \`str                                                                                                                                                                                                                                                                                                                                                                                                                                                                                  |
 | `emphasis`      | Not supported: emphasis is set per record through its emphasis key. Passing a value raises ValueError. **TYPE:** `None` **DEFAULT:** `None`                                                                                                                                                                                                                                                                                                                                                                                             |
 | `emphasis_rule` | A rule that highlights the leaf records matching it and mutes the rest: {"above": v} or {"below": v} (strict), {"between": (lo, hi)} (inclusive), {"top": n} or {"bottom": n}, read against each leaf's value. A record's own emphasis key wins, and so does a group's, over its whole subtree. The rule takes no by. See EmphasisRuleAttrs. **TYPE:** \`EmphasisRuleAttrs                                                                                                                                                              |
@@ -29465,6 +29790,8 @@ Panel(
     charts: list[plt.Figure | PanelItemSettingAttrs],
     *,
     title: str | None = None,
+    description: str | None = None,
+    caption: str | None = None,
     xlabel: str | None = None,
     ylabel_left: str | None = None,
     ylabel_right: str | None = None,
@@ -29551,6 +29878,8 @@ Examples:
 | --------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `charts`              | The figures to overlay. Each item is either a bare matplotlib Figure created by a datachart chart function — including another Panel figure, which flattens into this one — or a dict with a "figure" key plus optional per-figure options: - "y_axis": "left", "right", or "auto" (chart figures default to "auto"; a nested panel's figures keep their own assignment). "left"/"right" name the primary/secondary value axis — the bottom/top axis in a horizontal panel - "z_order": Integer for layering control (higher values on top) - "legend_label": Custom legend label (overrides chart subtitle) - "emphasis": "background" or "highlight" role for every layer of this figure. Background layers are muted (theme muted color, lowered alpha, behind the others) and excluded from the legend; highlight layers are bolded and brought to the front among the data layers. A nested panel's figures keep their own roles. **TYPE:** \`list\[plt.Figure |
 | `title`               | Title for the combined chart. **TYPE:** \`str                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                       |
+| `description`         | Quieter text under the title, for the measure and unit, wrapped to the width the layout gives the plot; it takes the title's place when there is no title. **TYPE:** \`str                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                          |
+| `caption`             | One quiet line at the foot of the figure, for the source and notes. **TYPE:** \`str                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                 |
 | `xlabel`              | Label for the category axis. **TYPE:** \`str                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                        |
 | `ylabel_left`         | Label for the primary value axis. **TYPE:** \`str                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                   |
 | `ylabel_right`        | Label for the secondary value axis (if using dual axes). **TYPE:** \`str                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                            |
@@ -29579,6 +29908,7 @@ Examples:
 | RAISES       | DESCRIPTION                                                                                                                                                                                                                                                                                                                                       |
 | ------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `ValueError` | If charts is empty, an item is not a figure or a valid dict (an unknown key, a y_axis other than "left", "right" or "auto", a non-integer z_order), the legend location is unknown, a figure cannot be overlaid (missing metadata, Grid figure), the figures mix horizontal and vertical orientations, or the panel stacks a lollipop bar figure. |
+| `TypeError`  | If description or caption is not a string.                                                                                                                                                                                                                                                                                                        |
 
 ### datachart.utils.Grid
 
@@ -29590,6 +29920,8 @@ Grid(
     ),
     *,
     title: str | None = None,
+    description: str | None = None,
+    caption: str | None = None,
     xlabel: str | None = None,
     ylabel: str | None = None,
     max_cols: int | None = None,
@@ -29659,6 +29991,8 @@ Examples:
 | -------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `charts`       | Either nested rows — each inner list is one grid row of bare matplotlib Figures (or None for a blank cell) — or a flat list whose items are bare figures or dicts with a "figure" key and an optional "layout_spec" dict ('row', 'col', 'rowspan', 'colspan'). Nested rows and layout_spec cannot be mixed. **TYPE:** \`list\[plt.Figure                      |
 | `title`        | Optional title for the combined figure. **TYPE:** \`str                                                                                                                                                                                                                                                                                                       |
+| `description`  | Quieter text under the grid title, for the measure and unit, wrapped to the width the layout gives the plot. A nested grid keeps its own under its heading. **TYPE:** \`str                                                                                                                                                                                   |
+| `caption`      | One quiet line at the foot of the grid, below the x label, for the source and notes. A nested grid keeps its own under its footer. **TYPE:** \`str                                                                                                                                                                                                            |
 | `xlabel`       | Optional x-axis label for the whole grid, drawn once below every cell. A nested grid keeps its own as a footer of its cell. **TYPE:** \`str                                                                                                                                                                                                                   |
 | `ylabel`       | Optional y-axis label for the whole grid, drawn once to the left of every cell. A nested grid keeps its own beside its cell. **TYPE:** \`str                                                                                                                                                                                                                  |
 | `max_cols`     | Maximum number of columns for the flat-list automatic grid. Default: 4. **TYPE:** \`int                                                                                                                                                                                                                                                                       |
@@ -29683,6 +30017,7 @@ Examples:
 | RAISES       | DESCRIPTION                                                                                                                                                                                                                                                          |
 | ------------ | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `ValueError` | If charts is empty, rows are mixed with flat items, a cell is invalid, two layout_spec cells overlap, max_cols is not a positive integer, the legend location is unknown, a figure cannot be composed (missing metadata), or a log scale meets a non-positive value. |
+| `TypeError`  | If description or caption is not a string.                                                                                                                                                                                                                           |
 
 ### datachart.utils.Annotate
 
@@ -31206,6 +31541,14 @@ MINIMAL_THEME: StyleAttrs = make_theme(
         ),
         "font_general_color": "#1F1F1F",
         "font_title_color": "#1F1F1F",
+        "font_description_size": 11,
+        "font_description_color": "#5C5C5C",
+        "font_description_style": FONT_STYLE.NORMAL,
+        "font_description_weight": FONT_WEIGHT.NORMAL,
+        "font_caption_size": 10.5,
+        "font_caption_color": "#5C5C5C",
+        "font_caption_style": FONT_STYLE.NORMAL,
+        "font_caption_weight": FONT_WEIGHT.NORMAL,
         "axes_spines_top_visible": False,
         "axes_spines_right_visible": False,
         "axes_spines_left_visible": False,
@@ -31284,6 +31627,14 @@ DARK_THEME: StyleAttrs = make_theme(
         "muted_color": "#4A515B",
         "font_general_color": TEXT,
         "font_title_color": BRIGHT,
+        "font_description_size": 11,
+        "font_description_color": DIM,
+        "font_description_style": FONT_STYLE.NORMAL,
+        "font_description_weight": FONT_WEIGHT.NORMAL,
+        "font_caption_size": 10.5,
+        "font_caption_color": DIM,
+        "font_caption_style": FONT_STYLE.NORMAL,
+        "font_caption_weight": FONT_WEIGHT.NORMAL,
         "font_subtitle_color": DIM,
         "font_xlabel_color": TEXT,
         "font_ylabel_color": TEXT,
@@ -31612,6 +31963,14 @@ SKETCH_THEME: StyleAttrs = make_theme(
         "font_title_size": 15,
         "font_title_color": "#222222",
         "font_title_weight": FONT_WEIGHT.BOLD,
+        "font_description_size": 11,
+        "font_description_color": "#555555",
+        "font_description_style": FONT_STYLE.NORMAL,
+        "font_description_weight": FONT_WEIGHT.NORMAL,
+        "font_caption_size": 10.5,
+        "font_caption_color": "#555555",
+        "font_caption_style": FONT_STYLE.NORMAL,
+        "font_caption_weight": FONT_WEIGHT.NORMAL,
         "axes_spines_width": 1.6,
         "axes_ticks_length": 5,
         "chart_default_show_grid": None,
@@ -31663,6 +32022,14 @@ QUILL_THEME: StyleAttrs = make_theme(
         "font_title_color": INK,
         "font_title_style": FONT_STYLE.ITALIC,
         "font_title_weight": FONT_WEIGHT.NORMAL,
+        "font_description_size": 12,
+        "font_description_color": FADED_INK,
+        "font_description_style": FONT_STYLE.NORMAL,
+        "font_description_weight": FONT_WEIGHT.NORMAL,
+        "font_caption_size": 10.5,
+        "font_caption_color": FADED_INK,
+        "font_caption_style": FONT_STYLE.NORMAL,
+        "font_caption_weight": FONT_WEIGHT.NORMAL,
         "font_subtitle_color": INK,
         "font_xlabel_color": INK,
         "font_ylabel_color": INK,
@@ -33979,32 +34346,40 @@ Bases: `TypedDict`
 
 The typing for the font style.
 
-| ATTRIBUTE                | DESCRIPTION                                                                                                                   |
-| ------------------------ | ----------------------------------------------------------------------------------------------------------------------------- |
-| `font_general_family`    | The general font family. **TYPE:** \`str                                                                                      |
-| `font_general_sansserif` | The general sans-serif font. **TYPE:** \`list[str]                                                                            |
-| `font_general_serif`     | The general serif font stack, used when the family is "serif". **TYPE:** \`list[str]                                          |
-| `font_general_color`     | The general font color. **TYPE:** \`str                                                                                       |
-| `font_general_size`      | The general font size. **TYPE:** \`int                                                                                        |
-| `font_general_style`     | The general font style. **TYPE:** \`FONT_STYLE                                                                                |
-| `font_general_weight`    | The general font weight. **TYPE:** \`FONT_WEIGHT                                                                              |
-| `font_title_size`        | The title font size. **TYPE:** \`int                                                                                          |
-| `font_title_color`       | The title font color. **TYPE:** \`str                                                                                         |
-| `font_title_style`       | The title font style. **TYPE:** \`FONT_STYLE                                                                                  |
-| `font_title_weight`      | The title font weight. **TYPE:** \`FONT_WEIGHT                                                                                |
-| `font_title_alignment`   | How the title and subtitles align on the plot area: "left" shares its left edge, "center" its centre. **TYPE:** \`TITLE_ALIGN |
-| `font_subtitle_size`     | The subtitle font size. **TYPE:** \`int                                                                                       |
-| `font_subtitle_color`    | The subtitle font color. **TYPE:** \`str                                                                                      |
-| `font_subtitle_style`    | The subtitle font style. **TYPE:** \`FONT_STYLE                                                                               |
-| `font_subtitle_weight`   | The subtitle font weight. **TYPE:** \`FONT_WEIGHT                                                                             |
-| `font_xlabel_size`       | The xlabel font size. **TYPE:** \`int                                                                                         |
-| `font_xlabel_color`      | The xlabel font color. **TYPE:** \`str                                                                                        |
-| `font_xlabel_style`      | The xlabel font style. **TYPE:** \`FONT_STYLE                                                                                 |
-| `font_xlabel_weight`     | The xlabel font weight. **TYPE:** \`FONT_WEIGHT                                                                               |
-| `font_ylabel_size`       | The ylabel font size. **TYPE:** \`int                                                                                         |
-| `font_ylabel_color`      | The ylabel font color. **TYPE:** \`str                                                                                        |
-| `font_ylabel_style`      | The ylabel font style. **TYPE:** \`FONT_STYLE                                                                                 |
-| `font_ylabel_weight`     | The ylabel font weight. **TYPE:** \`FONT_WEIGHT                                                                               |
+| ATTRIBUTE                 | DESCRIPTION                                                                                                                   |
+| ------------------------- | ----------------------------------------------------------------------------------------------------------------------------- |
+| `font_general_family`     | The general font family. **TYPE:** \`str                                                                                      |
+| `font_general_sansserif`  | The general sans-serif font. **TYPE:** \`list[str]                                                                            |
+| `font_general_serif`      | The general serif font stack, used when the family is "serif". **TYPE:** \`list[str]                                          |
+| `font_general_color`      | The general font color. **TYPE:** \`str                                                                                       |
+| `font_general_size`       | The general font size. **TYPE:** \`int                                                                                        |
+| `font_general_style`      | The general font style. **TYPE:** \`FONT_STYLE                                                                                |
+| `font_general_weight`     | The general font weight. **TYPE:** \`FONT_WEIGHT                                                                              |
+| `font_title_size`         | The title font size. **TYPE:** \`int                                                                                          |
+| `font_title_color`        | The title font color. **TYPE:** \`str                                                                                         |
+| `font_title_style`        | The title font style. **TYPE:** \`FONT_STYLE                                                                                  |
+| `font_title_weight`       | The title font weight. **TYPE:** \`FONT_WEIGHT                                                                                |
+| `font_title_alignment`    | How the title and subtitles align on the plot area: "left" shares its left edge, "center" its centre. **TYPE:** \`TITLE_ALIGN |
+| `font_description_size`   | The description font size. **TYPE:** \`int                                                                                    |
+| `font_description_color`  | The description font color. **TYPE:** \`str                                                                                   |
+| `font_description_style`  | The description font style. **TYPE:** \`FONT_STYLE                                                                            |
+| `font_description_weight` | The description font weight. **TYPE:** \`FONT_WEIGHT                                                                          |
+| `font_caption_size`       | The caption font size. **TYPE:** \`int                                                                                        |
+| `font_caption_color`      | The caption font color. **TYPE:** \`str                                                                                       |
+| `font_caption_style`      | The caption font style. **TYPE:** \`FONT_STYLE                                                                                |
+| `font_caption_weight`     | The caption font weight. **TYPE:** \`FONT_WEIGHT                                                                              |
+| `font_subtitle_size`      | The subtitle font size. **TYPE:** \`int                                                                                       |
+| `font_subtitle_color`     | The subtitle font color. **TYPE:** \`str                                                                                      |
+| `font_subtitle_style`     | The subtitle font style. **TYPE:** \`FONT_STYLE                                                                               |
+| `font_subtitle_weight`    | The subtitle font weight. **TYPE:** \`FONT_WEIGHT                                                                             |
+| `font_xlabel_size`        | The xlabel font size. **TYPE:** \`int                                                                                         |
+| `font_xlabel_color`       | The xlabel font color. **TYPE:** \`str                                                                                        |
+| `font_xlabel_style`       | The xlabel font style. **TYPE:** \`FONT_STYLE                                                                                 |
+| `font_xlabel_weight`      | The xlabel font weight. **TYPE:** \`FONT_WEIGHT                                                                               |
+| `font_ylabel_size`        | The ylabel font size. **TYPE:** \`int                                                                                         |
+| `font_ylabel_color`       | The ylabel font color. **TYPE:** \`str                                                                                        |
+| `font_ylabel_style`       | The ylabel font style. **TYPE:** \`FONT_STYLE                                                                                 |
+| `font_ylabel_weight`      | The ylabel font weight. **TYPE:** \`FONT_WEIGHT                                                                               |
 
 ### datachart.typings.AxesStyleAttrs
 

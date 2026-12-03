@@ -454,32 +454,40 @@ Bases: `TypedDict`
 
 The typing for the font style.
 
-| ATTRIBUTE                | DESCRIPTION                                                                                                                   |
-| ------------------------ | ----------------------------------------------------------------------------------------------------------------------------- |
-| `font_general_family`    | The general font family. **TYPE:** \`str                                                                                      |
-| `font_general_sansserif` | The general sans-serif font. **TYPE:** \`list[str]                                                                            |
-| `font_general_serif`     | The general serif font stack, used when the family is "serif". **TYPE:** \`list[str]                                          |
-| `font_general_color`     | The general font color. **TYPE:** \`str                                                                                       |
-| `font_general_size`      | The general font size. **TYPE:** \`int                                                                                        |
-| `font_general_style`     | The general font style. **TYPE:** \`FONT_STYLE                                                                                |
-| `font_general_weight`    | The general font weight. **TYPE:** \`FONT_WEIGHT                                                                              |
-| `font_title_size`        | The title font size. **TYPE:** \`int                                                                                          |
-| `font_title_color`       | The title font color. **TYPE:** \`str                                                                                         |
-| `font_title_style`       | The title font style. **TYPE:** \`FONT_STYLE                                                                                  |
-| `font_title_weight`      | The title font weight. **TYPE:** \`FONT_WEIGHT                                                                                |
-| `font_title_alignment`   | How the title and subtitles align on the plot area: "left" shares its left edge, "center" its centre. **TYPE:** \`TITLE_ALIGN |
-| `font_subtitle_size`     | The subtitle font size. **TYPE:** \`int                                                                                       |
-| `font_subtitle_color`    | The subtitle font color. **TYPE:** \`str                                                                                      |
-| `font_subtitle_style`    | The subtitle font style. **TYPE:** \`FONT_STYLE                                                                               |
-| `font_subtitle_weight`   | The subtitle font weight. **TYPE:** \`FONT_WEIGHT                                                                             |
-| `font_xlabel_size`       | The xlabel font size. **TYPE:** \`int                                                                                         |
-| `font_xlabel_color`      | The xlabel font color. **TYPE:** \`str                                                                                        |
-| `font_xlabel_style`      | The xlabel font style. **TYPE:** \`FONT_STYLE                                                                                 |
-| `font_xlabel_weight`     | The xlabel font weight. **TYPE:** \`FONT_WEIGHT                                                                               |
-| `font_ylabel_size`       | The ylabel font size. **TYPE:** \`int                                                                                         |
-| `font_ylabel_color`      | The ylabel font color. **TYPE:** \`str                                                                                        |
-| `font_ylabel_style`      | The ylabel font style. **TYPE:** \`FONT_STYLE                                                                                 |
-| `font_ylabel_weight`     | The ylabel font weight. **TYPE:** \`FONT_WEIGHT                                                                               |
+| ATTRIBUTE                 | DESCRIPTION                                                                                                                   |
+| ------------------------- | ----------------------------------------------------------------------------------------------------------------------------- |
+| `font_general_family`     | The general font family. **TYPE:** \`str                                                                                      |
+| `font_general_sansserif`  | The general sans-serif font. **TYPE:** \`list[str]                                                                            |
+| `font_general_serif`      | The general serif font stack, used when the family is "serif". **TYPE:** \`list[str]                                          |
+| `font_general_color`      | The general font color. **TYPE:** \`str                                                                                       |
+| `font_general_size`       | The general font size. **TYPE:** \`int                                                                                        |
+| `font_general_style`      | The general font style. **TYPE:** \`FONT_STYLE                                                                                |
+| `font_general_weight`     | The general font weight. **TYPE:** \`FONT_WEIGHT                                                                              |
+| `font_title_size`         | The title font size. **TYPE:** \`int                                                                                          |
+| `font_title_color`        | The title font color. **TYPE:** \`str                                                                                         |
+| `font_title_style`        | The title font style. **TYPE:** \`FONT_STYLE                                                                                  |
+| `font_title_weight`       | The title font weight. **TYPE:** \`FONT_WEIGHT                                                                                |
+| `font_title_alignment`    | How the title and subtitles align on the plot area: "left" shares its left edge, "center" its centre. **TYPE:** \`TITLE_ALIGN |
+| `font_description_size`   | The description font size. **TYPE:** \`int                                                                                    |
+| `font_description_color`  | The description font color. **TYPE:** \`str                                                                                   |
+| `font_description_style`  | The description font style. **TYPE:** \`FONT_STYLE                                                                            |
+| `font_description_weight` | The description font weight. **TYPE:** \`FONT_WEIGHT                                                                          |
+| `font_caption_size`       | The caption font size. **TYPE:** \`int                                                                                        |
+| `font_caption_color`      | The caption font color. **TYPE:** \`str                                                                                       |
+| `font_caption_style`      | The caption font style. **TYPE:** \`FONT_STYLE                                                                                |
+| `font_caption_weight`     | The caption font weight. **TYPE:** \`FONT_WEIGHT                                                                              |
+| `font_subtitle_size`      | The subtitle font size. **TYPE:** \`int                                                                                       |
+| `font_subtitle_color`     | The subtitle font color. **TYPE:** \`str                                                                                      |
+| `font_subtitle_style`     | The subtitle font style. **TYPE:** \`FONT_STYLE                                                                               |
+| `font_subtitle_weight`    | The subtitle font weight. **TYPE:** \`FONT_WEIGHT                                                                             |
+| `font_xlabel_size`        | The xlabel font size. **TYPE:** \`int                                                                                         |
+| `font_xlabel_color`       | The xlabel font color. **TYPE:** \`str                                                                                        |
+| `font_xlabel_style`       | The xlabel font style. **TYPE:** \`FONT_STYLE                                                                                 |
+| `font_xlabel_weight`      | The xlabel font weight. **TYPE:** \`FONT_WEIGHT                                                                               |
+| `font_ylabel_size`        | The ylabel font size. **TYPE:** \`int                                                                                         |
+| `font_ylabel_color`       | The ylabel font color. **TYPE:** \`str                                                                                        |
+| `font_ylabel_style`       | The ylabel font style. **TYPE:** \`FONT_STYLE                                                                                 |
+| `font_ylabel_weight`      | The ylabel font weight. **TYPE:** \`FONT_WEIGHT                                                                               |
 
 ### datachart.typings.AxesStyleAttrs
 

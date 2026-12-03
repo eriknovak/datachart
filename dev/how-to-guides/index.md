@@ -4,7 +4,7 @@ The how-to guides showcase how to utilize the `datachart` package: creating char
 
 - [Charts](https://eriknovak.github.io/datachart/dev/how-to-guides/charts/index.md)
 
-  One guide per chart type, grouped by the question the chart answers, and the highlighting guide that applies to all of them.
+  One guide per chart type, grouped by the question the chart answers, and the highlighting and figure text guides that apply to all of them.
 
 - [Composition](https://eriknovak.github.io/datachart/dev/how-to-guides/composition/index.md)
 
