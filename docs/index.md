@@ -58,7 +58,7 @@ hide:
 
 <p class="dc-eyebrow">Install</p>
 
-## Two commands, Python 3.11 or higher
+## Two commands, Python 3.10 or higher
 
 <p class="dc-lede">Install from PyPI with pip or uv. Add the <code>interactive</code> extra for zoom, pan, and hover-to-inspect.</p>
 

@@ -163,7 +163,7 @@ on the official [How-to Guides](https://eriknovak.github.io/datachart/latest/how
 
 ## Install
 
-Requires [python] 3.11 or higher.
+Requires [python] 3.10 or higher.
 
 ```bash
 pip install -U datachart

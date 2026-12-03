@@ -10,7 +10,7 @@ This section is for developers only. It describes the requirements, the setup pr
 
 Before starting the project make sure these requirements are available:
 
-- [python][python]. The python programming language (v3.11 or higher).
+- [python][python]. The python programming language (v3.10 or higher).
 
 - [uv][uv]. The package manager that creates the environment and installs the dependencies.
 
