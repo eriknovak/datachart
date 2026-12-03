@@ -30,6 +30,17 @@ Every theme is a complete [`StyleAttrs`](https://eriknovak.github.io/datachart/d
 | [`SKETCH_THEME`](#datachart.themes.SKETCH_THEME)         | hand-drawn: xkcd-style wobble and halo, Comic Neue font                         | `THEME.SKETCH`     |
 | [`QUILL_THEME`](#datachart.themes.QUILL_THEME)           | black ink on white paper, pen-stroked lines, etched fills, IM Fell English font | `THEME.QUILL`      |
 
+## Rounded Corners
+
+Two style keys round the corners of the marks, a look common in infographics and slides. Both take a radius in points, so it holds at any figure size and resolution, and both are `None` in every predefined theme; set them with [`config.update`](https://eriknovak.github.io/datachart/dev/references/config/#datachart.config.Config.update) or in your own theme. The [Themes guide](https://eriknovak.github.io/datachart/dev/how-to-guides/styling/themes/#rounding-bars-and-heatmap-tiles) shows them on a chart.
+
+| Key                          | Typing                                                                                                                          | What it rounds                                                                                                                                                                                                                                                                                      |
+| ---------------------------- | ------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `plot_bar_corner_radius`     | [`BarStyleAttrs`](https://eriknovak.github.io/datachart/dev/references/charts/barchart/#datachart.typings.BarStyleAttrs)        | the data end of every bar of [`BarChart`](https://eriknovak.github.io/datachart/dev/references/charts/barchart/index.md) and [`PyramidChart`](https://eriknovak.github.io/datachart/dev/references/charts/pyramidchart/index.md), the end away from the baseline; in a stack only the outer segment |
+| `plot_heatmap_corner_radius` | [`HeatmapStyleAttrs`](https://eriknovak.github.io/datachart/dev/references/charts/heatmap/#datachart.typings.HeatmapStyleAttrs) | each [`Heatmap`](https://eriknovak.github.io/datachart/dev/references/charts/heatmap/index.md) cell, drawn as a tile; the tiles sit `plot_heatmap_edge_width` apart, in place of the cell borders                                                                                                   |
+
+A radius larger than the mark shrinks to fit it: half a bar's width or its length, half a tile's shorter side. Lollipop bars, histograms, gantt bars and calendar heatmaps keep square corners, and legend swatches stay square.
+
 ## Deriving a Theme
 
 ### datachart.themes.derive_theme

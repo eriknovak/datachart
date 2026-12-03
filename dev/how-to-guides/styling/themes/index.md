@@ -2,15 +2,16 @@
 
 A theme is the complete set of style attributes the charts read when they are built: the palettes, the fonts, the axes furniture, and the per-chart defaults, one value per key of [StyleAttrs](https://eriknovak.github.io/datachart/dev/references/typings/#datachart.typings.StyleAttrs). The package ships fourteen predefined themes, each named for its visual trait; the [Theme Gallery](https://eriknovak.github.io/datachart/dev/how-to-guides/styling/theme-gallery/index.md) shows their color swatches and signature charts, grouped by use. Themes are applied and built through the global [config](https://eriknovak.github.io/datachart/dev/references/config/index.md) instance:
 
-| Task                                     | Method                              | Section                                                               |
-| ---------------------------------------- | ----------------------------------- | --------------------------------------------------------------------- |
-| Switch the look of every chart           | `set_theme`, `list_themes`          | [Applying a Theme](#applying-a-theme)                                 |
-| Switch it for one block only             | `using_theme`                       | [Applying a Theme](#applying-a-theme)                                 |
-| Read and change single attributes        | `config[...]`, `update`, `override` | [What a Theme Controls](#what-a-theme-controls)                       |
-| Make your own theme switchable by name   | `register_theme`                    | [Building Your Own Theme](#building-your-own-theme)                   |
-| Recolour a theme from a colormap         | `derive_theme`                      | [Deriving a Theme from a Colormap](#deriving-a-theme-from-a-colormap) |
-| Share a theme as a file and load it back | `save_theme`, `load_theme`          | [Sharing a Theme](#sharing-a-theme)                                   |
-| Return to the default theme              | `reset`                             | [Applying a Theme](#applying-a-theme)                                 |
+| Task                                     | Method                                                 | Section                                                               |
+| ---------------------------------------- | ------------------------------------------------------ | --------------------------------------------------------------------- |
+| Switch the look of every chart           | `set_theme`, `list_themes`                             | [Applying a Theme](#applying-a-theme)                                 |
+| Switch it for one block only             | `using_theme`                                          | [Applying a Theme](#applying-a-theme)                                 |
+| Read and change single attributes        | `config[...]`, `update`, `override`                    | [What a Theme Controls](#what-a-theme-controls)                       |
+| Round bar ends and heatmap cells         | `plot_bar_corner_radius`, `plot_heatmap_corner_radius` | [Rounding Bars and Heatmap Tiles](#rounding-bars-and-heatmap-tiles)   |
+| Make your own theme switchable by name   | `register_theme`                                       | [Building Your Own Theme](#building-your-own-theme)                   |
+| Recolour a theme from a colormap         | `derive_theme`                                         | [Deriving a Theme from a Colormap](#deriving-a-theme-from-a-colormap) |
+| Share a theme as a file and load it back | `save_theme`, `load_theme`                             | [Sharing a Theme](#sharing-a-theme)                                   |
+| Return to the default theme              | `reset`                                                | [Applying a Theme](#applying-a-theme)                                 |
 
 ```
 from datachart.config import config
@@ -99,6 +100,43 @@ from datachart.constants import TITLE_ALIGN
 
 with config.override(font_title_alignment=TITLE_ALIGN.CENTER):
     demo().show()
+```
+
+## Rounding Bars and Heatmap Tiles
+
+Infographics and slides often draw bars with rounded ends and heatmaps as rounded tiles with gaps between them. Two attributes give a theme that look; both are `None` in every predefined theme, which draws square corners. `plot_bar_corner_radius` rounds the data end of every bar of a [Bar Chart](https://eriknovak.github.io/datachart/dev/how-to-guides/charts/barchart/index.md) or a [Pyramid Chart](https://eriknovak.github.io/datachart/dev/how-to-guides/charts/pyramidchart/index.md), the end away from the baseline, so the bars still sit flat on the axis; in a stack only the outer segment rounds. `plot_heatmap_corner_radius` draws each [Heatmap](https://eriknovak.github.io/datachart/dev/how-to-guides/charts/heatmap/index.md) cell as a rounded tile, and `plot_heatmap_edge_width` then sets the gap between the tiles in place of the cell borders.
+
+Both radii are in points, so the corners keep their size at any figure size or resolution. A radius larger than the mark shrinks to fit it: a thin bar ends in a half-round, and a short bar rounds to its length. Legend swatches stay square. The three keys below make a theme of their own, registered as [Building Your Own Theme](#building-your-own-theme) explains, so every chart drawn under it takes the look. This figure swaps the line chart for a heatmap, so its chart code is shown:
+
+```
+from datachart.charts import Heatmap
+
+ROUNDED = {
+    "plot_bar_corner_radius": 6,
+    "plot_heatmap_corner_radius": 5,
+    "plot_heatmap_edge_width": 3,
+}
+
+config.register_theme("rounded", ROUNDED)
+
+with config.using_theme("rounded"):
+    bars = BarChart(
+        data=REVENUE,
+        subtitle=REGIONS,
+        title="Revenue by quarter",
+        ylabel="M€",
+        show_legend=True,
+    )
+    tiles = Heatmap(
+        data={
+            "z": [[round(record["y"]) for record in region] for region in REVENUE],
+            "x": QUARTERS,
+            "y": REGIONS,
+        },
+        title="Revenue by region and quarter",
+        show_values=True,
+    )
+    Grid([[bars, tiles]], figsize=(9, 3.2)).show()
 ```
 
 ## Building Your Own Theme

@@ -239,19 +239,20 @@ Bases: `TypedDict`
 
 The typing for the bar chart style.
 
-| ATTRIBUTE                 | DESCRIPTION                                              |
-| ------------------------- | -------------------------------------------------------- |
-| `plot_bar_color`          | The bar color. **TYPE:** \`str                           |
-| `plot_bar_alpha`          | The alpha value of the bar. **TYPE:** \`float            |
-| `plot_bar_width`          | The width of the bar. **TYPE:** \`int                    |
-| `plot_bar_zorder`         | The zorder of the bar. **TYPE:** \`int                   |
-| `plot_bar_hatch`          | The hatch style of the bar. **TYPE:** \`HATCH_STYLE      |
-| `plot_bar_edge_width`     | The edge width of the bar. **TYPE:** \`int               |
-| `plot_bar_edge_color`     | The edge color of the bar. **TYPE:** \`str               |
-| `plot_bar_error_color`    | The color of the error line of the bar. **TYPE:** \`str  |
-| `plot_bar_stem_width`     | The line width of a lollipop's stem. **TYPE:** \`int     |
-| `plot_bar_dot_size`       | The size of a lollipop's dot, in points. **TYPE:** \`int |
-| `plot_bar_dot_edge_width` | The edge width of a lollipop's dot. **TYPE:** \`int      |
+| ATTRIBUTE                 | DESCRIPTION                                                                                                                                                                                                                         |
+| ------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `plot_bar_color`          | The bar color. **TYPE:** \`str                                                                                                                                                                                                      |
+| `plot_bar_alpha`          | The alpha value of the bar. **TYPE:** \`float                                                                                                                                                                                       |
+| `plot_bar_width`          | The width of the bar. **TYPE:** \`int                                                                                                                                                                                               |
+| `plot_bar_zorder`         | The zorder of the bar. **TYPE:** \`int                                                                                                                                                                                              |
+| `plot_bar_hatch`          | The hatch style of the bar. **TYPE:** \`HATCH_STYLE                                                                                                                                                                                 |
+| `plot_bar_edge_width`     | The edge width of the bar. **TYPE:** \`int                                                                                                                                                                                          |
+| `plot_bar_edge_color`     | The edge color of the bar. **TYPE:** \`str                                                                                                                                                                                          |
+| `plot_bar_corner_radius`  | The radius of the corners at a bar's data end, the end away from the baseline, in points; None or 0 draws square ends. Only the outer segment of a stack rounds, and the radius shrinks to fit a short or thin bar. **TYPE:** \`int |
+| `plot_bar_error_color`    | The color of the error line of the bar. **TYPE:** \`str                                                                                                                                                                             |
+| `plot_bar_stem_width`     | The line width of a lollipop's stem. **TYPE:** \`int                                                                                                                                                                                |
+| `plot_bar_dot_size`       | The size of a lollipop's dot, in points. **TYPE:** \`int                                                                                                                                                                            |
+| `plot_bar_dot_edge_width` | The edge width of a lollipop's dot. **TYPE:** \`int                                                                                                                                                                                 |
 
 ## Constants
 

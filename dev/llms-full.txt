@@ -19192,15 +19192,16 @@ The styling guides cover everything that controls how charts look: the predefine
 
 A theme is the complete set of style attributes the charts read when they are built: the palettes, the fonts, the axes furniture, and the per-chart defaults, one value per key of [StyleAttrs](https://eriknovak.github.io/datachart/dev/references/typings/#datachart.typings.StyleAttrs). The package ships fourteen predefined themes, each named for its visual trait; the [Theme Gallery](https://eriknovak.github.io/datachart/dev/how-to-guides/styling/theme-gallery/index.md) shows their color swatches and signature charts, grouped by use. Themes are applied and built through the global [config](https://eriknovak.github.io/datachart/dev/references/config/index.md) instance:
 
-| Task                                     | Method                              | Section                                                               |
-| ---------------------------------------- | ----------------------------------- | --------------------------------------------------------------------- |
-| Switch the look of every chart           | `set_theme`, `list_themes`          | [Applying a Theme](#applying-a-theme)                                 |
-| Switch it for one block only             | `using_theme`                       | [Applying a Theme](#applying-a-theme)                                 |
-| Read and change single attributes        | `config[...]`, `update`, `override` | [What a Theme Controls](#what-a-theme-controls)                       |
-| Make your own theme switchable by name   | `register_theme`                    | [Building Your Own Theme](#building-your-own-theme)                   |
-| Recolour a theme from a colormap         | `derive_theme`                      | [Deriving a Theme from a Colormap](#deriving-a-theme-from-a-colormap) |
-| Share a theme as a file and load it back | `save_theme`, `load_theme`          | [Sharing a Theme](#sharing-a-theme)                                   |
-| Return to the default theme              | `reset`                             | [Applying a Theme](#applying-a-theme)                                 |
+| Task                                     | Method                                                 | Section                                                               |
+| ---------------------------------------- | ------------------------------------------------------ | --------------------------------------------------------------------- |
+| Switch the look of every chart           | `set_theme`, `list_themes`                             | [Applying a Theme](#applying-a-theme)                                 |
+| Switch it for one block only             | `using_theme`                                          | [Applying a Theme](#applying-a-theme)                                 |
+| Read and change single attributes        | `config[...]`, `update`, `override`                    | [What a Theme Controls](#what-a-theme-controls)                       |
+| Round bar ends and heatmap cells         | `plot_bar_corner_radius`, `plot_heatmap_corner_radius` | [Rounding Bars and Heatmap Tiles](#rounding-bars-and-heatmap-tiles)   |
+| Make your own theme switchable by name   | `register_theme`                                       | [Building Your Own Theme](#building-your-own-theme)                   |
+| Recolour a theme from a colormap         | `derive_theme`                                         | [Deriving a Theme from a Colormap](#deriving-a-theme-from-a-colormap) |
+| Share a theme as a file and load it back | `save_theme`, `load_theme`                             | [Sharing a Theme](#sharing-a-theme)                                   |
+| Return to the default theme              | `reset`                                                | [Applying a Theme](#applying-a-theme)                                 |
 
 ```
 from datachart.config import config
@@ -19289,6 +19290,43 @@ from datachart.constants import TITLE_ALIGN
 
 with config.override(font_title_alignment=TITLE_ALIGN.CENTER):
     demo().show()
+```
+
+## Rounding Bars and Heatmap Tiles
+
+Infographics and slides often draw bars with rounded ends and heatmaps as rounded tiles with gaps between them. Two attributes give a theme that look; both are `None` in every predefined theme, which draws square corners. `plot_bar_corner_radius` rounds the data end of every bar of a [Bar Chart](https://eriknovak.github.io/datachart/dev/how-to-guides/charts/barchart/index.md) or a [Pyramid Chart](https://eriknovak.github.io/datachart/dev/how-to-guides/charts/pyramidchart/index.md), the end away from the baseline, so the bars still sit flat on the axis; in a stack only the outer segment rounds. `plot_heatmap_corner_radius` draws each [Heatmap](https://eriknovak.github.io/datachart/dev/how-to-guides/charts/heatmap/index.md) cell as a rounded tile, and `plot_heatmap_edge_width` then sets the gap between the tiles in place of the cell borders.
+
+Both radii are in points, so the corners keep their size at any figure size or resolution. A radius larger than the mark shrinks to fit it: a thin bar ends in a half-round, and a short bar rounds to its length. Legend swatches stay square. The three keys below make a theme of their own, registered as [Building Your Own Theme](#building-your-own-theme) explains, so every chart drawn under it takes the look. This figure swaps the line chart for a heatmap, so its chart code is shown:
+
+```
+from datachart.charts import Heatmap
+
+ROUNDED = {
+    "plot_bar_corner_radius": 6,
+    "plot_heatmap_corner_radius": 5,
+    "plot_heatmap_edge_width": 3,
+}
+
+config.register_theme("rounded", ROUNDED)
+
+with config.using_theme("rounded"):
+    bars = BarChart(
+        data=REVENUE,
+        subtitle=REGIONS,
+        title="Revenue by quarter",
+        ylabel="M€",
+        show_legend=True,
+    )
+    tiles = Heatmap(
+        data={
+            "z": [[round(record["y"]) for record in region] for region in REVENUE],
+            "x": QUARTERS,
+            "y": REGIONS,
+        },
+        title="Revenue by region and quarter",
+        show_values=True,
+    )
+    Grid([[bars, tiles]], figsize=(9, 3.2)).show()
 ```
 
 ## Building Your Own Theme
@@ -23982,19 +24020,20 @@ Bases: `TypedDict`
 
 The typing for the bar chart style.
 
-| ATTRIBUTE                 | DESCRIPTION                                              |
-| ------------------------- | -------------------------------------------------------- |
-| `plot_bar_color`          | The bar color. **TYPE:** \`str                           |
-| `plot_bar_alpha`          | The alpha value of the bar. **TYPE:** \`float            |
-| `plot_bar_width`          | The width of the bar. **TYPE:** \`int                    |
-| `plot_bar_zorder`         | The zorder of the bar. **TYPE:** \`int                   |
-| `plot_bar_hatch`          | The hatch style of the bar. **TYPE:** \`HATCH_STYLE      |
-| `plot_bar_edge_width`     | The edge width of the bar. **TYPE:** \`int               |
-| `plot_bar_edge_color`     | The edge color of the bar. **TYPE:** \`str               |
-| `plot_bar_error_color`    | The color of the error line of the bar. **TYPE:** \`str  |
-| `plot_bar_stem_width`     | The line width of a lollipop's stem. **TYPE:** \`int     |
-| `plot_bar_dot_size`       | The size of a lollipop's dot, in points. **TYPE:** \`int |
-| `plot_bar_dot_edge_width` | The edge width of a lollipop's dot. **TYPE:** \`int      |
+| ATTRIBUTE                 | DESCRIPTION                                                                                                                                                                                                                         |
+| ------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `plot_bar_color`          | The bar color. **TYPE:** \`str                                                                                                                                                                                                      |
+| `plot_bar_alpha`          | The alpha value of the bar. **TYPE:** \`float                                                                                                                                                                                       |
+| `plot_bar_width`          | The width of the bar. **TYPE:** \`int                                                                                                                                                                                               |
+| `plot_bar_zorder`         | The zorder of the bar. **TYPE:** \`int                                                                                                                                                                                              |
+| `plot_bar_hatch`          | The hatch style of the bar. **TYPE:** \`HATCH_STYLE                                                                                                                                                                                 |
+| `plot_bar_edge_width`     | The edge width of the bar. **TYPE:** \`int                                                                                                                                                                                          |
+| `plot_bar_edge_color`     | The edge color of the bar. **TYPE:** \`str                                                                                                                                                                                          |
+| `plot_bar_corner_radius`  | The radius of the corners at a bar's data end, the end away from the baseline, in points; None or 0 draws square ends. Only the outer segment of a stack rounds, and the radius shrinks to fit a short or thin bar. **TYPE:** \`int |
+| `plot_bar_error_color`    | The color of the error line of the bar. **TYPE:** \`str                                                                                                                                                                             |
+| `plot_bar_stem_width`     | The line width of a lollipop's stem. **TYPE:** \`int                                                                                                                                                                                |
+| `plot_bar_dot_size`       | The size of a lollipop's dot, in points. **TYPE:** \`int                                                                                                                                                                            |
+| `plot_bar_dot_edge_width` | The edge width of a lollipop's dot. **TYPE:** \`int                                                                                                                                                                                 |
 
 ## Constants
 
@@ -27623,20 +27662,21 @@ Bases: `TypedDict`
 
 The typing for the heatmap chart style.
 
-| ATTRIBUTE                     | DESCRIPTION                                                                                                                                                                                                                                       |
-| ----------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `plot_heatmap_cmap`           | The color map of the heatmap (palette name, single color, list of hex colors, or colormap). **TYPE:** \`str                                                                                                                                       |
-| `plot_heatmap_cmap_diverging` | The color map a centred norm ("centered" or "twoslope") draws in, in place of plot_heatmap_cmap; a plot_heatmap_cmap set in the chart's own style still wins. A scatter chart's numeric hue under a centred norm draws in it too. **TYPE:** \`str |
-| `plot_heatmap_alpha`          | The alpha value of the heatmap. **TYPE:** \`float                                                                                                                                                                                                 |
-| `plot_heatmap_font_size`      | The font size of the heatmap. **TYPE:** \`int                                                                                                                                                                                                     |
-| `plot_heatmap_font_color`     | The font color of the heatmap. **TYPE:** \`str                                                                                                                                                                                                    |
-| `plot_heatmap_font_style`     | The font style of the heatmap. **TYPE:** \`FONT_STYLE                                                                                                                                                                                             |
-| `plot_heatmap_font_weight`    | The font weight of the heatmap. **TYPE:** \`FONT_WEIGHT                                                                                                                                                                                           |
-| `plot_heatmap_frame_color`    | The color of the frame always drawn around heatmap axes. **TYPE:** \`str                                                                                                                                                                          |
-| `plot_heatmap_edge_width`     | The width of the borders drawn between the cells (0 draws none). **TYPE:** \`int                                                                                                                                                                  |
-| `plot_heatmap_edge_color`     | The color of the borders drawn between the cells. **TYPE:** \`str                                                                                                                                                                                 |
-| `plot_heatmap_missing_color`  | The face color of the cells with no data (None, NaN or inf values); None leaves the face transparent. **TYPE:** \`str                                                                                                                             |
-| `plot_heatmap_missing_hatch`  | The hatch pattern of the cells with no data (an empty string counts as None), drawn in the cell border color (plot_heatmap_edge_color); both missing keys None draw no such cells. **TYPE:** \`str                                                |
+| ATTRIBUTE                     | DESCRIPTION                                                                                                                                                                                                                                                                                          |
+| ----------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `plot_heatmap_cmap`           | The color map of the heatmap (palette name, single color, list of hex colors, or colormap). **TYPE:** \`str                                                                                                                                                                                          |
+| `plot_heatmap_cmap_diverging` | The color map a centred norm ("centered" or "twoslope") draws in, in place of plot_heatmap_cmap; a plot_heatmap_cmap set in the chart's own style still wins. A scatter chart's numeric hue under a centred norm draws in it too. **TYPE:** \`str                                                    |
+| `plot_heatmap_alpha`          | The alpha value of the heatmap. **TYPE:** \`float                                                                                                                                                                                                                                                    |
+| `plot_heatmap_font_size`      | The font size of the heatmap. **TYPE:** \`int                                                                                                                                                                                                                                                        |
+| `plot_heatmap_font_color`     | The font color of the heatmap. **TYPE:** \`str                                                                                                                                                                                                                                                       |
+| `plot_heatmap_font_style`     | The font style of the heatmap. **TYPE:** \`FONT_STYLE                                                                                                                                                                                                                                                |
+| `plot_heatmap_font_weight`    | The font weight of the heatmap. **TYPE:** \`FONT_WEIGHT                                                                                                                                                                                                                                              |
+| `plot_heatmap_frame_color`    | The color of the frame always drawn around heatmap axes. **TYPE:** \`str                                                                                                                                                                                                                             |
+| `plot_heatmap_edge_width`     | The width of the borders drawn between the cells (0 draws none). **TYPE:** \`int                                                                                                                                                                                                                     |
+| `plot_heatmap_edge_color`     | The color of the borders drawn between the cells. **TYPE:** \`str                                                                                                                                                                                                                                    |
+| `plot_heatmap_corner_radius`  | The radius of each cell's corners, in points; None or 0 draws square cells. Set, each cell draws as a rounded tile and the tiles sit plot_heatmap_edge_width apart, so the gaps show the axes face in place of the cell borders; the radius shrinks to half the tile's shorter side. **TYPE:** \`int |
+| `plot_heatmap_missing_color`  | The face color of the cells with no data (None, NaN or inf values); None leaves the face transparent. **TYPE:** \`str                                                                                                                                                                                |
+| `plot_heatmap_missing_hatch`  | The hatch pattern of the cells with no data (an empty string counts as None), drawn in the cell border color (plot_heatmap_edge_color); both missing keys None draw no such cells. **TYPE:** \`str                                                                                                   |
 
 ## Constants
 
@@ -30965,6 +31005,17 @@ Every theme is a complete [`StyleAttrs`](https://eriknovak.github.io/datachart/d
 | **Illustrative**                                         |                                                                                 |                    |
 | [`SKETCH_THEME`](#datachart.themes.SKETCH_THEME)         | hand-drawn: xkcd-style wobble and halo, Comic Neue font                         | `THEME.SKETCH`     |
 | [`QUILL_THEME`](#datachart.themes.QUILL_THEME)           | black ink on white paper, pen-stroked lines, etched fills, IM Fell English font | `THEME.QUILL`      |
+
+## Rounded Corners
+
+Two style keys round the corners of the marks, a look common in infographics and slides. Both take a radius in points, so it holds at any figure size and resolution, and both are `None` in every predefined theme; set them with [`config.update`](https://eriknovak.github.io/datachart/dev/references/config/#datachart.config.Config.update) or in your own theme. The [Themes guide](https://eriknovak.github.io/datachart/dev/how-to-guides/styling/themes/#rounding-bars-and-heatmap-tiles) shows them on a chart.
+
+| Key                          | Typing                                                                                                                          | What it rounds                                                                                                                                                                                                                                                                                      |
+| ---------------------------- | ------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `plot_bar_corner_radius`     | [`BarStyleAttrs`](https://eriknovak.github.io/datachart/dev/references/charts/barchart/#datachart.typings.BarStyleAttrs)        | the data end of every bar of [`BarChart`](https://eriknovak.github.io/datachart/dev/references/charts/barchart/index.md) and [`PyramidChart`](https://eriknovak.github.io/datachart/dev/references/charts/pyramidchart/index.md), the end away from the baseline; in a stack only the outer segment |
+| `plot_heatmap_corner_radius` | [`HeatmapStyleAttrs`](https://eriknovak.github.io/datachart/dev/references/charts/heatmap/#datachart.typings.HeatmapStyleAttrs) | each [`Heatmap`](https://eriknovak.github.io/datachart/dev/references/charts/heatmap/index.md) cell, drawn as a tile; the tiles sit `plot_heatmap_edge_width` apart, in place of the cell borders                                                                                                   |
+
+A radius larger than the mark shrinks to fit it: half a bar's width or its length, half a tile's shorter side. Lollipop bars, histograms, gantt bars and calendar heatmaps keep square corners, and legend swatches stay square.
 
 ## Deriving a Theme
 

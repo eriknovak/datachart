@@ -4068,6 +4068,17 @@
 </li>
       
         <li class="md-nav__item">
+  <a href="#rounded-corners" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Rounded Corners
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
   <a href="#deriving-a-theme" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -4534,6 +4545,17 @@
 </li>
       
         <li class="md-nav__item">
+  <a href="#rounded-corners" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Rounded Corners
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
   <a href="#deriving-a-theme" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -4933,6 +4955,30 @@ applies.</p>
 </tr>
 </tbody>
 </table>
+<h2 id="rounded-corners">Rounded Corners</h2>
+<p>Two style keys round the corners of the marks, a look common in infographics and slides. Both take a radius in points, so it holds at any figure size and resolution, and both are <code>None</code> in every predefined theme; set them with <a href="../config/#datachart.config.Config.update"><code>config.update</code></a> or in your own theme. The <a href="../../how-to-guides/styling/themes/#rounding-bars-and-heatmap-tiles">Themes guide</a> shows them on a chart.</p>
+<table>
+<thead>
+<tr>
+<th style="text-align: left;">Key</th>
+<th style="text-align: left;">Typing</th>
+<th style="text-align: left;">What it rounds</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td style="text-align: left;"><code>plot_bar_corner_radius</code></td>
+<td style="text-align: left;"><a href="../charts/barchart/#datachart.typings.BarStyleAttrs"><code>BarStyleAttrs</code></a></td>
+<td style="text-align: left;">the data end of every bar of <a href="../charts/barchart/"><code>BarChart</code></a> and <a href="../charts/pyramidchart/"><code>PyramidChart</code></a>, the end away from the baseline; in a stack only the outer segment</td>
+</tr>
+<tr>
+<td style="text-align: left;"><code>plot_heatmap_corner_radius</code></td>
+<td style="text-align: left;"><a href="../charts/heatmap/#datachart.typings.HeatmapStyleAttrs"><code>HeatmapStyleAttrs</code></a></td>
+<td style="text-align: left;">each <a href="../charts/heatmap/"><code>Heatmap</code></a> cell, drawn as a tile; the tiles sit <code>plot_heatmap_edge_width</code> apart, in place of the cell borders</td>
+</tr>
+</tbody>
+</table>
+<p>A radius larger than the mark shrinks to fit it: half a bar's width or its length, half a tile's shorter side. Lollipop bars, histograms, gantt bars and calendar heatmaps keep square corners, and legend swatches stay square.</p>
 <h2 id="deriving-a-theme">Deriving a Theme</h2>
 
 
