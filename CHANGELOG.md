@@ -1,3 +1,18 @@
+### datachart-1.2.0 (2026-12-03)
+
+**New Features**
+
+- Every chart, `Panel`, and `Grid` takes a `description`, a quieter line under the title for the measure and unit, and a `caption`, the lowest line of the figure for the source; the layout reserves room for both, they align with the title on the plot area, and grid cells carry their own; the `font_description_*` and `font_caption_*` theme keys style them
+- The `plot_bar_corner_radius` theme key rounds the data end of `BarChart` and `PyramidChart` bars (only the outer segment of a stack), and `plot_heatmap_corner_radius` draws a `Heatmap` as rounded tiles with gaps; both radii are in points and hold at any size and dpi
+- The `plot_overprint` theme key with `OVERPRINT.MULTIPLY` multiplies overlapping fills (area fills and error bands, stacked areas, regression bands, overlay bars, unstacked histograms, ridgelines, scatter matrix density fills) where they cross, whatever the draw order; lines and text stay on top, and PDF and SVG embed the composite as one image
+
+All three are off by default and in every predefined theme, so existing figures look the same.
+
+**Documentation**
+
+- New Figure Text guide on description and caption lines, and new Themes guide sections on rounded corners and overprinting fills
+- The theme reference lists the rounding and overprint keys, and the Bar Chart, Heatmap, and Line Chart guides link to them
+
 ### datachart-1.1.0 (2026-12-02)
 
 **New Features**
