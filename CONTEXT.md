@@ -468,6 +468,18 @@ spine, one per row, under an optional `values_title` heading: a right-aligned
 estimate and a left-aligned `[low, high]` bracket, or the record's `text`.
 _Avoid_: table column, annotation column, side labels
 
+**Critical difference diagram**:
+A ranking (`CriticalDifferenceDiagram`): each model's average rank across
+datasets on one axis, 1 = best, with a tie group bar under it. Drawn from the
+result of a public statistics function, as a bare figure (ADR 0103).
+_Avoid_: CD plot, rank plot, Demšar plot
+
+**Tie group**:
+In a critical difference diagram, a maximal set of models in which no pair
+differs significantly under the post-hoc test. Its members need not be
+neighbours in rank; the bar marks each member with a dot.
+_Avoid_: clique (for the user-facing term), cluster, group block
+
 **End label**:
 A series' label (its `subtitle`) printed beside its first and/or last point in the
 text color with the value-label halo (`show_labels`, with `label_position` a

@@ -11,7 +11,7 @@ title: Stats Module
 
 ## Choosing a Function
 
-Every function takes plain Python lists and returns a number, a pair, or lists ready to feed back into a chart. The groups below match the [Statistics guide](../../how-to-guides/utility/stats.ipynb), which shows each one on a chart.
+Every function takes plain Python lists and returns a number, a pair, or lists ready to feed back into a chart; `critical_difference` takes score records and returns a dictionary. The other groups below match the [Statistics guide](../../how-to-guides/utility/stats.ipynb), which shows each one on a chart.
 
 | I want to…                                     | Use |
 | :--------------------------------------------- | :-- |
@@ -21,6 +21,7 @@ Every function takes plain Python lists and returns a number, a pair, or lists r
 | how two variables move together                | [`pearson`](#datachart.utils.stats.pearson), [`spearman`](#datachart.utils.stats.spearman) |
 | a trend line                                   | [`linear_fit`](#datachart.utils.stats.linear_fit) |
 | an interval around a statistic                 | [`bootstrap_ci`](#datachart.utils.stats.bootstrap_ci) |
+| which models differ over many datasets         | [`critical_difference`](#datachart.utils.stats.critical_difference) |
 | bins for a histogram                           | [`histogram`](#datachart.utils.stats.histogram) |
 | a smoothed series                              | [`rolling_mean`](#datachart.utils.stats.rolling_mean), [`ewma`](#datachart.utils.stats.ewma), [`loess`](#datachart.utils.stats.loess) |
 | a density curve or surface                     | [`kde1d`](#datachart.utils.stats.kde1d), [`kde2d`](#datachart.utils.stats.kde2d) |
@@ -59,6 +60,14 @@ Every function takes plain Python lists and returns a number, a pair, or lists r
 ## Confidence Intervals
 
 ::: datachart.utils.stats.bootstrap_ci
+
+## Rank Comparisons
+
+`critical_difference` returns the numbers behind a critical difference diagram: each model's average rank over the datasets, the Friedman test, the pairwise post-hoc p-values, and the tie groups of models that do not differ significantly.
+
+::: datachart.utils.stats.critical_difference
+::: datachart.typings.CriticalDifferenceRecordAttrs
+::: datachart.typings.CriticalDifferenceResult
 
 ## Binning
 

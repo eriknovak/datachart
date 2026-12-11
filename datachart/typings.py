@@ -71,6 +71,8 @@ __all__ = [
     "ColorbarSettingAttrs",
     "ContourDataAttrs",
     "ContourStyleAttrs",
+    "CriticalDifferenceRecordAttrs",
+    "CriticalDifferenceResult",
     "DLineSettingAttrs",
     "DLineStyleAttrs",
     "DumbbellRecordAttrs",
@@ -2236,6 +2238,49 @@ class ForestRecordAttrs(TypedDict):
     group: NotRequired[Optional[str]]
     text: NotRequired[Optional[str]]
     emphasis: NotRequired[Optional[Union[EMPHASIS, str]]]
+
+
+# ================================================
+# Critical Difference Attributes
+# ================================================
+
+
+class CriticalDifferenceRecordAttrs(TypedDict):
+    """One score of the critical difference diagram: a model on a dataset.
+
+    Attributes:
+        label (str): The name of the model.
+        dataset (str): The name of the dataset the model was scored on.
+        value (Union[int, float, None]): The model's score on the dataset; `None`, NaN or an infinity marks it missing, which drops the dataset.
+
+    """
+
+    label: str
+    dataset: str
+    value: Union[int, float, None]
+
+
+class CriticalDifferenceResult(TypedDict):
+    """The result of `critical_difference`: the ranks and the tests behind them.
+
+    Attributes:
+        ranks (Dict[str, float]): The average rank of each model over the datasets used, 1 = best, ordered best first.
+        n_datasets (int): The number of datasets used, after the incomplete ones were dropped.
+        friedman_statistic (float): The Friedman chi-square statistic over all models.
+        friedman_p (float): The p-value of the Friedman test.
+        p_values (Dict[Tuple[str, str], float]): The post-hoc p-value of each model pair, keyed by the two labels with the better-ranked model first; Holm-adjusted for the Wilcoxon test.
+        groups (List[List[str]]): The tie groups: each a maximal set of models in which no pair differs significantly, sorted by rank, the groups ordered by their best member. A model in no group differs from every other one.
+        critical_distance (Optional[float]): The Nemenyi critical distance in average ranks; `None` for the Wilcoxon test.
+
+    """
+
+    ranks: Dict[str, float]
+    n_datasets: int
+    friedman_statistic: float
+    friedman_p: float
+    p_values: Dict[Tuple[str, str], float]
+    groups: List[List[str]]
+    critical_distance: Optional[float]
 
 
 # ================================================

@@ -8,15 +8,28 @@ over the finite values, and a pair with a missing half is left out.
 
 """
 
+import itertools
+import warnings
 from datetime import datetime, timezone
 from numbers import Real
-from typing import Any, Callable, Dict, List, Optional, Tuple, Union
+from typing import (
+    Any,
+    Callable,
+    Dict,
+    List,
+    Literal,
+    Optional,
+    Tuple,
+    Union,
+    get_args,
+)
 
 import matplotlib.dates as mdates
 import numpy as np
 from matplotlib.mlab import GaussianKDE
 
 from ..constants import BANDWIDTH
+from ..typings import CriticalDifferenceRecordAttrs, CriticalDifferenceResult
 from ._internal.validate import is_missing, validate_bandwidth
 
 __all__ = [
@@ -37,6 +50,7 @@ __all__ = [
     "spearman",
     "linear_fit",
     "bootstrap_ci",
+    "critical_difference",
     "histogram",
     "rolling_mean",
     "ewma",
@@ -668,6 +682,236 @@ def bootstrap_ci(
         float(result.confidence_interval.low),
         float(result.confidence_interval.high),
     )
+
+
+# ================================================
+# Rank comparisons
+# ================================================
+
+CDTest = Literal["wilcoxon", "nemenyi"]
+CD_TESTS = get_args(CDTest)
+# the friedman test needs three models; a rank needs two datasets to average
+CD_MIN_MODELS = 3
+CD_MIN_DATASETS = 2
+
+
+def critical_difference(
+    data: List[CriticalDifferenceRecordAttrs],
+    test: CDTest = "wilcoxon",
+    alpha: float = 0.05,
+    higher_is_better: bool = True,
+) -> CriticalDifferenceResult:
+    """Ranks models over many datasets and finds those that do not differ.
+
+    The statistics behind a critical difference diagram. The models are
+    ranked within each dataset (1 = best, tied scores share the average
+    rank) and each model's ranks are averaged over the datasets. The
+    Friedman test asks whether any model differs at all; a post-hoc test
+    then compares every pair:
+
+    - `"wilcoxon"`: a two-sided Wilcoxon signed-rank test per pair, its
+      p-values adjusted with Holm's step-down method. A pair differs when its
+      adjusted p-value is below `alpha`.
+    - `"nemenyi"`: Demšar's critical distance. A pair differs when its
+      average ranks are at least the critical distance apart.
+
+    A tie group is a maximal set of models in which no pair differs. Its
+    members need not be neighbours in rank: a model ranked between two tied
+    models can differ from both. When the Friedman test is not significant,
+    the result holds one tie group of all models.
+
+    Examples:
+        >>> from datachart.utils.stats import critical_difference
+        >>> scores = {"A": [0.90, 0.80, 0.85], "B": [0.70, 0.75, 0.72],
+        ...           "C": [0.60, 0.65, 0.62]}
+        >>> records = [
+        ...     {"label": model, "dataset": f"d{n}", "value": value}
+        ...     for model, values in scores.items()
+        ...     for n, value in enumerate(values)
+        ... ]
+        >>> critical_difference(records)["ranks"]
+        {'A': 1.0, 'B': 2.0, 'C': 3.0}
+
+    Args:
+        data: The scores, one record per model and dataset, with the keys
+            `label` (the model), `dataset`, and `value`. A dataset that
+            lacks a score for any model is dropped with one warning.
+        test: The post-hoc test, `"wilcoxon"` or `"nemenyi"`.
+        alpha: The significance level, strictly between 0 and 1.
+        higher_is_better: Whether a higher score ranks better; set it to
+            `False` for errors or losses.
+
+    Returns:
+        The average ranks, the number of datasets used, the Friedman
+        statistic and p-value, the pairwise p-values, the tie groups, and
+        the critical distance (Nemenyi only).
+
+    Raises:
+        ValueError: If a record lacks a key, a model and dataset pair
+            repeats, `test` or `alpha` is invalid, or fewer than three models
+            or two complete datasets remain.
+    """
+    from scipy import stats as scipy_stats
+
+    # validate the parameters
+    if test not in CD_TESTS:
+        raise ValueError(f"The `test` must be one of {CD_TESTS}, got {test!r}.")
+    if not 0 < alpha < 1:
+        raise ValueError(f"The `alpha` must be strictly between 0 and 1, got {alpha}.")
+
+    # build the dataset-by-model score table
+    labels, scores, datasets = _score_table(data)
+    complete = [d for d in datasets if all(m in scores[d] for m in labels)]
+    dropped = [d for d in datasets if d not in complete]
+    if dropped:
+        warnings.warn(
+            f"critical_difference dropped {len(dropped)} dataset(s) missing a "
+            f"score for some model: {', '.join(map(str, dropped))}.",
+            UserWarning,
+            stacklevel=2,
+        )
+    k, n = len(labels), len(complete)
+    if k < CD_MIN_MODELS or n < CD_MIN_DATASETS:
+        raise ValueError(
+            f"critical_difference needs at least {CD_MIN_MODELS} models and "
+            f"{CD_MIN_DATASETS} complete datasets; got {k} models and {n} "
+            "complete datasets."
+        )
+    table = np.array([[scores[d][m] for m in labels] for d in complete], dtype=float)
+    column = dict(zip(labels, table.T))
+
+    # rank within each dataset and average over the datasets
+    sign = -1.0 if higher_is_better else 1.0
+    ranks = np.vstack([scipy_stats.rankdata(sign * row) for row in table])
+    average = dict(zip(labels, ranks.mean(axis=0)))
+    models = sorted(labels, key=lambda m: (average[m], str(m)))
+
+    # the friedman test over all models
+    friedman = scipy_stats.friedmanchisquare(*table.T)
+
+    # the post-hoc test of every pair, the better-ranked model first
+    pairs = list(itertools.combinations(models, 2))
+    if test == "wilcoxon":
+        p_values = _holm([_wilcoxon(column[a], column[b]) for a, b in pairs])
+        tied = [pair for pair, p in zip(pairs, p_values) if p >= alpha]
+        critical_distance = None
+    else:
+        spread = np.sqrt(k * (k + 1) / (6 * n))
+        q_alpha = scipy_stats.studentized_range.ppf(1 - alpha, k, np.inf) / np.sqrt(2)
+        critical_distance = float(q_alpha * spread)
+        gaps = [abs(average[a] - average[b]) for a, b in pairs]
+        # the nemenyi p-value: the studentized range tail at the scaled gap
+        p_values = [
+            float(
+                scipy_stats.studentized_range.sf(gap / spread * np.sqrt(2), k, np.inf)
+            )
+            for gap in gaps
+        ]
+        tied = [pair for pair, gap in zip(pairs, gaps) if gap < critical_distance]
+
+    # the tie groups: maximal cliques of the pairs that do not differ
+    # a nan p-value (every model tied on every dataset) counts as not significant
+    if not friedman.pvalue < alpha:
+        warnings.warn(
+            f"The Friedman test p = {friedman.pvalue:.3g} is not below alpha = "
+            f"{alpha}: no model differs, so the result holds one tie group of "
+            "all models.",
+            UserWarning,
+            stacklevel=2,
+        )
+        groups = [list(models)]
+    else:
+        groups = _tie_groups(models, tied)
+
+    return {
+        "ranks": {m: float(average[m]) for m in models},
+        "n_datasets": n,
+        "friedman_statistic": float(friedman.statistic),
+        "friedman_p": float(friedman.pvalue),
+        "p_values": dict(zip(pairs, p_values)),
+        "groups": groups,
+        "critical_distance": critical_distance,
+    }
+
+
+def _score_table(
+    data: List[CriticalDifferenceRecordAttrs],
+) -> Tuple[List[Any], Dict[Any, Dict[Any, float]], List[Any]]:
+    """The models and datasets in first-seen order, and each dataset's present scores."""
+
+    models, datasets, scores, seen = [], [], {}, set()
+    for index, record in enumerate(data):
+        for key in ("label", "dataset", "value"):
+            if key not in record:
+                raise ValueError(
+                    f"critical_difference record {index} lacks the key {key!r}."
+                )
+        model, dataset, value = record["label"], record["dataset"], record["value"]
+        if (model, dataset) in seen:
+            raise ValueError(
+                f"critical_difference got two scores for model {model!r} on dataset {dataset!r}."
+            )
+        seen.add((model, dataset))
+        if model not in models:
+            models.append(model)
+        if dataset not in scores:
+            datasets.append(dataset)
+            scores[dataset] = {}
+        if not is_missing(value):
+            scores[dataset][model] = float(value)
+    return models, scores, datasets
+
+
+def _wilcoxon(a: np.ndarray, b: np.ndarray) -> float:
+    """The two-sided Wilcoxon signed-rank p-value of a pair, Pratt's zero handling."""
+
+    from scipy import stats as scipy_stats
+
+    # identical columns give no evidence of a difference; scipy divides 0/0
+    if np.array_equal(a, b):
+        return 1.0
+    return float(scipy_stats.wilcoxon(a, b, zero_method="pratt").pvalue)
+
+
+def _holm(p_values: List[float]) -> List[float]:
+    """Holm's step-down adjustment of the p-values, in their input order."""
+
+    m = len(p_values)
+    order = np.argsort(p_values, kind="stable")
+    scaled = (m - np.arange(m)) * np.asarray(p_values)[order]
+    adjusted = np.empty(m)
+    adjusted[order] = np.minimum(1.0, np.maximum.accumulate(scaled))
+    return [float(p) for p in adjusted]
+
+
+def _tie_groups(models: List[Any], tied: List[Tuple[Any, Any]]) -> List[List[Any]]:
+    """The maximal cliques of the tied pairs, each in rank order, singletons dropped.
+
+    A Bron–Kerbosch search with pivoting; `models` is in rank order.
+    """
+
+    neighbours = {m: set() for m in models}
+    for a, b in tied:
+        neighbours[a].add(b)
+        neighbours[b].add(a)
+    rank = {m: i for i, m in enumerate(models)}
+    found = []
+
+    def expand(clique: set, candidates: set, excluded: set) -> None:
+        if not candidates and not excluded:
+            if len(clique) > 1:
+                found.append(sorted(clique, key=rank.get))
+            return
+        pivot = max(
+            candidates | excluded, key=lambda m: len(candidates & neighbours[m])
+        )
+        for m in list(candidates - neighbours[pivot]):
+            expand(clique | {m}, candidates & neighbours[m], excluded & neighbours[m])
+            candidates = candidates - {m}
+            excluded = excluded | {m}
+
+    expand(set(), set(models), set())
+    return sorted(found, key=lambda group: [rank[m] for m in group])
 
 
 # ================================================
