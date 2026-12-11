@@ -281,6 +281,23 @@ BASE_THEME: StyleAttrs = {
     "plot_forest_rule_color": "#BDBDBD",
     "plot_forest_rule_width": 0.6,
     "plot_forest_value_gap": 10,
+    # plot critical difference style (ADR 0103); None colors follow the
+    # theme: the axis its spines, the names its text, the tie groups its
+    # first series color, the dot edges its ground
+    "plot_cd_axis_color": None,
+    "plot_cd_axis_width": 1.0,
+    "plot_cd_tick_length": 5,
+    "plot_cd_name_size": None,
+    "plot_cd_name_color": None,
+    "plot_cd_line_color": None,
+    "plot_cd_line_width": 0.8,
+    "plot_cd_group_color": None,
+    "plot_cd_group_width": 4,
+    "plot_cd_dot_size": 6,
+    "plot_cd_dot_edge_color": None,
+    "plot_cd_dot_edge_width": 1.0,
+    "plot_cd_distance_color": None,
+    "plot_cd_distance_width": 1.2,
     # value label style, shared by every chart that prints values (ADR 0033)
     "plot_value_fontsize": 10.5,
     "plot_value_color": "#000000",
