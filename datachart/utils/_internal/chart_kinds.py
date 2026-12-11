@@ -53,6 +53,7 @@ from .layers import (
     HexbinLayer,
     ImageLayer,
     BasemapLayer,
+    CriticalDifferenceLayer,
     ParallelCoordsLayer,
     RadialLayer,
     SankeyLayer,
@@ -60,6 +61,7 @@ from .layers import (
     NetworkLayer,
     RADIAL_LAYER_TYPES,
     build_raincloud_layers,
+    cd_figure_height,
     cluster_heatmap_charts,
     rank_bump_charts,
     sort_dumbbell_charts,
@@ -648,6 +650,32 @@ def _basemap_chart(charts: List[dict], settings: dict) -> Tuple[List[dict], dict
     return [{**chart, "data": data}], settings
 
 
+def _critical_difference_chart(
+    charts: List[dict], settings: dict
+) -> Tuple[List[dict], dict]:
+    """Rank the models once at build, on a figure tall enough for the names (ADR 0103)."""
+
+    from ..stats import critical_difference
+
+    if len(charts) != 1:
+        raise ValueError(
+            "CriticalDifferenceDiagram takes one list of records, got "
+            f"{len(charts)}; compose several diagrams with Grid."
+        )
+    (chart,) = charts
+    higher_is_better = settings.get("higher_is_better")
+    result = critical_difference(
+        chart["data"],
+        test=settings.get("test") or "wilcoxon",
+        alpha=0.05 if settings.get("alpha") is None else settings["alpha"],
+        higher_is_better=True if higher_is_better is None else higher_is_better,
+    )
+    if settings.get("figsize") is None:
+        height = cd_figure_height(result, chart.get("style") or {}, settings)
+        settings = {**settings, "figsize": (FIG_SIZE.DEFAULT[0], height)}
+    return [{**chart, "result": result}], settings
+
+
 # ================================================
 # The table
 # ================================================
@@ -1121,6 +1149,19 @@ _KINDS = (
         rejects=_no_emphasis(
             "SankeyChart", "a Sankey has no series to mute or highlight."
         ),
+        overlayable=False,
+    ),
+    ChartKind(
+        "criticaldifferencediagram",
+        "critical difference diagram",
+        CriticalDifferenceLayer,
+        record_keys=("label", "dataset", "value"),
+        required_keys=("label", "dataset", "value"),
+        position_keys=("label", "dataset"),
+        value_keys=("value",),
+        datasets=DatasetPolicy.SUBPLOT,
+        subplots=False,
+        expand=_critical_difference_chart,
         overlayable=False,
     ),
     ChartKind(

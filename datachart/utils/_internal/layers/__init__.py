@@ -91,6 +91,7 @@ from .grid import (
 from .position import BasemapLayer, DRAW_ZORDER, ImageLayer, draw_zorder_key
 from .parallel import ParallelCoordsLayer, parallel_units
 from .radial import RADIAL_LAYER_TYPES, RadialLayer
+from .ranking import CriticalDifferenceLayer, cd_figure_height
 from .relational import (
     NETWORK_PULL_MAX,
     NETWORK_PULL_MIN,
