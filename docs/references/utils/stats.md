@@ -11,7 +11,7 @@ title: Stats Module
 
 ## Choosing a Function
 
-Every function takes plain Python lists and returns a number, a pair, or lists ready to feed back into a chart; `critical_difference` takes score records and returns a dictionary. The other groups below match the [Statistics guide](../../how-to-guides/utility/stats.ipynb), which shows each one on a chart.
+Every function takes plain Python lists and returns a number, a pair, or lists ready to feed back into a chart; `critical_difference` takes score records and returns a dictionary. The groups below match the [Statistics guide](../../how-to-guides/utility/stats.ipynb), which shows each one on a chart.
 
 | I want to…                                     | Use |
 | :--------------------------------------------- | :-- |

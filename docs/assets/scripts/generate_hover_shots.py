@@ -479,14 +479,15 @@ def criticaldifference():
             for model, accuracies in scores.items()
             for n, accuracy in enumerate(accuracies)
         ],
-        figsize=FIGSIZE,
+        # the diagram needs little height; the rest would stay blank
+        figsize=(FIGSIZE[0], 1.8),
     )
     # drawing settles the positions of the lines
     figure.canvas.draw()
-    elbows = [a for a, _ in figure._hover_targets]
-    # the lowest line, so the annotation keeps clear of the axis
-    xs, ys = min((e.get_data() for e in elbows), key=lambda data: min(data[1]))
-    _hover(figure, figure.axes[0], (xs[1] + xs[2]) / 2, ys[2])
+    # the first line at its rank: the annotation opens to the left of the axis
+    elbow, _ = figure._hover_targets[0]
+    xs, ys = elbow.get_data()
+    _hover(figure, figure.axes[0], xs[0], (ys[0] + ys[1]) / 2)
     _save(figure, "criticaldifference")
 
 
