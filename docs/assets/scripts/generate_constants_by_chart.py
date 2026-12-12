@@ -41,6 +41,7 @@ FAMILIES = [
             "GanttChart",
             "DumbbellChart",
             "ForestChart",
+            "CriticalDifferenceDiagram",
         ],
     ),
     (
@@ -84,6 +85,7 @@ SHOWS = {
     "GanttChart": "A schedule: one bar per task from its start to its end over a date axis.",
     "DumbbellChart": "Two values per category, a dot at each and a connector between them.",
     "ForestChart": "An estimate and its interval per row, judged against a reference band or line.",
+    "CriticalDifferenceDiagram": "Each model's average rank across many datasets, with a bar joining the models whose differences are not significant.",
     "Histogram": "The distribution of one numeric variable, binned.",
     "BoxPlot": "Median, quartiles, whiskers, and outliers per group.",
     "ViolinPlot": "The density profile of each group's distribution.",
@@ -138,13 +140,14 @@ SHARED = {
     "OverlayStyleAttrs",
 }
 # shared style groups a chart's `style` reads, keyed by the parameter that
-# switches the feature on; heatmaps print cell values through their own font
+# switches the feature on; heatmaps and the critical difference diagram print
+# values through their own font
 STYLE_GROUPS = [
     (
         ("show_values",),
         "value labels",
         ["ValueLabelStyleAttrs"],
-        {"Heatmap", "CalendarHeatmap"},
+        {"Heatmap", "CalendarHeatmap", "CriticalDifferenceDiagram"},
     ),
     (("show_area",), "the area fill", ["AreaStyleAttrs"], set()),
     (("show_regression",), "the regression line", ["RegressionStyleAttrs"], set()),

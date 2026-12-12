@@ -63,10 +63,9 @@ Every function takes plain Python lists and returns a number, a pair, or lists r
 
 ## Rank Comparisons
 
-`critical_difference` returns the numbers behind a critical difference diagram: each model's average rank over the datasets, the Friedman test, the pairwise post-hoc p-values, and the tie groups of models that do not differ significantly.
+`critical_difference` returns the numbers behind a critical difference diagram: each model's average rank over the datasets, the Friedman test, the pairwise post-hoc p-values, and the tie groups of models that do not differ significantly. Each record in `data` is a [`CriticalDifferenceRecordAttrs`](../charts/criticaldifferencediagram.md#datachart.typings.CriticalDifferenceRecordAttrs), the same record the [`CriticalDifferenceDiagram`](../charts/criticaldifferencediagram.md) chart takes.
 
 ::: datachart.utils.stats.critical_difference
-::: datachart.typings.CriticalDifferenceRecordAttrs
 ::: datachart.typings.CriticalDifferenceResult
 
 ## Binning

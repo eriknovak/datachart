@@ -28,6 +28,7 @@ from datachart.charts import (
     BumpChart,
     CalendarHeatmap,
     ContourChart,
+    CriticalDifferenceDiagram,
     DumbbellChart,
     ForestChart,
     GanttChart,
@@ -463,6 +464,32 @@ def forest():
     _save(figure, "forest")
 
 
+def criticaldifference():
+    scores = {
+        "Ensemble": [91, 88, 89, 81, 93, 88, 90, 84],
+        "Boosting": [90, 86, 87, 82, 92, 86, 91, 83],
+        "Forest": [88, 84, 88, 79, 90, 87, 88, 82],
+        "SVM": [84, 80, 82, 75, 88, 81, 83, 78],
+        "Linear": [80, 75, 83, 70, 85, 77, 79, 72],
+        "Nearest": [78, 76, 75, 71, 82, 74, 80, 70],
+    }
+    figure = CriticalDifferenceDiagram(
+        data=[
+            {"label": model, "dataset": f"task {n}", "value": accuracy}
+            for model, accuracies in scores.items()
+            for n, accuracy in enumerate(accuracies)
+        ],
+        figsize=FIGSIZE,
+    )
+    # drawing settles the positions of the lines
+    figure.canvas.draw()
+    elbows = [a for a, _ in figure._hover_targets]
+    # the lowest line, so the annotation keeps clear of the axis
+    xs, ys = min((e.get_data() for e in elbows), key=lambda data: min(data[1]))
+    _hover(figure, figure.axes[0], (xs[1] + xs[2]) / 2, ys[2])
+    _save(figure, "criticaldifference")
+
+
 def scattermatrix():
     figure = ScatterMatrix(
         data={
@@ -509,6 +536,7 @@ def main():
         gantt,
         dumbbell,
         forest,
+        criticaldifference,
         radial,
         histogram,
         box,

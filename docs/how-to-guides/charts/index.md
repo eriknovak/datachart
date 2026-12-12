@@ -8,7 +8,7 @@ The [datachart.charts](../../references/charts/index.md) module of the `datachar
 
 The charts are grouped by the question they answer. Each card names a chart, says what it is for, and links to its how-to guide. The chips under the name say how the chart composes with the other charts through the [composition](../composition/index.md) functions:
 
-- <span class="chip">Panel</span> — the chart can be overlaid with other charts in one coordinate space through [Panel](../utility/panel.ipynb). A chart that owns its whole axes (the heatmap, Sankey chart, treemap, network chart, calendar heatmap, and scatter matrix) or draws a mirrored or task axis (the pyramid and gantt charts) cannot, and shows <span class="chip chip-no">Panel</span>. The box, violin, raincloud, and ridgeline plots overlay with other kinds of charts, but a panel holds one dataset of each of these kinds.
+- <span class="chip">Panel</span> — the chart can be overlaid with other charts in one coordinate space through [Panel](../utility/panel.ipynb). A chart that owns its whole axes (the heatmap, Sankey chart, treemap, network chart, calendar heatmap, scatter matrix, and critical difference diagram) or draws a mirrored or task axis (the pyramid and gantt charts) cannot, and shows <span class="chip chip-no">Panel</span>. The box, violin, raincloud, and ridgeline plots overlay with other kinds of charts, but a panel holds one dataset of each of these kinds.
 - <span class="chip">Grid</span> — the chart can take a cell of a combined figure through [Grid](../utility/grid.ipynb). Every chart can.
 
 A finished chart goes further through the [composition](../composition/index.md) guides, the [styling](../styling/index.md) guides, and the [utility](../utility/index.md) guides.
@@ -98,6 +98,14 @@ Values along an axis or across categories: how a quantity moves and how the cate
     An estimate and its interval per row, in named blocks, judged against a margin band or a zero line.
 
     ![A forest chart of five model differences in three groups with an equivalence margin](../../assets/imgs/gallery-forest.png)
+
+-   [Critical Difference Diagram](criticaldifferencediagram.ipynb)
+
+    <span class="chip chip-no">Panel</span> [Grid](../utility/grid.ipynb){ .chip }
+
+    Which models lead across many datasets, and which of them the evidence cannot separate.
+
+    ![A critical difference diagram of ten models ranked on twelve tasks](../../assets/imgs/gallery-criticaldifference.png)
 
 </div>
 

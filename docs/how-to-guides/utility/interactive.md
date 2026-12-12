@@ -84,6 +84,7 @@ The table lists, per chart, the mark that is picked and what its annotation show
 | [Gantt Chart](../charts/ganttchart.ipynb) | task bar | legend label, `task`, `start`, `end`, `duration` in days, and `progress` when set |
 | [Dumbbell Chart](../charts/dumbbellchart.ipynb) | start or end dot | legend label (the endpoint name), category, value |
 | [Forest Chart](../charts/forestchart.ipynb) | estimate marker | row name as the label, `estimate` and `interval` in the value format |
+| [Critical Difference Diagram](../charts/criticaldifferencediagram.ipynb) | line from a rank to a name | model name as the label, `average rank` |
 | [Radial Chart](../charts/radialchart.ipynb) | point, bar, or bin | legend label, `angle` (the category, or a bin's degree range), `radius` |
 | [Histogram](../charts/histogram.ipynb) | bin | legend label, the bin's range, its count (or density) |
 | [Box Plot](../charts/boxplot.ipynb) | box | legend label, category, `median`, `q1`, `q3`, `min`, `max` |
@@ -154,9 +155,9 @@ The annotation on each chart, from the figure shown with `show(interactive=True)
 | :-- | :-- |
 | ![A sankey chart with a hovered link](../../assets/imgs/hover-sankey.png) | ![A treemap with a hovered tile](../../assets/imgs/hover-treemap.png) |
 
-| **Forest Chart** — a hovered estimate | |
+| **Forest Chart** — a hovered estimate | **Critical Difference Diagram** — a hovered line |
 | :-- | :-- |
-| ![A forest chart with a hovered estimate](../../assets/imgs/hover-forest.png) | |
+| ![A forest chart with a hovered estimate](../../assets/imgs/hover-forest.png) | ![A critical difference diagram with a hovered line](../../assets/imgs/hover-criticaldifference.png) |
 
 ## Real-World Examples
 

@@ -28,6 +28,7 @@ The records a chart's `data` takes and the keys its `style` accepts are document
 | [GanttChart](charts/ganttchart.md) | A schedule: one bar per task from its start to its end over a date axis. | [`GanttTaskRecordAttrs`](charts/ganttchart.md#datachart.typings.GanttTaskRecordAttrs) | [`GanttStyleAttrs`](charts/ganttchart.md#datachart.typings.GanttStyleAttrs) |
 | [DumbbellChart](charts/dumbbellchart.md) | Two values per category, a dot at each and a connector between them. | [`DumbbellRecordAttrs`](charts/dumbbellchart.md#datachart.typings.DumbbellRecordAttrs) | [`DumbbellStyleAttrs`](charts/dumbbellchart.md#datachart.typings.DumbbellStyleAttrs) |
 | [ForestChart](charts/forestchart.md) | An estimate and its interval per row, judged against a reference band or line. | [`ForestRecordAttrs`](charts/forestchart.md#datachart.typings.ForestRecordAttrs) | [`ForestStyleAttrs`](charts/forestchart.md#datachart.typings.ForestStyleAttrs) |
+| [CriticalDifferenceDiagram](charts/criticaldifferencediagram.md) | Each model's average rank across many datasets, with a bar joining the models whose differences are not significant. | [`CriticalDifferenceRecordAttrs`](charts/criticaldifferencediagram.md#datachart.typings.CriticalDifferenceRecordAttrs) | [`CriticalDifferenceStyleAttrs`](charts/criticaldifferencediagram.md#datachart.typings.CriticalDifferenceStyleAttrs) |
 
 ### Distributions
 

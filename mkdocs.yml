@@ -127,7 +127,7 @@ plugins:
         It provides simple chart functions (BarChart, LineChart, StackedAreaChart, BumpChart, ScatterChart,
         Histogram, Heatmap, ContourChart, HexbinChart, BoxPlot, ViolinPlot, SwarmPlot, RaincloudPlot,
         RidgelinePlot,
-        ParallelCoords, PyramidChart, RadialChart, CalendarHeatmap, GanttChart, DumbbellChart, ForestChart, SankeyChart, NetworkChart,
+        ParallelCoords, PyramidChart, RadialChart, CalendarHeatmap, GanttChart, DumbbellChart, ForestChart, CriticalDifferenceDiagram, SankeyChart, NetworkChart,
         ScatterMatrix, ImageChart, BasemapChart,
         Treemap), figure
         composition via Panel (overlaying charts on shared axes) and Grid
@@ -153,6 +153,7 @@ plugins:
           - how-to-guides/charts/ganttchart.ipynb: Gantt chart basics on an illustrative house build, date windows and calendar periods, row order, groups and group headers, milestones, progress and duration labels, dependency arrows, the today line, reference lines, notes, emphasis on the critical path, plan against forecast, Grid composition, and worked examples on a sprint, a research grant, and a product launch.
           - how-to-guides/charts/dumbbellchart.ipynb: Dumbbell chart basics on WHO life expectancy data, orientation, sorting by start, end, or change, endpoint names and legend, endpoint and delta value labels, direction arrows, markers and connectors, emphasis rules, reference lines, text notes, overlaid and subplot charts, Panel and Grid composition, and worked examples on real data.
           - how-to-guides/charts/forestchart.ipynb: Forest chart basics on an illustrative equivalence test of a small and a large model, axis limits and arrowheads, group blocks, the value column with custom and missing cells, margin bands and zero lines, sorting within groups, the vertical form, emphasis rules, group styles, text annotations, overlays, subplots, Grid, log axes, themes, and worked examples on equivalence, subgroup and model comparisons.
+          - how-to-guides/charts/criticaldifferencediagram.ipynb: Critical difference diagram basics on time series classifiers scored on 112 public datasets, reading the rank axis and the tie groups, errors instead of scores, average ranks in the names, the Wilcoxon and Nemenyi tests with the critical distance, the significance level, custom data keys, incomplete datasets, the numbers behind the figure, diagram style, Grid composition, themes, and worked examples on published results.
           - how-to-guides/charts/calendarheatmap.ipynb: Calendar heatmap basics on daily cyclist counts, week start, month and weekday labels, colorbar and cell values, calendar style, normalization, emphasis, text notes, one calendar per year and the year filter, multiple datasets, Grid composition, themes, and worked examples on illustrative daily data.
           - how-to-guides/charts/histogram.ipynb: Histogram basics on Palmer penguin flipper lengths, choosing the number of bins, bar and step styles, orientation, value labels, reference lines and bands, text notes, stacked and overlaid series, emphasis rules, legend, shared subplots, density, density-curve and cumulative views, log count axes, custom data keys, and worked examples on marathon times, an A/B test, and request latency.
           - how-to-guides/charts/boxplot.ipynb: Box plot basics on the Palmer penguins, axis ticks and formats, box order, box style, horizontal boxes, outliers, notched boxes and median differences, median labels, emphasis rules, reference lines and bands, text notes, date labels, swarms and violins with Panel, subplots with shared axes, log scales, custom data keys, and worked examples with Grid.
@@ -209,6 +210,7 @@ plugins:
           - references/charts/ganttchart.md: The GanttChart function and its parameters, its data record, the keys its style takes, and the constants its parameters accept.
           - references/charts/dumbbellchart.md: The DumbbellChart function and its parameters, its data record, the keys its style takes, and the constants its parameters accept.
           - references/charts/forestchart.md: The ForestChart function and its parameters, its data record, the keys its style takes, and the constants its parameters accept.
+          - references/charts/criticaldifferencediagram.md: The CriticalDifferenceDiagram function and its parameters, its data record, the keys its style takes, and the constants its parameters accept.
           - references/charts/histogram.md: The Histogram function and its parameters, its data record, the keys its style takes, and the constants its parameters accept.
           - references/charts/boxplot.md: The BoxPlot function and its parameters, its data record, the keys its style takes, and the constants its parameters accept.
           - references/charts/violinplot.md: The ViolinPlot function and its parameters, its data record, the keys its style takes, and the constants its parameters accept.
@@ -274,6 +276,7 @@ nav:
         - Gantt Chart: how-to-guides/charts/ganttchart.ipynb
         - Dumbbell Chart: how-to-guides/charts/dumbbellchart.ipynb
         - Forest Chart: how-to-guides/charts/forestchart.ipynb
+        - Critical Difference Diagram: how-to-guides/charts/criticaldifferencediagram.ipynb
       - Distributions:
         - Histogram: how-to-guides/charts/histogram.ipynb
         - Box Plot: how-to-guides/charts/boxplot.ipynb
@@ -340,6 +343,7 @@ nav:
         - GanttChart: references/charts/ganttchart.md
         - DumbbellChart: references/charts/dumbbellchart.md
         - ForestChart: references/charts/forestchart.md
+        - CriticalDifferenceDiagram: references/charts/criticaldifferencediagram.md
       - Distributions:
         - Histogram: references/charts/histogram.md
         - BoxPlot: references/charts/boxplot.md
