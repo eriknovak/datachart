@@ -42,6 +42,7 @@ from datachart.charts import (
     GanttChart,
     DumbbellChart,
     ForestChart,
+    CriticalDifferenceDiagram,
     ScatterMatrix,
     SankeyChart,
     Treemap,
@@ -375,6 +376,13 @@ EXPECTED_CHANGES = {
     "forest_vertical_brackets",
     "forest_ungrouped_sorted",
     "forest_grid_group_style",
+    # new critical difference diagram cases (ADR 0103)
+    "cd_wilcoxon",
+    "cd_nemenyi",
+    "cd_group_skips_a_model",
+    "cd_many_long_names",
+    "cd_dark_nemenyi",
+    "cd_grid",
     # new scatter matrix cases (ADR 0051)
     "matrix_default",
     "matrix_hue",
@@ -3786,6 +3794,93 @@ def forest_grid_group_style():
         ],
         figsize=(11, 4.5),
     )
+
+
+# ----- critical difference diagram (ADR 0103) -----
+
+# each model's typical accuracy
+CD_MODELS = {
+    "XGBoost": 0.86,
+    "Random Forest": 0.84,
+    "LightGBM": 0.855,
+    "CatBoost": 0.858,
+    "MLP": 0.83,
+    "SVM": 0.82,
+    "k-NN": 0.79,
+    "Logistic Reg.": 0.80,
+}
+
+
+def cd_records(skill=CD_MODELS, n_datasets=24, noise=0.018):
+    rng = np.random.default_rng(7)
+    return [
+        {"label": model, "dataset": f"d{n}", "value": float(rng.normal(level, noise))}
+        for n in range(n_datasets)
+        for model, level in skill.items()
+    ]
+
+
+@case
+def cd_wilcoxon():
+    return CriticalDifferenceDiagram(
+        cd_records(), title="Gradient boosting leads on 24 tabular benchmarks"
+    )
+
+
+@case
+def cd_nemenyi():
+    return CriticalDifferenceDiagram(
+        cd_records(), test="nemenyi", title="The same scores under Nemenyi"
+    )
+
+
+@case
+def cd_group_skips_a_model():
+    # A beats B everywhere; C wins big on 3 datasets and loses narrowly on 9,
+    # so C ties with both while A and B differ
+    scores = {
+        "A": [10 * n + 2 for n in range(12)],
+        "B": [10 * n + 1 for n in range(12)],
+        "C": [10 * n + (30 if n < 3 else 0) for n in range(12)],
+        "D": [10 * n - 5 for n in range(12)],
+    }
+    return CriticalDifferenceDiagram(
+        [
+            {"label": model, "dataset": f"d{n}", "value": value}
+            for model, values in scores.items()
+            for n, value in enumerate(values)
+        ]
+    )
+
+
+@case
+def cd_many_long_names():
+    skill = {
+        f"Model {n} with a long name" if n % 4 == 0 else f"M{n}": 0.9 - 0.012 * n
+        for n in range(15)
+    }
+    return CriticalDifferenceDiagram(
+        cd_records(skill, n_datasets=30),
+        title="Fifteen models",
+        description="Average rank over 30 datasets, where a lower rank means the "
+        "model did better on more of them; bars join models the test cannot separate",
+        caption="Source: synthetic scores",
+    )
+
+
+@case
+def cd_dark_nemenyi():
+    config.set_theme(THEME.DARK)
+    return CriticalDifferenceDiagram(cd_records(), test="nemenyi", title="Dark theme")
+
+
+@case
+def cd_grid():
+    left = CriticalDifferenceDiagram(cd_records(), title="Wilcoxon")
+    right = CriticalDifferenceDiagram(
+        cd_records(), test="nemenyi", show_values=False, title="Nemenyi, no ranks"
+    )
+    return Grid([[left, right], [LineChart(LINE1, title="Neighbour")]], figsize=(11, 6))
 
 
 # ----- scatter matrix (ADR 0051) -----
