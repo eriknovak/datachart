@@ -10,6 +10,7 @@ record, or a style typing.
 Run from the repo root: python docs/assets/scripts/generate_constants_by_chart.py
 """
 
+import ast
 import glob
 import inspect
 import json
@@ -26,6 +27,12 @@ from datachart.utils._internal.chart_kinds import CHART_KINDS, SHARED_PARAMETERS
 
 CLASSES = {n for n in dir(K) if n.isupper() and inspect.isclass(getattr(K, n))}
 TYPINGS = {n for n in dir(T) if n.endswith("Attrs") and not n.startswith("_")}
+# each typing's bases, read from source: a TypedDict drops them before Python 3.12
+BASES = {
+    node.name: [base.id for base in node.bases if isinstance(base, ast.Name)]
+    for node in ast.parse(inspect.getsource(T)).body
+    if isinstance(node, ast.ClassDef)
+}
 # chart families and their fronts, in the order of the charts reference
 FAMILIES = [
     (
@@ -414,11 +421,7 @@ def style_section(n):
         if t not in styles:
             text += f" Its own keys are those of {tlink(t, page)}."
     for t in own:
-        bases = [
-            b.__name__
-            for b in getattr(getattr(T, t), "__orig_bases__", ())
-            if getattr(b, "__name__", "") in TYPINGS
-        ]
+        bases = [b for b in BASES[t] if b in TYPINGS]
         if bases:
             text += f" {t} is the union of {join([tlink(b, page) for b in bases])}, one per part of the chart."
     groups = [
