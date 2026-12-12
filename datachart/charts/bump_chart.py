@@ -8,7 +8,7 @@ from ..typings import (
     BumpStyleAttrs,
     EmphasisRuleAttrs,
     LegendSettingAttrs,
-    LineRecordAttrs,
+    BumpRecordAttrs,
     VLineSettingAttrs,
     HLineSettingAttrs,
     DLineSettingAttrs,
@@ -35,7 +35,7 @@ from ..constants import (
 
 
 def BumpChart(
-    data: Union[List[LineRecordAttrs], List[List[LineRecordAttrs]]],
+    data: Union[List[BumpRecordAttrs], List[List[BumpRecordAttrs]]],
     *,
     rank_by: Optional[Union[BUMP_RANK, str]] = None,
     title: Optional[str] = None,
