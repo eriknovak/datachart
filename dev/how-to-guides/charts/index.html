@@ -653,6 +653,8 @@
       
         
       
+        
+      
     
     
     
@@ -963,6 +965,34 @@
     
   
     Forest Chart
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="criticaldifferencediagram/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Critical Difference Diagram
   
 
     
@@ -2791,6 +2821,8 @@
       
         
       
+        
+      
     
     
     
@@ -3101,6 +3133,34 @@
     
   
     ForestChart
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../references/charts/criticaldifferencediagram/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    CriticalDifferenceDiagram
   
 
     
@@ -4323,7 +4383,7 @@
 <p>The <a href="../../references/charts/">datachart.charts</a> module of the <code>datachart</code> package provides various chart types to create data visualizations. The module is designed to be highly customizable and easy to use.</p>
 <p>The charts are grouped by the question they answer. Each card names a chart, says what it is for, and links to its how-to guide. The chips under the name say how the chart composes with the other charts through the <a href="../composition/">composition</a> functions:</p>
 <ul>
-<li><span class="chip">Panel</span> — the chart can be overlaid with other charts in one coordinate space through <a href="../utility/panel/">Panel</a>. A chart that owns its whole axes (the heatmap, Sankey chart, treemap, network chart, calendar heatmap, and scatter matrix) or draws a mirrored or task axis (the pyramid and gantt charts) cannot, and shows <span class="chip chip-no">Panel</span>. The box, violin, raincloud, and ridgeline plots overlay with other kinds of charts, but a panel holds one dataset of each of these kinds.</li>
+<li><span class="chip">Panel</span> — the chart can be overlaid with other charts in one coordinate space through <a href="../utility/panel/">Panel</a>. A chart that owns its whole axes (the heatmap, Sankey chart, treemap, network chart, calendar heatmap, scatter matrix, and critical difference diagram) or draws a mirrored or task axis (the pyramid and gantt charts) cannot, and shows <span class="chip chip-no">Panel</span>. The box, violin, raincloud, and ridgeline plots overlay with other kinds of charts, but a panel holds one dataset of each of these kinds.</li>
 <li><span class="chip">Grid</span> — the chart can take a cell of a combined figure through <a href="../utility/grid/">Grid</a>. Every chart can.</li>
 </ul>
 <p>A finished chart goes further through the <a href="../composition/">composition</a> guides, the <a href="../styling/">styling</a> guides, and the <a href="../utility/">utility</a> guides.</p>
@@ -4390,6 +4450,12 @@
 <p><a class="chip" href="../utility/panel/">Panel</a> <a class="chip" href="../utility/grid/">Grid</a></p>
 <p>An estimate and its interval per row, in named blocks, judged against a margin band or a zero line.</p>
 <p><img alt="A forest chart of five model differences in three groups with an equivalence margin" src="../../assets/imgs/gallery-forest.png" /></p>
+</li>
+<li>
+<p><a href="criticaldifferencediagram/">Critical Difference Diagram</a></p>
+<p><span class="chip chip-no">Panel</span> <a class="chip" href="../utility/grid/">Grid</a></p>
+<p>Which models lead across many datasets, and which of them the evidence cannot separate.</p>
+<p><img alt="A critical difference diagram of ten models ranked on twelve tasks" src="../../assets/imgs/gallery-criticaldifference.png" /></p>
 </li>
 </ul>
 </div>

@@ -538,7 +538,7 @@ True
 
 ## Rank Comparisons
 
-`critical_difference` returns the numbers behind a critical difference diagram: each model's average rank over the datasets, the Friedman test, the pairwise post-hoc p-values, and the tie groups of models that do not differ significantly.
+`critical_difference` returns the numbers behind a critical difference diagram: each model's average rank over the datasets, the Friedman test, the pairwise post-hoc p-values, and the tie groups of models that do not differ significantly. Each record in `data` is a [`CriticalDifferenceRecordAttrs`](https://eriknovak.github.io/datachart/dev/references/charts/criticaldifferencediagram/#datachart.typings.CriticalDifferenceRecordAttrs), the same record the [`CriticalDifferenceDiagram`](https://eriknovak.github.io/datachart/dev/references/charts/criticaldifferencediagram/index.md) chart takes.
 
 ### datachart.utils.stats.critical_difference
 
@@ -591,18 +591,6 @@ Examples:
 | RAISES       | DESCRIPTION                                                                                                                                      |
 | ------------ | ------------------------------------------------------------------------------------------------------------------------------------------------ |
 | `ValueError` | If a record lacks a key, a model and dataset pair repeats, test or alpha is invalid, or fewer than three models or two complete datasets remain. |
-
-### datachart.typings.CriticalDifferenceRecordAttrs
-
-Bases: `TypedDict`
-
-One score of the critical difference diagram: a model on a dataset.
-
-| ATTRIBUTE | DESCRIPTION                                                                                                           |
-| --------- | --------------------------------------------------------------------------------------------------------------------- |
-| `label`   | The name of the model. **TYPE:** `str`                                                                                |
-| `dataset` | The name of the dataset the model was scored on. **TYPE:** `str`                                                      |
-| `value`   | The model's score on the dataset; None, NaN or an infinity marks it missing, which drops the dataset. **TYPE:** \`int |
 
 ### datachart.typings.CriticalDifferenceResult
 

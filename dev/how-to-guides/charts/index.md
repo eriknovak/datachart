@@ -4,7 +4,7 @@ The [datachart.charts](https://eriknovak.github.io/datachart/dev/references/char
 
 The charts are grouped by the question they answer. Each card names a chart, says what it is for, and links to its how-to guide. The chips under the name say how the chart composes with the other charts through the [composition](https://eriknovak.github.io/datachart/dev/how-to-guides/composition/index.md) functions:
 
-- Panel — the chart can be overlaid with other charts in one coordinate space through [Panel](https://eriknovak.github.io/datachart/dev/how-to-guides/utility/panel/index.md). A chart that owns its whole axes (the heatmap, Sankey chart, treemap, network chart, calendar heatmap, and scatter matrix) or draws a mirrored or task axis (the pyramid and gantt charts) cannot, and shows Panel. The box, violin, raincloud, and ridgeline plots overlay with other kinds of charts, but a panel holds one dataset of each of these kinds.
+- Panel — the chart can be overlaid with other charts in one coordinate space through [Panel](https://eriknovak.github.io/datachart/dev/how-to-guides/utility/panel/index.md). A chart that owns its whole axes (the heatmap, Sankey chart, treemap, network chart, calendar heatmap, scatter matrix, and critical difference diagram) or draws a mirrored or task axis (the pyramid and gantt charts) cannot, and shows Panel. The box, violin, raincloud, and ridgeline plots overlay with other kinds of charts, but a panel holds one dataset of each of these kinds.
 - Grid — the chart can take a cell of a combined figure through [Grid](https://eriknovak.github.io/datachart/dev/how-to-guides/utility/grid/index.md). Every chart can.
 
 A finished chart goes further through the [composition](https://eriknovak.github.io/datachart/dev/how-to-guides/composition/index.md) guides, the [styling](https://eriknovak.github.io/datachart/dev/how-to-guides/styling/index.md) guides, and the [utility](https://eriknovak.github.io/datachart/dev/how-to-guides/utility/index.md) guides.
@@ -72,6 +72,12 @@ Values along an axis or across categories: how a quantity moves and how the cate
   [Panel](https://eriknovak.github.io/datachart/dev/how-to-guides/utility/panel/index.md) [Grid](https://eriknovak.github.io/datachart/dev/how-to-guides/utility/grid/index.md)
 
   An estimate and its interval per row, in named blocks, judged against a margin band or a zero line.
+
+- [Critical Difference Diagram](https://eriknovak.github.io/datachart/dev/how-to-guides/charts/criticaldifferencediagram/index.md)
+
+  Panel [Grid](https://eriknovak.github.io/datachart/dev/how-to-guides/utility/grid/index.md)
+
+  Which models lead across many datasets, and which of them the evidence cannot separate.
 
 ## Distributions
 

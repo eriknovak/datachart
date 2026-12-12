@@ -6,7 +6,7 @@ datachart is a Python data visualization package built on matplotlib.
 It provides simple chart functions (BarChart, LineChart, StackedAreaChart, BumpChart, ScatterChart,
 Histogram, Heatmap, ContourChart, HexbinChart, BoxPlot, ViolinPlot, SwarmPlot, RaincloudPlot,
 RidgelinePlot,
-ParallelCoords, PyramidChart, RadialChart, CalendarHeatmap, GanttChart, DumbbellChart, ForestChart, SankeyChart, NetworkChart,
+ParallelCoords, PyramidChart, RadialChart, CalendarHeatmap, GanttChart, DumbbellChart, ForestChart, CriticalDifferenceDiagram, SankeyChart, NetworkChart,
 ScatterMatrix, ImageChart, BasemapChart,
 Treemap), figure
 composition via Panel (overlaying charts on shared axes) and Grid
@@ -236,7 +236,7 @@ The [datachart.charts](https://eriknovak.github.io/datachart/dev/references/char
 
 The charts are grouped by the question they answer. Each card names a chart, says what it is for, and links to its how-to guide. The chips under the name say how the chart composes with the other charts through the [composition](https://eriknovak.github.io/datachart/dev/how-to-guides/composition/index.md) functions:
 
-- Panel — the chart can be overlaid with other charts in one coordinate space through [Panel](https://eriknovak.github.io/datachart/dev/how-to-guides/utility/panel/index.md). A chart that owns its whole axes (the heatmap, Sankey chart, treemap, network chart, calendar heatmap, and scatter matrix) or draws a mirrored or task axis (the pyramid and gantt charts) cannot, and shows Panel. The box, violin, raincloud, and ridgeline plots overlay with other kinds of charts, but a panel holds one dataset of each of these kinds.
+- Panel — the chart can be overlaid with other charts in one coordinate space through [Panel](https://eriknovak.github.io/datachart/dev/how-to-guides/utility/panel/index.md). A chart that owns its whole axes (the heatmap, Sankey chart, treemap, network chart, calendar heatmap, scatter matrix, and critical difference diagram) or draws a mirrored or task axis (the pyramid and gantt charts) cannot, and shows Panel. The box, violin, raincloud, and ridgeline plots overlay with other kinds of charts, but a panel holds one dataset of each of these kinds.
 - Grid — the chart can take a cell of a combined figure through [Grid](https://eriknovak.github.io/datachart/dev/how-to-guides/utility/grid/index.md). Every chart can.
 
 A finished chart goes further through the [composition](https://eriknovak.github.io/datachart/dev/how-to-guides/composition/index.md) guides, the [styling](https://eriknovak.github.io/datachart/dev/how-to-guides/styling/index.md) guides, and the [utility](https://eriknovak.github.io/datachart/dev/how-to-guides/utility/index.md) guides.
@@ -304,6 +304,12 @@ Values along an axis or across categories: how a quantity moves and how the cate
   [Panel](https://eriknovak.github.io/datachart/dev/how-to-guides/utility/panel/index.md) [Grid](https://eriknovak.github.io/datachart/dev/how-to-guides/utility/grid/index.md)
 
   An estimate and its interval per row, in named blocks, judged against a margin band or a zero line.
+
+- [Critical Difference Diagram](https://eriknovak.github.io/datachart/dev/how-to-guides/charts/criticaldifferencediagram/index.md)
+
+  Panel [Grid](https://eriknovak.github.io/datachart/dev/how-to-guides/utility/grid/index.md)
+
+  Which models lead across many datasets, and which of them the evidence cannot separate.
 
 ## Distributions
 
@@ -6450,6 +6456,353 @@ Grid(
     figsize=(12, 4.5),
 ).show()
 ```
+
+# Critical Difference Diagram
+
+A critical difference diagram compares models that were scored on many datasets. Each model sits at its average rank, 1 being the best, and a bar joins the models whose differences are not statistically significant, so the reader sees in one figure which models lead a benchmark and which of them the evidence cannot separate. This guide shows how to create critical difference diagrams with the [datachart.charts.CriticalDifferenceDiagram](https://eriknovak.github.io/datachart/dev/references/charts/criticaldifferencediagram/#datachart.charts.CriticalDifferenceDiagram) function, starting with the basics and building up to worked examples.
+
+Looking for a specific customization? Jump straight to the [quick reference](#customizing-the-critical-difference-diagram), which maps common tasks to the parameter or style attribute you need.
+
+```
+from datachart.charts import CriticalDifferenceDiagram
+```
+
+## Basics
+
+The examples in this guide share one dataset: the accuracy of eight time series classifiers on 112 public datasets of the UCR archive, averaged over 30 resamples of each dataset and rounded to four decimals. The source is the reference results of [timeseriesclassification.com](https://timeseriesclassification.com/results.php). HIVE-COTE 2.0 is a large ensemble, ROCKET and MultiROCKET-Hydra use random convolutions, InceptionTime is a deep network, QUANT and DrCIF are built on intervals, TSFresh on summary features, and 1NN-DTW, a nearest neighbor search, is the traditional baseline. The values live in a hidden cell, which builds `scores`, one record per classifier and dataset.
+
+Each record is a dictionary with a `label` (the model), a `dataset` and a `value` (the score of that model on that dataset):
+
+```
+scores[:3]
+```
+
+**Basic example.** Only the `data` argument is required. The chart ranks the classifiers on every dataset, averages the ranks and tests each pair:
+
+```
+CriticalDifferenceDiagram(
+    # add the data to the chart
+    data=scores
+).show()
+```
+
+Read it in three steps:
+
+- **The axis** runs from the best rank on the left to the worst on the right. Each classifier has a line from its average rank to its name.
+- **A bar** under the axis is a *tie group*: no two of its members differ significantly. HIVE-COTE 2.0 and MultiROCKET-Hydra share the lead, and the four classifiers behind them form a second group.
+- **A model under no bar** differs significantly from every other one, as TSFresh and 1NN-DTW do here.
+
+A tie group does not say that its models are equal, only that these datasets do not show a difference.
+
+## Customizing the Critical Difference Diagram
+
+Every customization is either a keyword argument of `CriticalDifferenceDiagram` or a `plot_cd_*` attribute of its `style` dictionary. The table maps common tasks to the one you need and links to the subsection that shows it.
+
+| I want to…                                   | Use                                  | See                                                                                                     |
+| -------------------------------------------- | ------------------------------------ | ------------------------------------------------------------------------------------------------------- |
+| add a title, the measure or the source       | `title`, `description`, `caption`    | [Title and figure text](#title-and-figure-text)                                                         |
+| resize the figure                            | `figsize`                            | [Figure size](#figure-size)                                                                             |
+| rank errors or losses, where lower is better | `higher_is_better`                   | [Errors instead of scores](#errors-instead-of-scores)                                                   |
+| leave out the average ranks                  | `show_values`                        | [Average ranks](#average-ranks)                                                                         |
+| use one critical distance for all pairs      | `test="nemenyi"`                     | [Choosing the test](#choosing-the-test)                                                                 |
+| ask for stronger evidence                    | `alpha`                              | [Significance level](#significance-level)                                                               |
+| use my own record keys                       | `label`, `dataset`, `value`          | [Custom data keys](#custom-data-keys)                                                                   |
+| keep a model that lacks some scores          | complete or drop its datasets        | [Missing scores](#missing-scores)                                                                       |
+| read the p-values behind the bars            | `critical_difference`                | [The numbers behind the diagram](#the-numbers-behind-the-diagram)                                       |
+| change the bars, the dots and the lines      | `style={"plot_cd_group_color": ...}` | [Diagram style](#diagram-style)                                                                         |
+| put several diagrams in one figure           | `Grid`                               | [Composing with Grid](#composing-with-grid)                                                             |
+| restyle every chart at once                  | `config.set_theme`                   | [Themes](#themes)                                                                                       |
+| save the chart to a file                     | `save_figure`                        | [Saving Figures](https://eriknovak.github.io/datachart/dev/how-to-guides/utility/saving/index.md) guide |
+
+The parameters that accept a constant, with the class in [datachart.constants](https://eriknovak.github.io/datachart/dev/references/constants/index.md) that lists its values:
+
+| Parameter | Constant                                                                                                   |
+| --------- | ---------------------------------------------------------------------------------------------------------- |
+| `figsize` | [`FIG_SIZE`](https://eriknovak.github.io/datachart/dev/references/constants/#datachart.constants.FIG_SIZE) |
+
+The full list of style attributes is in the [datachart.typings.CriticalDifferenceStyleAttrs](https://eriknovak.github.io/datachart/dev/references/charts/criticaldifferencediagram/#datachart.typings.CriticalDifferenceStyleAttrs) type; the full list of parameters is in the [datachart.charts.CriticalDifferenceDiagram](https://eriknovak.github.io/datachart/dev/references/charts/criticaldifferencediagram/#datachart.charts.CriticalDifferenceDiagram) reference.
+
+### Title and figure text
+
+The axis label says only that the numbers are average ranks, not what was ranked or on how many datasets. `title` names the comparison, `description` adds the measure under it, and `caption` puts the source at the foot of the figure. The [Figure Text](https://eriknovak.github.io/datachart/dev/how-to-guides/styling/figure-text/index.md) guide covers the three texts:
+
+```
+CriticalDifferenceDiagram(
+    data=scores,
+    # say what was ranked, how, and where the scores come from
+    title="Average rank of eight time series classifiers",
+    description="Accuracy on 112 UCR datasets; bars join classifiers that do not differ significantly",
+    caption="Source: timeseriesclassification.com, reference results",
+).show()
+```
+
+### Figure size
+
+The height follows the number of models, so a diagram of four models is lower than one of twelve and the rows keep the same distance. `figsize` sets the size yourself: a `(width, height)` tuple in inches or one of the presets in [datachart.constants.FIG_SIZE](https://eriknovak.github.io/datachart/dev/references/constants/#datachart.constants.FIG_SIZE). Names too long for the width shrink, and a warning asks for a wider figure when they still do not fit. To choose only the width, keep the height the chart computed:
+
+```
+height = CriticalDifferenceDiagram(data=scores).get_figheight()
+
+CriticalDifferenceDiagram(
+    data=scores,
+    title="Average rank of eight time series classifiers",
+    # narrower, for half a page
+    figsize=(5, height),
+).show()
+```
+
+### Errors instead of scores
+
+By default a higher value ranks better, which is right for accuracy or F1. For an error, a loss or a run time the order must turn around, or the worst model leads the figure. `higher_is_better=False` does that. Here the same accuracies are written as error rates, so the diagram is the same as before:
+
+```
+errors = [{**record, "value": 1 - record["value"]} for record in scores]
+
+CriticalDifferenceDiagram(
+    data=errors,
+    title="Average rank by error rate",
+    # the lowest error ranks first
+    higher_is_better=False,
+).show()
+```
+
+### Average ranks
+
+The number beside each name is the model's average rank, the value a paper would report next to the figure. Where a table already lists them, `show_values=False` leaves only the names:
+
+```
+CriticalDifferenceDiagram(
+    data=scores,
+    title="Average rank of eight time series classifiers",
+    # names only
+    show_values=False,
+).show()
+```
+
+### Choosing the test
+
+Two tests can decide which pairs differ, and both run only after a Friedman test finds a difference somewhere among the models.
+
+- `"wilcoxon"`, the default, compares each pair on its own with the Wilcoxon signed-rank test, and corrects the p-values for the number of pairs with Holm's method. A pair's verdict does not depend on which other models are in the comparison, apart from that correction. This is the usual choice in recent work.
+- `"nemenyi"` compares average ranks against one *critical distance* for every pair: two models differ when their ranks are further apart than that. The chart draws the distance above the axis, so a reader can check each verdict by eye. It finds fewer differences, and adding a model can change the verdict on the others.
+
+With the Nemenyi test TSFresh and 1NN-DTW fall within one critical distance, so a third bar joins them:
+
+```
+CriticalDifferenceDiagram(
+    data=scores,
+    title="Average rank of eight time series classifiers",
+    # one critical distance for every pair
+    test="nemenyi",
+).show()
+```
+
+### Significance level
+
+`alpha` is the risk of calling two equal models different, 0.05 by default. A lower level asks for stronger evidence, so fewer pairs separate and the bars grow. At 0.01 the difference between MultiROCKET-Hydra and InceptionTime is no longer significant, and a new bar joins the first two groups. The groups overlap, and that is not a contradiction: the data separates InceptionTime from HIVE-COTE 2.0 but not from MultiROCKET-Hydra:
+
+```
+CriticalDifferenceDiagram(
+    data=scores,
+    title="Average rank at the 0.01 level",
+    # ask for stronger evidence
+    alpha=0.01,
+).show()
+```
+
+### Custom data keys
+
+Results files rarely use the names `label`, `dataset` and `value`. The parameters of the same names say which keys to read, so the records can stay as they are:
+
+```
+results = [
+    {"model": r["label"], "task": r["dataset"], "accuracy": r["value"]} for r in scores
+]
+
+CriticalDifferenceDiagram(
+    data=results,
+    title="Average rank of eight time series classifiers",
+    # the names the records use
+    label="model",
+    dataset="task",
+    value="accuracy",
+).show()
+```
+
+### Missing scores
+
+A rank needs a score from every model, so a dataset that lacks one is dropped from the whole comparison, with one warning that says how many were. A model that failed on many datasets therefore costs all the others their evidence. Below, 1NN-DTW lacks its score on five datasets, and the diagram rests on the other 107. The loss reaches models that have every score: the difference between MultiROCKET-Hydra and InceptionTime was close to the 0.05 level, and is no longer significant:
+
+```
+failed = {"ACSF1", "Adiac", "Beef", "Car", "Crop"}
+incomplete = [
+    r for r in scores if not (r["label"] == "1NN-DTW" and r["dataset"] in failed)
+]
+
+CriticalDifferenceDiagram(
+    data=incomplete,
+    title="Average rank on the 107 complete datasets",
+).show()
+```
+
+### The numbers behind the diagram
+
+A bar says that a pair does not differ, but not how close the call was. [datachart.utils.stats.critical_difference](https://eriknovak.github.io/datachart/dev/references/utils/stats/#datachart.utils.stats.critical_difference) runs the same tests on the same records and returns the average ranks, the Friedman test, the p-value of every pair and the tie groups, so the figure and the text of a report rest on the same numbers. MultiROCKET-Hydra against InceptionTime is the closest significant pair, which is why it did not survive the 0.01 level above:
+
+```
+from datachart.utils.stats import critical_difference
+
+result = critical_difference(scores)
+
+for (better, worse), p in result["p_values"].items():
+    # the pairs of the two leaders with the classifier behind them
+    if worse in ("MultiROCKET-Hydra", "InceptionTime"):
+        print(f"{better} vs {worse}: p = {p:.3f}")
+```
+
+### Diagram style
+
+The tie groups carry the message, so they take the theme's first color while the rest of the diagram stays neutral. The `plot_cd_*` keys of `style` change each part: the rank axis, the names, the lines, the bars with their dots, and the critical distance. [datachart.typings.CriticalDifferenceStyleAttrs](https://eriknovak.github.io/datachart/dev/references/charts/criticaldifferencediagram/#datachart.typings.CriticalDifferenceStyleAttrs) lists them all. Thinner bars in a darker color, with lighter lines, suit a print figure:
+
+```
+CriticalDifferenceDiagram(
+    data=scores,
+    title="Average rank of eight time series classifiers",
+    style={
+        # the tie group bars and their member dots
+        "plot_cd_group_color": "#b5362c",
+        "plot_cd_group_width": 3,
+        "plot_cd_dot_size": 5,
+        # quieter lines from the ranks to the names
+        "plot_cd_line_color": "#9a9a9a",
+        "plot_cd_line_width": 0.8,
+    },
+).show()
+```
+
+## Multiple Critical Difference Diagrams
+
+### Composing with Grid
+
+One diagram answers one question, and a benchmark often asks several: another metric, another group of datasets, another year. The diagram owns its axes, so [datachart.utils.Panel](https://eriknovak.github.io/datachart/dev/references/utils/#datachart.utils.Panel) rejects it; [datachart.utils.Grid](https://eriknovak.github.io/datachart/dev/references/utils/#datachart.utils.Grid) arranges several in one figure, or one beside another chart. The [Grid](https://eriknovak.github.io/datachart/dev/how-to-guides/utility/grid/index.md) guide covers the layout options.
+
+The example shows why benchmarks use many datasets. On every eighth dataset, 14 in all, long bars join HIVE-COTE 2.0 and MultiROCKET-Hydra with the classifiers behind them; on all 112 the two leaders stand apart:
+
+```
+from datachart.utils import Grid
+
+datasets = sorted({r["dataset"] for r in scores})
+few = set(datasets[::8])
+
+Grid(
+    [
+        [
+            CriticalDifferenceDiagram(
+                data=[r for r in scores if r["dataset"] in few],
+                title=f"{len(few)} datasets",
+            )
+        ],
+        [CriticalDifferenceDiagram(data=scores, title=f"{len(datasets)} datasets")],
+    ],
+    title="More datasets separate more classifiers",
+    figsize=(8, 5.6),
+).show()
+```
+
+## Additional Features
+
+### Themes
+
+A theme sets the colors, the fonts and the line widths of every chart at once, which is the way to restyle a whole document rather than one chart. Apply one with [datachart.config.Config.set_theme](https://eriknovak.github.io/datachart/dev/references/config/#datachart.config.Config.set_theme) as the [Themes](https://eriknovak.github.io/datachart/dev/how-to-guides/styling/themes/index.md) guide shows; the style is resolved when the chart is built, so the theme can be reset right after the call:
+
+```
+from datachart.config import config
+from datachart.constants import THEME
+
+config.set_theme(THEME.DARK)
+figure = CriticalDifferenceDiagram(
+    data=scores,
+    title="Average rank of eight time series classifiers",
+    test="nemenyi",
+)
+config.set_theme(THEME.DEFAULT)
+figure.show()
+```
+
+## Real-World Examples
+
+The examples below put the features above to work on published results, each one answering a question. Each example names its source.
+
+### Example 1: Does Tuning a Decision Tree Pay Off? (A Published Figure, With the Nemenyi Test and a Looser Level)
+
+`tuning` holds the results from the paper that introduced this diagram: the area under the ROC curve (AUC) of the C4.5 decision tree on 14 datasets, untuned and with the minimum leaf size (*m*), the confidence factor (*cf*) or both tuned (Demšar, [Statistical Comparisons of Classifiers over Multiple Data Sets](https://www.jmlr.org/papers/v7/demsar06a.html), JMLR 2006, Table 6). With so few datasets the paper tests at the 0.10 level, and so does the figure, with the critical distance drawn above the axis.
+
+```
+CriticalDifferenceDiagram(
+    data=tuning,
+    title="Does tuning C4.5 pay off?",
+    description="Average rank by AUC on 14 datasets, Nemenyi test at the 0.10 level",
+    caption="Source: Demšar (2006), JMLR 7, Table 6",
+    test="nemenyi",
+    alpha=0.10,
+).show()
+```
+
+Tuning the leaf size pays off: the two variants that tune *m* rank significantly better than the untuned tree. Tuning *cf* alone belongs to both groups, so 14 datasets are not enough to say whether it helps. The paper reads its figure the same way; its average ranks differ from these by up to 0.04, because it ranked the AUC values before rounding them to three decimals.
+
+### Example 2: Whose Probabilities Can You Trust? (A Loss, Overlapping Groups and Dots)
+
+Accuracy counts right answers. A system that acts on a predicted probability needs it to be honest, which the log loss measures: it punishes a confident wrong answer most. `losses` holds the log loss of the same eight classifiers on the same 112 datasets, from the same source, so a lower value must rank first:
+
+```
+CriticalDifferenceDiagram(
+    data=losses,
+    title="Whose probabilities can you trust?",
+    description="Average rank by log loss on 112 UCR datasets, lower is better",
+    caption="Source: timeseriesclassification.com, reference results",
+    # a loss: the lowest value ranks first
+    higher_is_better=False,
+).show()
+```
+
+The order changes. MultiROCKET-Hydra drops from second to fifth and ROCKET to sixth, while InceptionTime joins the lead: a classifier can be right often and still misjudge how sure it is. The dots on the bars name the members of each group, and here they matter. The bar from MultiROCKET-Hydra to TSFresh passes over ROCKET without a dot, because ROCKET does differ significantly from MultiROCKET-Hydra. With the Wilcoxon test a model between two tied models can still differ from one of them.
+
+### Example 3: Is the Best Classifier Worth Its Training Time? (A Diagram Over a Lollipop Chart in a Grid)
+
+The two leading classifiers are tied on accuracy, so something else has to decide between them. `hours` holds the total training time of each classifier over the 112 datasets, as the same source records it. Run times depend on the machine, so only large gaps mean something. The lollipop chart takes its order from the average ranks, so both charts read from the best classifier to the worst, on a logarithmic axis:
+
+```
+from datachart.charts import BarChart
+from datachart.constants import AXIS_SCALE, BAR_MARK, ORIENTATION
+
+ranks = critical_difference(scores)["ranks"]
+
+Grid(
+    [
+        [CriticalDifferenceDiagram(data=scores, title="Average rank by accuracy")],
+        [
+            BarChart(
+                # the best average rank at the top
+                data=[{"label": name, "y": hours[name]} for name in reversed(ranks)],
+                title="Training time (hours, log scale)",
+                orientation=ORIENTATION.HORIZONTAL,
+                scalex=AXIS_SCALE.LOG,
+                # room for the longest value label
+                xmax=1000,
+                # a log axis has no zero, so read the dots, not the lengths
+                bar_mark=BAR_MARK.LOLLIPOP,
+                show_values=True,
+                value_format="{x:.1f}",
+            )
+        ],
+    ],
+    title="Is the best classifier worth its training time?",
+    caption="Source: timeseriesclassification.com, reference results",
+    figsize=(8, 6),
+).show()
+```
+
+HIVE-COTE 2.0 needs about 198 hours and MultiROCKET-Hydra about 36 minutes, and these 112 datasets show no significant difference between their accuracies. The faster one is the sensible first choice. The [log loss above](#example-2-whose-probabilities-can-you-trust-a-loss-overlapping-groups-and-dots) is the reason to pay for the slower one: its probabilities are significantly better.
 
 # Calendar Heatmap
 
@@ -20834,35 +21187,36 @@ Every chart type has hover support. Filled marks (bars, bands, boxes, bodies, ce
 
 The table lists, per chart, the mark that is picked and what its annotation shows; the gallery below it shows the annotation on each chart.
 
-| Chart                                                                                                          | Mark                          | Annotation                                                                                                                                                  |
-| -------------------------------------------------------------------------------------------------------------- | ----------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| [Line Chart](https://eriknovak.github.io/datachart/dev/how-to-guides/charts/linechart/index.md)                | line point                    | legend label, `x`, `y`                                                                                                                                      |
-| [Stacked Area Chart](https://eriknovak.github.io/datachart/dev/how-to-guides/charts/stackedareachart/index.md) | band, at the nearest point    | legend label, `x`, the series' own `y` (never the stack total)                                                                                              |
-| [Bump Chart](https://eriknovak.github.io/datachart/dev/how-to-guides/charts/bumpchart/index.md)                | line, at the nearest period   | legend label, `x`, the rank as `y`, the original `value`                                                                                                    |
-| [Bar Chart](https://eriknovak.github.io/datachart/dev/how-to-guides/charts/barchart/index.md)                  | bar                           | legend label, category, the bar's own value (never the stack total)                                                                                         |
-| [Pyramid Chart](https://eriknovak.github.io/datachart/dev/how-to-guides/charts/pyramidchart/index.md)          | bar                           | legend label, category, the value as passed, positive                                                                                                       |
-| [Gantt Chart](https://eriknovak.github.io/datachart/dev/how-to-guides/charts/ganttchart/index.md)              | task bar                      | legend label, `task`, `start`, `end`, `duration` in days, and `progress` when set                                                                           |
-| [Dumbbell Chart](https://eriknovak.github.io/datachart/dev/how-to-guides/charts/dumbbellchart/index.md)        | start or end dot              | legend label (the endpoint name), category, value                                                                                                           |
-| [Forest Chart](https://eriknovak.github.io/datachart/dev/how-to-guides/charts/forestchart/index.md)            | estimate marker               | row name as the label, `estimate` and `interval` in the value format                                                                                        |
-| [Radial Chart](https://eriknovak.github.io/datachart/dev/how-to-guides/charts/radialchart/index.md)            | point, bar, or bin            | legend label, `angle` (the category, or a bin's degree range), `radius`                                                                                     |
-| [Histogram](https://eriknovak.github.io/datachart/dev/how-to-guides/charts/histogram/index.md)                 | bin                           | legend label, the bin's range, its count (or density)                                                                                                       |
-| [Box Plot](https://eriknovak.github.io/datachart/dev/how-to-guides/charts/boxplot/index.md)                    | box                           | legend label, category, `median`, `q1`, `q3`, `min`, `max`                                                                                                  |
-| [Violin Plot](https://eriknovak.github.io/datachart/dev/how-to-guides/charts/violinplot/index.md)              | body                          | legend label (or the split value), category, `median`, `q1`, `q3`, `min`, `max`                                                                             |
-| [Swarm Plot](https://eriknovak.github.io/datachart/dev/how-to-guides/charts/swarmplot/index.md)                | point                         | legend label, category, value                                                                                                                               |
-| [Raincloud Plot](https://eriknovak.github.io/datachart/dev/how-to-guides/charts/raincloudplot/index.md)        | box, body, or rain point      | as the box, violin, and swarm marks                                                                                                                         |
-| [Ridgeline Plot](https://eriknovak.github.io/datachart/dev/how-to-guides/charts/ridgelineplot/index.md)        | ridge                         | legend label, category, `median`, `q1`, `q3`, `min`, `max`                                                                                                  |
-| [Scatter Chart](https://eriknovak.github.io/datachart/dev/how-to-guides/charts/scatterchart/index.md)          | point                         | legend label (or the `hue` group), `x`, `y`                                                                                                                 |
-| [Heatmap](https://eriknovak.github.io/datachart/dev/how-to-guides/charts/heatmap/index.md)                     | cell                          | legend label, `x`, `y`, `value`                                                                                                                             |
-| [Calendar Heatmap](https://eriknovak.github.io/datachart/dev/how-to-guides/charts/calendarheatmap/index.md)    | day cell                      | legend label, `date`, `value`                                                                                                                               |
-| [Contour Chart](https://eriknovak.github.io/datachart/dev/how-to-guides/charts/contourchart/index.md)          | level line or filled band     | legend label, `level` (a band's two levels)                                                                                                                 |
-| [Hexbin Chart](https://eriknovak.github.io/datachart/dev/how-to-guides/charts/hexbinchart/index.md)            | hexagon                       | legend label, `x`, `y` (the cell center), `count` (or the reduced `c` under its reducer's name)                                                             |
-| [Parallel Coordinates](https://eriknovak.github.io/datachart/dev/how-to-guides/charts/parallelcoords/index.md) | row line, at the nearest axis | the `hue` value (or the legend label), the axis name and the row's value there                                                                              |
-| [Network Chart](https://eriknovak.github.io/datachart/dev/how-to-guides/charts/networkchart/index.md)          | node or edge                  | node: its label, `degree` (`in` / `out` when directed, the weight sum when weighted), its `group` and `size` when given; edge: `source`, `target`, `weight` |
-| [Image Chart](https://eriknovak.github.io/datachart/dev/how-to-guides/charts/imagechart/index.md)              | none                          | the picture reports nothing; the marks composed over it keep their own                                                                                      |
-| [Basemap Chart](https://eriknovak.github.io/datachart/dev/how-to-guides/charts/basemapchart/index.md)          | none                          | the map reports nothing; the marks composed over it keep their own                                                                                          |
-| [Scatter Matrix](https://eriknovak.github.io/datachart/dev/how-to-guides/charts/scattermatrix/index.md)        | point, bin, or density curve  | as the scatter chart and histogram marks; a density curve reports the legend label (the `hue` group), `x`, and the density as `y`                           |
-| [Sankey Chart](https://eriknovak.github.io/datachart/dev/how-to-guides/charts/sankeychart/index.md)            | node or link                  | node: its name, `flow`; link: `source`, `target`, `flow`                                                                                                    |
-| [Treemap](https://eriknovak.github.io/datachart/dev/how-to-guides/charts/treemap/index.md)                     | tile or group band            | its label, `value` (a band's group total)                                                                                                                   |
+| Chart                                                                                                                            | Mark                          | Annotation                                                                                                                                                  |
+| -------------------------------------------------------------------------------------------------------------------------------- | ----------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| [Line Chart](https://eriknovak.github.io/datachart/dev/how-to-guides/charts/linechart/index.md)                                  | line point                    | legend label, `x`, `y`                                                                                                                                      |
+| [Stacked Area Chart](https://eriknovak.github.io/datachart/dev/how-to-guides/charts/stackedareachart/index.md)                   | band, at the nearest point    | legend label, `x`, the series' own `y` (never the stack total)                                                                                              |
+| [Bump Chart](https://eriknovak.github.io/datachart/dev/how-to-guides/charts/bumpchart/index.md)                                  | line, at the nearest period   | legend label, `x`, the rank as `y`, the original `value`                                                                                                    |
+| [Bar Chart](https://eriknovak.github.io/datachart/dev/how-to-guides/charts/barchart/index.md)                                    | bar                           | legend label, category, the bar's own value (never the stack total)                                                                                         |
+| [Pyramid Chart](https://eriknovak.github.io/datachart/dev/how-to-guides/charts/pyramidchart/index.md)                            | bar                           | legend label, category, the value as passed, positive                                                                                                       |
+| [Gantt Chart](https://eriknovak.github.io/datachart/dev/how-to-guides/charts/ganttchart/index.md)                                | task bar                      | legend label, `task`, `start`, `end`, `duration` in days, and `progress` when set                                                                           |
+| [Dumbbell Chart](https://eriknovak.github.io/datachart/dev/how-to-guides/charts/dumbbellchart/index.md)                          | start or end dot              | legend label (the endpoint name), category, value                                                                                                           |
+| [Forest Chart](https://eriknovak.github.io/datachart/dev/how-to-guides/charts/forestchart/index.md)                              | estimate marker               | row name as the label, `estimate` and `interval` in the value format                                                                                        |
+| [Critical Difference Diagram](https://eriknovak.github.io/datachart/dev/how-to-guides/charts/criticaldifferencediagram/index.md) | line from a rank to a name    | model name as the label, `average rank`                                                                                                                     |
+| [Radial Chart](https://eriknovak.github.io/datachart/dev/how-to-guides/charts/radialchart/index.md)                              | point, bar, or bin            | legend label, `angle` (the category, or a bin's degree range), `radius`                                                                                     |
+| [Histogram](https://eriknovak.github.io/datachart/dev/how-to-guides/charts/histogram/index.md)                                   | bin                           | legend label, the bin's range, its count (or density)                                                                                                       |
+| [Box Plot](https://eriknovak.github.io/datachart/dev/how-to-guides/charts/boxplot/index.md)                                      | box                           | legend label, category, `median`, `q1`, `q3`, `min`, `max`                                                                                                  |
+| [Violin Plot](https://eriknovak.github.io/datachart/dev/how-to-guides/charts/violinplot/index.md)                                | body                          | legend label (or the split value), category, `median`, `q1`, `q3`, `min`, `max`                                                                             |
+| [Swarm Plot](https://eriknovak.github.io/datachart/dev/how-to-guides/charts/swarmplot/index.md)                                  | point                         | legend label, category, value                                                                                                                               |
+| [Raincloud Plot](https://eriknovak.github.io/datachart/dev/how-to-guides/charts/raincloudplot/index.md)                          | box, body, or rain point      | as the box, violin, and swarm marks                                                                                                                         |
+| [Ridgeline Plot](https://eriknovak.github.io/datachart/dev/how-to-guides/charts/ridgelineplot/index.md)                          | ridge                         | legend label, category, `median`, `q1`, `q3`, `min`, `max`                                                                                                  |
+| [Scatter Chart](https://eriknovak.github.io/datachart/dev/how-to-guides/charts/scatterchart/index.md)                            | point                         | legend label (or the `hue` group), `x`, `y`                                                                                                                 |
+| [Heatmap](https://eriknovak.github.io/datachart/dev/how-to-guides/charts/heatmap/index.md)                                       | cell                          | legend label, `x`, `y`, `value`                                                                                                                             |
+| [Calendar Heatmap](https://eriknovak.github.io/datachart/dev/how-to-guides/charts/calendarheatmap/index.md)                      | day cell                      | legend label, `date`, `value`                                                                                                                               |
+| [Contour Chart](https://eriknovak.github.io/datachart/dev/how-to-guides/charts/contourchart/index.md)                            | level line or filled band     | legend label, `level` (a band's two levels)                                                                                                                 |
+| [Hexbin Chart](https://eriknovak.github.io/datachart/dev/how-to-guides/charts/hexbinchart/index.md)                              | hexagon                       | legend label, `x`, `y` (the cell center), `count` (or the reduced `c` under its reducer's name)                                                             |
+| [Parallel Coordinates](https://eriknovak.github.io/datachart/dev/how-to-guides/charts/parallelcoords/index.md)                   | row line, at the nearest axis | the `hue` value (or the legend label), the axis name and the row's value there                                                                              |
+| [Network Chart](https://eriknovak.github.io/datachart/dev/how-to-guides/charts/networkchart/index.md)                            | node or edge                  | node: its label, `degree` (`in` / `out` when directed, the weight sum when weighted), its `group` and `size` when given; edge: `source`, `target`, `weight` |
+| [Image Chart](https://eriknovak.github.io/datachart/dev/how-to-guides/charts/imagechart/index.md)                                | none                          | the picture reports nothing; the marks composed over it keep their own                                                                                      |
+| [Basemap Chart](https://eriknovak.github.io/datachart/dev/how-to-guides/charts/basemapchart/index.md)                            | none                          | the map reports nothing; the marks composed over it keep their own                                                                                          |
+| [Scatter Matrix](https://eriknovak.github.io/datachart/dev/how-to-guides/charts/scattermatrix/index.md)                          | point, bin, or density curve  | as the scatter chart and histogram marks; a density curve reports the legend label (the `hue` group), `x`, and the density as `y`                           |
+| [Sankey Chart](https://eriknovak.github.io/datachart/dev/how-to-guides/charts/sankeychart/index.md)                              | node or link                  | node: its name, `flow`; link: `source`, `target`, `flow`                                                                                                    |
+| [Treemap](https://eriknovak.github.io/datachart/dev/how-to-guides/charts/treemap/index.md)                                       | tile or group band            | its label, `value` (a band's group total)                                                                                                                   |
 
 The annotation on each chart, from the figure shown with `show(interactive=True)` and a mark hovered:
 
@@ -20914,9 +21268,9 @@ The annotation on each chart, from the figure shown with `show(interactive=True)
 | --------------------------------- | ---------------------------- |
 |                                   |                              |
 
-| **Forest Chart** — a hovered estimate |     |
-| ------------------------------------- | --- |
-|                                       |     |
+| **Forest Chart** — a hovered estimate | **Critical Difference Diagram** — a hovered line |
+| ------------------------------------- | ------------------------------------------------ |
+|                                       |                                                  |
 
 ## Real-World Examples
 
@@ -23154,18 +23508,19 @@ One page per chart: the function and its parameters, the shape of its data, the 
 
 ### Trends and Comparisons
 
-| Chart                                                                                                     | Shows                                                                          | Data                                                                                                                                                  | Style                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                    | Guide                                                                                                          |
-| --------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------ | ----------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | -------------------------------------------------------------------------------------------------------------- |
-| [LineChart](https://eriknovak.github.io/datachart/dev/references/charts/linechart/index.md)               | A value along an ordered axis, one line per series.                            | [`LineRecordAttrs`](https://eriknovak.github.io/datachart/dev/references/charts/linechart/#datachart.typings.LineRecordAttrs)                         | [`LineStyleAttrs`](https://eriknovak.github.io/datachart/dev/references/charts/linechart/#datachart.typings.LineStyleAttrs)                                                                                                                                                                                                                                                                                                                                                                                              | [Line Chart](https://eriknovak.github.io/datachart/dev/how-to-guides/charts/linechart/index.md)                |
-| [StackedAreaChart](https://eriknovak.github.io/datachart/dev/references/charts/stackedareachart/index.md) | Parts of a total along an ordered axis, filled on top of each other.           | [`LineRecordAttrs`](https://eriknovak.github.io/datachart/dev/references/charts/linechart/#datachart.typings.LineRecordAttrs)                         | [`StackedAreaStyleAttrs`](https://eriknovak.github.io/datachart/dev/references/charts/stackedareachart/#datachart.typings.StackedAreaStyleAttrs)                                                                                                                                                                                                                                                                                                                                                                         | [Stacked Area Chart](https://eriknovak.github.io/datachart/dev/how-to-guides/charts/stackedareachart/index.md) |
-| [BumpChart](https://eriknovak.github.io/datachart/dev/references/charts/bumpchart/index.md)               | Rank over time, one line per series.                                           | [`LineRecordAttrs`](https://eriknovak.github.io/datachart/dev/references/charts/linechart/#datachart.typings.LineRecordAttrs)                         | [`BumpStyleAttrs`](https://eriknovak.github.io/datachart/dev/references/charts/bumpchart/#datachart.typings.BumpStyleAttrs)                                                                                                                                                                                                                                                                                                                                                                                              | [Bump Chart](https://eriknovak.github.io/datachart/dev/how-to-guides/charts/bumpchart/index.md)                |
-| [BarChart](https://eriknovak.github.io/datachart/dev/references/charts/barchart/index.md)                 | A value per category as bars; series grouped, stacked, or overlaid.            | [`BarRecordAttrs`](https://eriknovak.github.io/datachart/dev/references/charts/barchart/#datachart.typings.BarRecordAttrs)                            | [`BarStyleAttrs`](https://eriknovak.github.io/datachart/dev/references/charts/barchart/#datachart.typings.BarStyleAttrs)                                                                                                                                                                                                                                                                                                                                                                                                 | [Bar Chart](https://eriknovak.github.io/datachart/dev/how-to-guides/charts/barchart/index.md)                  |
-| [PyramidChart](https://eriknovak.github.io/datachart/dev/references/charts/pyramidchart/index.md)         | Two series as horizontal bars mirrored around a shared category axis.          | [`BarRecordAttrs`](https://eriknovak.github.io/datachart/dev/references/charts/barchart/#datachart.typings.BarRecordAttrs)                            | [`BarStyleAttrs`](https://eriknovak.github.io/datachart/dev/references/charts/barchart/#datachart.typings.BarStyleAttrs)                                                                                                                                                                                                                                                                                                                                                                                                 | [Pyramid Chart](https://eriknovak.github.io/datachart/dev/how-to-guides/charts/pyramidchart/index.md)          |
-| [RadialChart](https://eriknovak.github.io/datachart/dev/references/charts/radialchart/index.md)           | Series on polar axes, as a radar line, an area, bars, or a histogram.          | [`RadialRecordAttrs`](https://eriknovak.github.io/datachart/dev/references/charts/radialchart/#datachart.typings.RadialRecordAttrs)                   | [`LineStyleAttrs`](https://eriknovak.github.io/datachart/dev/references/charts/linechart/#datachart.typings.LineStyleAttrs), [`BarStyleAttrs`](https://eriknovak.github.io/datachart/dev/references/charts/barchart/#datachart.typings.BarStyleAttrs), [`HistStyleAttrs`](https://eriknovak.github.io/datachart/dev/references/charts/histogram/#datachart.typings.HistStyleAttrs), [`ScatterStyleAttrs`](https://eriknovak.github.io/datachart/dev/references/charts/scatterchart/#datachart.typings.ScatterStyleAttrs) | [Radial Chart](https://eriknovak.github.io/datachart/dev/how-to-guides/charts/radialchart/index.md)            |
-| [CalendarHeatmap](https://eriknovak.github.io/datachart/dev/references/charts/calendarheatmap/index.md)   | One colored cell per day, weeks as columns and weekdays as rows.               | [`CalendarHeatmapDataAttrs`](https://eriknovak.github.io/datachart/dev/references/charts/calendarheatmap/#datachart.typings.CalendarHeatmapDataAttrs) | [`CalendarHeatmapStyleAttrs`](https://eriknovak.github.io/datachart/dev/references/charts/calendarheatmap/#datachart.typings.CalendarHeatmapStyleAttrs)                                                                                                                                                                                                                                                                                                                                                                  | [Calendar Heatmap](https://eriknovak.github.io/datachart/dev/how-to-guides/charts/calendarheatmap/index.md)    |
-| [GanttChart](https://eriknovak.github.io/datachart/dev/references/charts/ganttchart/index.md)             | A schedule: one bar per task from its start to its end over a date axis.       | [`GanttTaskRecordAttrs`](https://eriknovak.github.io/datachart/dev/references/charts/ganttchart/#datachart.typings.GanttTaskRecordAttrs)              | [`GanttStyleAttrs`](https://eriknovak.github.io/datachart/dev/references/charts/ganttchart/#datachart.typings.GanttStyleAttrs)                                                                                                                                                                                                                                                                                                                                                                                           | [Gantt Chart](https://eriknovak.github.io/datachart/dev/how-to-guides/charts/ganttchart/index.md)              |
-| [DumbbellChart](https://eriknovak.github.io/datachart/dev/references/charts/dumbbellchart/index.md)       | Two values per category, a dot at each and a connector between them.           | [`DumbbellRecordAttrs`](https://eriknovak.github.io/datachart/dev/references/charts/dumbbellchart/#datachart.typings.DumbbellRecordAttrs)             | [`DumbbellStyleAttrs`](https://eriknovak.github.io/datachart/dev/references/charts/dumbbellchart/#datachart.typings.DumbbellStyleAttrs)                                                                                                                                                                                                                                                                                                                                                                                  | [Dumbbell Chart](https://eriknovak.github.io/datachart/dev/how-to-guides/charts/dumbbellchart/index.md)        |
-| [ForestChart](https://eriknovak.github.io/datachart/dev/references/charts/forestchart/index.md)           | An estimate and its interval per row, judged against a reference band or line. | [`ForestRecordAttrs`](https://eriknovak.github.io/datachart/dev/references/charts/forestchart/#datachart.typings.ForestRecordAttrs)                   | [`ForestStyleAttrs`](https://eriknovak.github.io/datachart/dev/references/charts/forestchart/#datachart.typings.ForestStyleAttrs)                                                                                                                                                                                                                                                                                                                                                                                        | [Forest Chart](https://eriknovak.github.io/datachart/dev/how-to-guides/charts/forestchart/index.md)            |
+| Chart                                                                                                                       | Shows                                                                                                                | Data                                                                                                                                                                      | Style                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                    | Guide                                                                                                                            |
+| --------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | -------------------------------------------------------------------------------------------------------------------------------- |
+| [LineChart](https://eriknovak.github.io/datachart/dev/references/charts/linechart/index.md)                                 | A value along an ordered axis, one line per series.                                                                  | [`LineRecordAttrs`](https://eriknovak.github.io/datachart/dev/references/charts/linechart/#datachart.typings.LineRecordAttrs)                                             | [`LineStyleAttrs`](https://eriknovak.github.io/datachart/dev/references/charts/linechart/#datachart.typings.LineStyleAttrs)                                                                                                                                                                                                                                                                                                                                                                                              | [Line Chart](https://eriknovak.github.io/datachart/dev/how-to-guides/charts/linechart/index.md)                                  |
+| [StackedAreaChart](https://eriknovak.github.io/datachart/dev/references/charts/stackedareachart/index.md)                   | Parts of a total along an ordered axis, filled on top of each other.                                                 | [`LineRecordAttrs`](https://eriknovak.github.io/datachart/dev/references/charts/linechart/#datachart.typings.LineRecordAttrs)                                             | [`StackedAreaStyleAttrs`](https://eriknovak.github.io/datachart/dev/references/charts/stackedareachart/#datachart.typings.StackedAreaStyleAttrs)                                                                                                                                                                                                                                                                                                                                                                         | [Stacked Area Chart](https://eriknovak.github.io/datachart/dev/how-to-guides/charts/stackedareachart/index.md)                   |
+| [BumpChart](https://eriknovak.github.io/datachart/dev/references/charts/bumpchart/index.md)                                 | Rank over time, one line per series.                                                                                 | [`LineRecordAttrs`](https://eriknovak.github.io/datachart/dev/references/charts/linechart/#datachart.typings.LineRecordAttrs)                                             | [`BumpStyleAttrs`](https://eriknovak.github.io/datachart/dev/references/charts/bumpchart/#datachart.typings.BumpStyleAttrs)                                                                                                                                                                                                                                                                                                                                                                                              | [Bump Chart](https://eriknovak.github.io/datachart/dev/how-to-guides/charts/bumpchart/index.md)                                  |
+| [BarChart](https://eriknovak.github.io/datachart/dev/references/charts/barchart/index.md)                                   | A value per category as bars; series grouped, stacked, or overlaid.                                                  | [`BarRecordAttrs`](https://eriknovak.github.io/datachart/dev/references/charts/barchart/#datachart.typings.BarRecordAttrs)                                                | [`BarStyleAttrs`](https://eriknovak.github.io/datachart/dev/references/charts/barchart/#datachart.typings.BarStyleAttrs)                                                                                                                                                                                                                                                                                                                                                                                                 | [Bar Chart](https://eriknovak.github.io/datachart/dev/how-to-guides/charts/barchart/index.md)                                    |
+| [PyramidChart](https://eriknovak.github.io/datachart/dev/references/charts/pyramidchart/index.md)                           | Two series as horizontal bars mirrored around a shared category axis.                                                | [`BarRecordAttrs`](https://eriknovak.github.io/datachart/dev/references/charts/barchart/#datachart.typings.BarRecordAttrs)                                                | [`BarStyleAttrs`](https://eriknovak.github.io/datachart/dev/references/charts/barchart/#datachart.typings.BarStyleAttrs)                                                                                                                                                                                                                                                                                                                                                                                                 | [Pyramid Chart](https://eriknovak.github.io/datachart/dev/how-to-guides/charts/pyramidchart/index.md)                            |
+| [RadialChart](https://eriknovak.github.io/datachart/dev/references/charts/radialchart/index.md)                             | Series on polar axes, as a radar line, an area, bars, or a histogram.                                                | [`RadialRecordAttrs`](https://eriknovak.github.io/datachart/dev/references/charts/radialchart/#datachart.typings.RadialRecordAttrs)                                       | [`LineStyleAttrs`](https://eriknovak.github.io/datachart/dev/references/charts/linechart/#datachart.typings.LineStyleAttrs), [`BarStyleAttrs`](https://eriknovak.github.io/datachart/dev/references/charts/barchart/#datachart.typings.BarStyleAttrs), [`HistStyleAttrs`](https://eriknovak.github.io/datachart/dev/references/charts/histogram/#datachart.typings.HistStyleAttrs), [`ScatterStyleAttrs`](https://eriknovak.github.io/datachart/dev/references/charts/scatterchart/#datachart.typings.ScatterStyleAttrs) | [Radial Chart](https://eriknovak.github.io/datachart/dev/how-to-guides/charts/radialchart/index.md)                              |
+| [CalendarHeatmap](https://eriknovak.github.io/datachart/dev/references/charts/calendarheatmap/index.md)                     | One colored cell per day, weeks as columns and weekdays as rows.                                                     | [`CalendarHeatmapDataAttrs`](https://eriknovak.github.io/datachart/dev/references/charts/calendarheatmap/#datachart.typings.CalendarHeatmapDataAttrs)                     | [`CalendarHeatmapStyleAttrs`](https://eriknovak.github.io/datachart/dev/references/charts/calendarheatmap/#datachart.typings.CalendarHeatmapStyleAttrs)                                                                                                                                                                                                                                                                                                                                                                  | [Calendar Heatmap](https://eriknovak.github.io/datachart/dev/how-to-guides/charts/calendarheatmap/index.md)                      |
+| [GanttChart](https://eriknovak.github.io/datachart/dev/references/charts/ganttchart/index.md)                               | A schedule: one bar per task from its start to its end over a date axis.                                             | [`GanttTaskRecordAttrs`](https://eriknovak.github.io/datachart/dev/references/charts/ganttchart/#datachart.typings.GanttTaskRecordAttrs)                                  | [`GanttStyleAttrs`](https://eriknovak.github.io/datachart/dev/references/charts/ganttchart/#datachart.typings.GanttStyleAttrs)                                                                                                                                                                                                                                                                                                                                                                                           | [Gantt Chart](https://eriknovak.github.io/datachart/dev/how-to-guides/charts/ganttchart/index.md)                                |
+| [DumbbellChart](https://eriknovak.github.io/datachart/dev/references/charts/dumbbellchart/index.md)                         | Two values per category, a dot at each and a connector between them.                                                 | [`DumbbellRecordAttrs`](https://eriknovak.github.io/datachart/dev/references/charts/dumbbellchart/#datachart.typings.DumbbellRecordAttrs)                                 | [`DumbbellStyleAttrs`](https://eriknovak.github.io/datachart/dev/references/charts/dumbbellchart/#datachart.typings.DumbbellStyleAttrs)                                                                                                                                                                                                                                                                                                                                                                                  | [Dumbbell Chart](https://eriknovak.github.io/datachart/dev/how-to-guides/charts/dumbbellchart/index.md)                          |
+| [ForestChart](https://eriknovak.github.io/datachart/dev/references/charts/forestchart/index.md)                             | An estimate and its interval per row, judged against a reference band or line.                                       | [`ForestRecordAttrs`](https://eriknovak.github.io/datachart/dev/references/charts/forestchart/#datachart.typings.ForestRecordAttrs)                                       | [`ForestStyleAttrs`](https://eriknovak.github.io/datachart/dev/references/charts/forestchart/#datachart.typings.ForestStyleAttrs)                                                                                                                                                                                                                                                                                                                                                                                        | [Forest Chart](https://eriknovak.github.io/datachart/dev/how-to-guides/charts/forestchart/index.md)                              |
+| [CriticalDifferenceDiagram](https://eriknovak.github.io/datachart/dev/references/charts/criticaldifferencediagram/index.md) | Each model's average rank across many datasets, with a bar joining the models whose differences are not significant. | [`CriticalDifferenceRecordAttrs`](https://eriknovak.github.io/datachart/dev/references/charts/criticaldifferencediagram/#datachart.typings.CriticalDifferenceRecordAttrs) | [`CriticalDifferenceStyleAttrs`](https://eriknovak.github.io/datachart/dev/references/charts/criticaldifferencediagram/#datachart.typings.CriticalDifferenceStyleAttrs)                                                                                                                                                                                                                                                                                                                                                  | [Critical Difference Diagram](https://eriknovak.github.io/datachart/dev/how-to-guides/charts/criticaldifferencediagram/index.md) |
 
 ### Distributions
 
@@ -25736,6 +26091,146 @@ Whether the figure composes with each composition function.
 | -------------------------------------------------------------------------------------------- | -------- |
 | [`Grid`](https://eriknovak.github.io/datachart/dev/references/utils/#datachart.utils.Grid)   | yes      |
 | [`Panel`](https://eriknovak.github.io/datachart/dev/references/utils/#datachart.utils.Panel) | yes      |
+
+# CriticalDifferenceDiagram
+
+Each model's average rank across many datasets, with a bar joining the models whose differences are not significant. The [Critical Difference Diagram guide](https://eriknovak.github.io/datachart/dev/how-to-guides/charts/criticaldifferencediagram/index.md) shows every feature on real data; this page is the contract: the function, the shape of its data, the keys `style` takes, and the constant each parameter accepts.
+
+## Function
+
+### datachart.charts.CriticalDifferenceDiagram
+
+```
+CriticalDifferenceDiagram(
+    data: list[CriticalDifferenceRecordAttrs],
+    *,
+    test: CDTest | None = None,
+    alpha: float | None = None,
+    higher_is_better: bool | None = None,
+    show_values: bool | None = None,
+    title: str | None = None,
+    description: str | None = None,
+    caption: str | None = None,
+    figsize: FIG_SIZE | tuple[float, float] | None = None,
+    style: (
+        CriticalDifferenceStyleAttrs
+        | list[CriticalDifferenceStyleAttrs | None]
+        | None
+    ) = None,
+    label: str | list[str | None] | None = None,
+    dataset: str | list[str | None] | None = None,
+    value: str | list[str | None] | None = None
+) -> DatachartFigure
+```
+
+Creates the critical difference diagram.
+
+A critical difference diagram compares models scored on many datasets. Each model sits at its average rank (1 = best), and a bar joins the models of a tie group: those whose differences are not statistically significant. Use it to show which models lead a benchmark and which of them the evidence cannot separate. For the ranks, p-values and tie groups as numbers, use critical_difference.
+
+Examples:
+
+```
+>>> from datachart.charts import CriticalDifferenceDiagram
+>>> scores = {
+...     "Forest": [0.91, 0.84, 0.88, 0.79, 0.93, 0.86, 0.90, 0.82],
+...     "Boosting": [0.90, 0.86, 0.87, 0.81, 0.92, 0.88, 0.89, 0.83],
+...     "Linear": [0.80, 0.75, 0.78, 0.70, 0.85, 0.77, 0.79, 0.72],
+... }
+>>> figure = CriticalDifferenceDiagram(
+...     data=[
+...         {"label": model, "dataset": f"task {n}", "value": accuracy}
+...         for model, accuracies in scores.items()
+...         for n, accuracy in enumerate(accuracies)
+...     ],
+...     title="Accuracy on eight tasks",
+... )
+```
+
+| PARAMETER          | DESCRIPTION                                                                                                                                                                                                                                                                                                               |
+| ------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `data`             | The scores: one {label, dataset, value} dict per model and dataset, where label names the model. A dataset that lacks a score for any model is dropped with one warning, and a record whose model or dataset name is None is left out. See CriticalDifferenceRecordAttrs. **TYPE:** `list[CriticalDifferenceRecordAttrs]` |
+| `test`             | The test that compares each pair of models: "wilcoxon" (default), the Wilcoxon signed-rank test with Holm's correction, or "nemenyi", which also draws the critical distance above the axis. **TYPE:** \`CDTest                                                                                                           |
+| `alpha`            | The significance level, strictly between 0 and 1 (default 0.05). **TYPE:** \`float                                                                                                                                                                                                                                        |
+| `higher_is_better` | Whether a higher score ranks better (default True); set it to False for errors or losses. **TYPE:** \`bool                                                                                                                                                                                                                |
+| `show_values`      | Whether to write each model's average rank beside its name; shown unless set to False. **TYPE:** \`bool                                                                                                                                                                                                                   |
+| `title`            | The title of the chart. **TYPE:** \`str                                                                                                                                                                                                                                                                                   |
+| `description`      | Quieter text under the title, for the measure and unit, wrapped to the width the layout gives the plot; it takes the title's place when there is no title. **TYPE:** \`str                                                                                                                                                |
+| `caption`          | One quiet line at the foot of the figure, for the source and notes. **TYPE:** \`str                                                                                                                                                                                                                                       |
+| `figsize`          | The size of the figure as (width, height) in inches. When omitted, the height follows the number of models. Names too long for the width shrink, and a warning asks for a larger figsize when they still do not fit. See FIG_SIZE. **TYPE:** \`FIG_SIZE                                                                   |
+| `style`            | The style of the diagram. See CriticalDifferenceStyleAttrs. **TYPE:** \`CriticalDifferenceStyleAttrs                                                                                                                                                                                                                      |
+| `label`            | The key name in data for the model names (default: "label"). **TYPE:** \`str                                                                                                                                                                                                                                              |
+| `dataset`          | The key name in data for the dataset names (default: "dataset"). **TYPE:** \`str                                                                                                                                                                                                                                          |
+| `value`            | The key name in data for the scores (default: "value"). **TYPE:** \`str                                                                                                                                                                                                                                                   |
+
+| RETURNS           | DESCRIPTION                                            |
+| ----------------- | ------------------------------------------------------ |
+| `DatachartFigure` | The figure containing the critical difference diagram. |
+
+| RAISES       | DESCRIPTION                                                                                                                                                                           |
+| ------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `ValueError` | If data holds several lists of records, a record lacks a key, a model and dataset pair repeats, test or alpha is invalid, or fewer than three models or two complete datasets remain. |
+
+## Data
+
+Each record in `data` is a [`CriticalDifferenceRecordAttrs`](#datachart.typings.CriticalDifferenceRecordAttrs); the `label`, `dataset` and `value` parameters rename its keys.
+
+### datachart.typings.CriticalDifferenceRecordAttrs
+
+Bases: `TypedDict`
+
+One score of the critical difference diagram: a model on a dataset.
+
+| ATTRIBUTE | DESCRIPTION                                                                                                           |
+| --------- | --------------------------------------------------------------------------------------------------------------------- |
+| `label`   | The name of the model. **TYPE:** `str`                                                                                |
+| `dataset` | The name of the dataset the model was scored on. **TYPE:** `str`                                                      |
+| `value`   | The model's score on the dataset; None, NaN or an infinity marks it missing, which drops the dataset. **TYPE:** \`int |
+
+## Style
+
+`style` takes the keys of [`CriticalDifferenceStyleAttrs`](#datachart.typings.CriticalDifferenceStyleAttrs). Every key falls back to the theme, so the same keys set the default look through [`config`](https://eriknovak.github.io/datachart/dev/references/config/index.md).
+
+### datachart.typings.CriticalDifferenceStyleAttrs
+
+Bases: `TypedDict`
+
+The typing for the critical difference diagram style.
+
+The `axis` and `tick` keys style the rank axis, the `name` keys the model names, the `line` keys the elbow lines from a rank to its name, the `group` and `dot` keys the tie group bars and their member dots, and the `distance` keys the critical distance bar drawn for the Nemenyi test.
+
+| ATTRIBUTE                | DESCRIPTION                                                                                                                       |
+| ------------------------ | --------------------------------------------------------------------------------------------------------------------------------- |
+| `plot_cd_axis_color`     | The color of the rank axis, its ticks and tick labels; None takes axes_spines_color, else the general font color. **TYPE:** \`str |
+| `plot_cd_axis_width`     | The line width of the rank axis and its ticks. **TYPE:** \`int                                                                    |
+| `plot_cd_tick_length`    | The length of the whole-rank ticks, in points; the half-rank ticks are half as long. **TYPE:** \`int                              |
+| `plot_cd_name_size`      | The font size of the model names and their average ranks; None takes the general font size. **TYPE:** \`int                       |
+| `plot_cd_name_color`     | The color of the model names and their average ranks; None takes the general font color. **TYPE:** \`str                          |
+| `plot_cd_line_color`     | The color of the elbow lines; None follows the axis color. **TYPE:** \`str                                                        |
+| `plot_cd_line_width`     | The line width of the elbow lines. **TYPE:** \`int                                                                                |
+| `plot_cd_group_color`    | The color of the tie group bars and dots; None takes the first color of color_general_multiple. **TYPE:** \`str                   |
+| `plot_cd_group_width`    | The line width of the tie group bars, in points. **TYPE:** \`int                                                                  |
+| `plot_cd_dot_size`       | The size of the member dots, in points. **TYPE:** \`int                                                                           |
+| `plot_cd_dot_edge_color` | The edge color of the member dots; None takes the figure background. **TYPE:** \`str                                              |
+| `plot_cd_dot_edge_width` | The edge width of the member dots. **TYPE:** \`int                                                                                |
+| `plot_cd_distance_color` | The color of the critical distance bar and its label; None follows the axis color. **TYPE:** \`str                                |
+| `plot_cd_distance_width` | The line width of the critical distance bar. **TYPE:** \`int                                                                      |
+
+## Constants
+
+The parameters that accept a constant, with the class in [datachart.constants](https://eriknovak.github.io/datachart/dev/references/constants/index.md) that lists its values.
+
+| Parameter | Constant                                                                                                   |
+| --------- | ---------------------------------------------------------------------------------------------------------- |
+| `figsize` | [`FIG_SIZE`](https://eriknovak.github.io/datachart/dev/references/constants/#datachart.constants.FIG_SIZE) |
+
+## Composition
+
+Whether the figure composes with each composition function.
+
+| Function                                                                                     | Composes |
+| -------------------------------------------------------------------------------------------- | -------- |
+| [`Grid`](https://eriknovak.github.io/datachart/dev/references/utils/#datachart.utils.Grid)   | yes      |
+| [`Panel`](https://eriknovak.github.io/datachart/dev/references/utils/#datachart.utils.Panel) | no       |
 
 # Histogram
 
@@ -30705,7 +31200,7 @@ True
 
 ## Rank Comparisons
 
-`critical_difference` returns the numbers behind a critical difference diagram: each model's average rank over the datasets, the Friedman test, the pairwise post-hoc p-values, and the tie groups of models that do not differ significantly.
+`critical_difference` returns the numbers behind a critical difference diagram: each model's average rank over the datasets, the Friedman test, the pairwise post-hoc p-values, and the tie groups of models that do not differ significantly. Each record in `data` is a [`CriticalDifferenceRecordAttrs`](https://eriknovak.github.io/datachart/dev/references/charts/criticaldifferencediagram/#datachart.typings.CriticalDifferenceRecordAttrs), the same record the [`CriticalDifferenceDiagram`](https://eriknovak.github.io/datachart/dev/references/charts/criticaldifferencediagram/index.md) chart takes.
 
 ### datachart.utils.stats.critical_difference
 
@@ -30758,18 +31253,6 @@ Examples:
 | RAISES       | DESCRIPTION                                                                                                                                      |
 | ------------ | ------------------------------------------------------------------------------------------------------------------------------------------------ |
 | `ValueError` | If a record lacks a key, a model and dataset pair repeats, test or alpha is invalid, or fewer than three models or two complete datasets remain. |
-
-### datachart.typings.CriticalDifferenceRecordAttrs
-
-Bases: `TypedDict`
-
-One score of the critical difference diagram: a model on a dataset.
-
-| ATTRIBUTE | DESCRIPTION                                                                                                           |
-| --------- | --------------------------------------------------------------------------------------------------------------------- |
-| `label`   | The name of the model. **TYPE:** `str`                                                                                |
-| `dataset` | The name of the dataset the model was scored on. **TYPE:** `str`                                                      |
-| `value`   | The model's score on the dataset; None, NaN or an infinity marks it missing, which drops the dataset. **TYPE:** \`int |
 
 ### datachart.typings.CriticalDifferenceResult
 
@@ -32423,18 +32906,19 @@ Which constants the parameters of each chart accept, by chart family. A constant
 
 ### Trends and Comparisons
 
-| Chart                                                                                                                               | Chart-specific                                                                                                                                                                                                                           | Shared                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                     |
-| ----------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| [LineChart](https://eriknovak.github.io/datachart/dev/references/charts/linechart/#datachart.charts.LineChart)                      | [`LINE_LABEL_POSITION`](#datachart.constants.LINE_LABEL_POSITION)                                                                                                                                                                        | [`FIG_SIZE`](#datachart.constants.FIG_SIZE), [`EMPHASIS`](#datachart.constants.EMPHASIS), [`LEGEND_ALIGN`](#datachart.constants.LEGEND_ALIGN), [`LEGEND_LOCATION`](#datachart.constants.LEGEND_LOCATION), [`VALUE_FORMAT`](#datachart.constants.VALUE_FORMAT), [`DATE_FORMAT`](#datachart.constants.DATE_FORMAT), [`SHOW_GRID`](#datachart.constants.SHOW_GRID), [`AXIS_SCALE`](#datachart.constants.AXIS_SCALE), [`ASPECT_RATIO`](#datachart.constants.ASPECT_RATIO)                                                                                                                                      |
-| [StackedAreaChart](https://eriknovak.github.io/datachart/dev/references/charts/stackedareachart/#datachart.charts.StackedAreaChart) | [`STACKED_AREA_BASELINE`](#datachart.constants.STACKED_AREA_BASELINE), [`LINE_LABEL_POSITION`](#datachart.constants.LINE_LABEL_POSITION)                                                                                                 | [`FIG_SIZE`](#datachart.constants.FIG_SIZE), [`EMPHASIS`](#datachart.constants.EMPHASIS), [`LEGEND_ALIGN`](#datachart.constants.LEGEND_ALIGN), [`LEGEND_LOCATION`](#datachart.constants.LEGEND_LOCATION), [`VALUE_FORMAT`](#datachart.constants.VALUE_FORMAT), [`DATE_FORMAT`](#datachart.constants.DATE_FORMAT), [`SHOW_GRID`](#datachart.constants.SHOW_GRID), [`AXIS_SCALE`](#datachart.constants.AXIS_SCALE), [`ASPECT_RATIO`](#datachart.constants.ASPECT_RATIO)                                                                                                                                      |
-| [BumpChart](https://eriknovak.github.io/datachart/dev/references/charts/bumpchart/#datachart.charts.BumpChart)                      | [`BUMP_RANK`](#datachart.constants.BUMP_RANK), [`LINE_LABEL_POSITION`](#datachart.constants.LINE_LABEL_POSITION)                                                                                                                         | [`FIG_SIZE`](#datachart.constants.FIG_SIZE), [`EMPHASIS`](#datachart.constants.EMPHASIS), [`LEGEND_ALIGN`](#datachart.constants.LEGEND_ALIGN), [`LEGEND_LOCATION`](#datachart.constants.LEGEND_LOCATION), [`VALUE_FORMAT`](#datachart.constants.VALUE_FORMAT), [`DATE_FORMAT`](#datachart.constants.DATE_FORMAT), [`SHOW_GRID`](#datachart.constants.SHOW_GRID), [`AXIS_SCALE`](#datachart.constants.AXIS_SCALE), [`ASPECT_RATIO`](#datachart.constants.ASPECT_RATIO)                                                                                                                                      |
-| [BarChart](https://eriknovak.github.io/datachart/dev/references/charts/barchart/#datachart.charts.BarChart)                         | [`BAR_MARK`](#datachart.constants.BAR_MARK)                                                                                                                                                                                              | [`FIG_SIZE`](#datachart.constants.FIG_SIZE), [`EMPHASIS`](#datachart.constants.EMPHASIS), [`LEGEND_ALIGN`](#datachart.constants.LEGEND_ALIGN), [`LEGEND_LOCATION`](#datachart.constants.LEGEND_LOCATION), [`BAR_MODE`](#datachart.constants.BAR_MODE), [`SORT`](#datachart.constants.SORT), [`ORIENTATION`](#datachart.constants.ORIENTATION), [`VALUE_FORMAT`](#datachart.constants.VALUE_FORMAT), [`DATE_FORMAT`](#datachart.constants.DATE_FORMAT), [`SHOW_GRID`](#datachart.constants.SHOW_GRID), [`AXIS_SCALE`](#datachart.constants.AXIS_SCALE), [`ASPECT_RATIO`](#datachart.constants.ASPECT_RATIO) |
-| [PyramidChart](https://eriknovak.github.io/datachart/dev/references/charts/pyramidchart/#datachart.charts.PyramidChart)             | —                                                                                                                                                                                                                                        | [`FIG_SIZE`](#datachart.constants.FIG_SIZE), [`LEGEND_ALIGN`](#datachart.constants.LEGEND_ALIGN), [`LEGEND_LOCATION`](#datachart.constants.LEGEND_LOCATION), [`SORT`](#datachart.constants.SORT), [`VALUE_FORMAT`](#datachart.constants.VALUE_FORMAT), [`DATE_FORMAT`](#datachart.constants.DATE_FORMAT), [`SHOW_GRID`](#datachart.constants.SHOW_GRID)                                                                                                                                                                                                                                                    |
-| [RadialChart](https://eriknovak.github.io/datachart/dev/references/charts/radialchart/#datachart.charts.RadialChart)                | [`RADIAL_TYPE`](#datachart.constants.RADIAL_TYPE), [`RADIAL_DIRECTION`](#datachart.constants.RADIAL_DIRECTION)                                                                                                                           | [`FIG_SIZE`](#datachart.constants.FIG_SIZE), [`EMPHASIS`](#datachart.constants.EMPHASIS), [`LEGEND_ALIGN`](#datachart.constants.LEGEND_ALIGN), [`LEGEND_LOCATION`](#datachart.constants.LEGEND_LOCATION), [`BAR_MODE`](#datachart.constants.BAR_MODE), [`SORT`](#datachart.constants.SORT), [`VALUE_FORMAT`](#datachart.constants.VALUE_FORMAT), [`SHOW_GRID`](#datachart.constants.SHOW_GRID), [`AXIS_SCALE`](#datachart.constants.AXIS_SCALE), [`HISTOGRAM_BINS`](#datachart.constants.HISTOGRAM_BINS)                                                                                                   |
-| [CalendarHeatmap](https://eriknovak.github.io/datachart/dev/references/charts/calendarheatmap/#datachart.charts.CalendarHeatmap)    | [`CALENDAR_WEEKDAY`](#datachart.constants.CALENDAR_WEEKDAY)                                                                                                                                                                              | [`FIG_SIZE`](#datachart.constants.FIG_SIZE), [`COLOR_NORM`](#datachart.constants.COLOR_NORM), [`ORIENTATION`](#datachart.constants.ORIENTATION), [`VALUE_FORMAT`](#datachart.constants.VALUE_FORMAT), [`ASPECT_RATIO`](#datachart.constants.ASPECT_RATIO), [`COLORBAR_LOCATION`](#datachart.constants.COLORBAR_LOCATION)                                                                                                                                                                                                                                                                                   |
-| [GanttChart](https://eriknovak.github.io/datachart/dev/references/charts/ganttchart/#datachart.charts.GanttChart)                   | [`GANTT_DATE_PERIOD`](#datachart.constants.GANTT_DATE_PERIOD), [`GANTT_VALUE`](#datachart.constants.GANTT_VALUE), [`GANTT_SORT_KEY`](#datachart.constants.GANTT_SORT_KEY), [`GANTT_ARROW_ENTRY`](#datachart.constants.GANTT_ARROW_ENTRY) | [`FIG_SIZE`](#datachart.constants.FIG_SIZE), [`EMPHASIS`](#datachart.constants.EMPHASIS), [`LEGEND_ALIGN`](#datachart.constants.LEGEND_ALIGN), [`LEGEND_LOCATION`](#datachart.constants.LEGEND_LOCATION), [`SORT`](#datachart.constants.SORT), [`VALUE_FORMAT`](#datachart.constants.VALUE_FORMAT), [`DATE_FORMAT`](#datachart.constants.DATE_FORMAT), [`SHOW_GRID`](#datachart.constants.SHOW_GRID)                                                                                                                                                                                                       |
-| [DumbbellChart](https://eriknovak.github.io/datachart/dev/references/charts/dumbbellchart/#datachart.charts.DumbbellChart)          | [`DUMBBELL_VALUE`](#datachart.constants.DUMBBELL_VALUE), [`DUMBBELL_SORT_KEY`](#datachart.constants.DUMBBELL_SORT_KEY)                                                                                                                   | [`FIG_SIZE`](#datachart.constants.FIG_SIZE), [`LINE_MARKER`](#datachart.constants.LINE_MARKER), [`LINE_STYLE`](#datachart.constants.LINE_STYLE), [`EMPHASIS`](#datachart.constants.EMPHASIS), [`LEGEND_ALIGN`](#datachart.constants.LEGEND_ALIGN), [`LEGEND_LOCATION`](#datachart.constants.LEGEND_LOCATION), [`SORT`](#datachart.constants.SORT), [`ORIENTATION`](#datachart.constants.ORIENTATION), [`VALUE_FORMAT`](#datachart.constants.VALUE_FORMAT), [`SHOW_GRID`](#datachart.constants.SHOW_GRID), [`AXIS_SCALE`](#datachart.constants.AXIS_SCALE)                                                  |
-| [ForestChart](https://eriknovak.github.io/datachart/dev/references/charts/forestchart/#datachart.charts.ForestChart)                | —                                                                                                                                                                                                                                        | [`FIG_SIZE`](#datachart.constants.FIG_SIZE), [`LINE_MARKER`](#datachart.constants.LINE_MARKER), [`EMPHASIS`](#datachart.constants.EMPHASIS), [`LEGEND_ALIGN`](#datachart.constants.LEGEND_ALIGN), [`LEGEND_LOCATION`](#datachart.constants.LEGEND_LOCATION), [`SORT`](#datachart.constants.SORT), [`ORIENTATION`](#datachart.constants.ORIENTATION), [`VALUE_FORMAT`](#datachart.constants.VALUE_FORMAT), [`SHOW_GRID`](#datachart.constants.SHOW_GRID), [`AXIS_SCALE`](#datachart.constants.AXIS_SCALE)                                                                                                   |
+| Chart                                                                                                                                                          | Chart-specific                                                                                                                                                                                                                           | Shared                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                     |
+| -------------------------------------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| [LineChart](https://eriknovak.github.io/datachart/dev/references/charts/linechart/#datachart.charts.LineChart)                                                 | [`LINE_LABEL_POSITION`](#datachart.constants.LINE_LABEL_POSITION)                                                                                                                                                                        | [`FIG_SIZE`](#datachart.constants.FIG_SIZE), [`EMPHASIS`](#datachart.constants.EMPHASIS), [`LEGEND_ALIGN`](#datachart.constants.LEGEND_ALIGN), [`LEGEND_LOCATION`](#datachart.constants.LEGEND_LOCATION), [`VALUE_FORMAT`](#datachart.constants.VALUE_FORMAT), [`DATE_FORMAT`](#datachart.constants.DATE_FORMAT), [`SHOW_GRID`](#datachart.constants.SHOW_GRID), [`AXIS_SCALE`](#datachart.constants.AXIS_SCALE), [`ASPECT_RATIO`](#datachart.constants.ASPECT_RATIO)                                                                                                                                      |
+| [StackedAreaChart](https://eriknovak.github.io/datachart/dev/references/charts/stackedareachart/#datachart.charts.StackedAreaChart)                            | [`STACKED_AREA_BASELINE`](#datachart.constants.STACKED_AREA_BASELINE), [`LINE_LABEL_POSITION`](#datachart.constants.LINE_LABEL_POSITION)                                                                                                 | [`FIG_SIZE`](#datachart.constants.FIG_SIZE), [`EMPHASIS`](#datachart.constants.EMPHASIS), [`LEGEND_ALIGN`](#datachart.constants.LEGEND_ALIGN), [`LEGEND_LOCATION`](#datachart.constants.LEGEND_LOCATION), [`VALUE_FORMAT`](#datachart.constants.VALUE_FORMAT), [`DATE_FORMAT`](#datachart.constants.DATE_FORMAT), [`SHOW_GRID`](#datachart.constants.SHOW_GRID), [`AXIS_SCALE`](#datachart.constants.AXIS_SCALE), [`ASPECT_RATIO`](#datachart.constants.ASPECT_RATIO)                                                                                                                                      |
+| [BumpChart](https://eriknovak.github.io/datachart/dev/references/charts/bumpchart/#datachart.charts.BumpChart)                                                 | [`BUMP_RANK`](#datachart.constants.BUMP_RANK), [`LINE_LABEL_POSITION`](#datachart.constants.LINE_LABEL_POSITION)                                                                                                                         | [`FIG_SIZE`](#datachart.constants.FIG_SIZE), [`EMPHASIS`](#datachart.constants.EMPHASIS), [`LEGEND_ALIGN`](#datachart.constants.LEGEND_ALIGN), [`LEGEND_LOCATION`](#datachart.constants.LEGEND_LOCATION), [`VALUE_FORMAT`](#datachart.constants.VALUE_FORMAT), [`DATE_FORMAT`](#datachart.constants.DATE_FORMAT), [`SHOW_GRID`](#datachart.constants.SHOW_GRID), [`AXIS_SCALE`](#datachart.constants.AXIS_SCALE), [`ASPECT_RATIO`](#datachart.constants.ASPECT_RATIO)                                                                                                                                      |
+| [BarChart](https://eriknovak.github.io/datachart/dev/references/charts/barchart/#datachart.charts.BarChart)                                                    | [`BAR_MARK`](#datachart.constants.BAR_MARK)                                                                                                                                                                                              | [`FIG_SIZE`](#datachart.constants.FIG_SIZE), [`EMPHASIS`](#datachart.constants.EMPHASIS), [`LEGEND_ALIGN`](#datachart.constants.LEGEND_ALIGN), [`LEGEND_LOCATION`](#datachart.constants.LEGEND_LOCATION), [`BAR_MODE`](#datachart.constants.BAR_MODE), [`SORT`](#datachart.constants.SORT), [`ORIENTATION`](#datachart.constants.ORIENTATION), [`VALUE_FORMAT`](#datachart.constants.VALUE_FORMAT), [`DATE_FORMAT`](#datachart.constants.DATE_FORMAT), [`SHOW_GRID`](#datachart.constants.SHOW_GRID), [`AXIS_SCALE`](#datachart.constants.AXIS_SCALE), [`ASPECT_RATIO`](#datachart.constants.ASPECT_RATIO) |
+| [PyramidChart](https://eriknovak.github.io/datachart/dev/references/charts/pyramidchart/#datachart.charts.PyramidChart)                                        | —                                                                                                                                                                                                                                        | [`FIG_SIZE`](#datachart.constants.FIG_SIZE), [`LEGEND_ALIGN`](#datachart.constants.LEGEND_ALIGN), [`LEGEND_LOCATION`](#datachart.constants.LEGEND_LOCATION), [`SORT`](#datachart.constants.SORT), [`VALUE_FORMAT`](#datachart.constants.VALUE_FORMAT), [`DATE_FORMAT`](#datachart.constants.DATE_FORMAT), [`SHOW_GRID`](#datachart.constants.SHOW_GRID)                                                                                                                                                                                                                                                    |
+| [RadialChart](https://eriknovak.github.io/datachart/dev/references/charts/radialchart/#datachart.charts.RadialChart)                                           | [`RADIAL_TYPE`](#datachart.constants.RADIAL_TYPE), [`RADIAL_DIRECTION`](#datachart.constants.RADIAL_DIRECTION)                                                                                                                           | [`FIG_SIZE`](#datachart.constants.FIG_SIZE), [`EMPHASIS`](#datachart.constants.EMPHASIS), [`LEGEND_ALIGN`](#datachart.constants.LEGEND_ALIGN), [`LEGEND_LOCATION`](#datachart.constants.LEGEND_LOCATION), [`BAR_MODE`](#datachart.constants.BAR_MODE), [`SORT`](#datachart.constants.SORT), [`VALUE_FORMAT`](#datachart.constants.VALUE_FORMAT), [`SHOW_GRID`](#datachart.constants.SHOW_GRID), [`AXIS_SCALE`](#datachart.constants.AXIS_SCALE), [`HISTOGRAM_BINS`](#datachart.constants.HISTOGRAM_BINS)                                                                                                   |
+| [CalendarHeatmap](https://eriknovak.github.io/datachart/dev/references/charts/calendarheatmap/#datachart.charts.CalendarHeatmap)                               | [`CALENDAR_WEEKDAY`](#datachart.constants.CALENDAR_WEEKDAY)                                                                                                                                                                              | [`FIG_SIZE`](#datachart.constants.FIG_SIZE), [`COLOR_NORM`](#datachart.constants.COLOR_NORM), [`ORIENTATION`](#datachart.constants.ORIENTATION), [`VALUE_FORMAT`](#datachart.constants.VALUE_FORMAT), [`ASPECT_RATIO`](#datachart.constants.ASPECT_RATIO), [`COLORBAR_LOCATION`](#datachart.constants.COLORBAR_LOCATION)                                                                                                                                                                                                                                                                                   |
+| [GanttChart](https://eriknovak.github.io/datachart/dev/references/charts/ganttchart/#datachart.charts.GanttChart)                                              | [`GANTT_DATE_PERIOD`](#datachart.constants.GANTT_DATE_PERIOD), [`GANTT_VALUE`](#datachart.constants.GANTT_VALUE), [`GANTT_SORT_KEY`](#datachart.constants.GANTT_SORT_KEY), [`GANTT_ARROW_ENTRY`](#datachart.constants.GANTT_ARROW_ENTRY) | [`FIG_SIZE`](#datachart.constants.FIG_SIZE), [`EMPHASIS`](#datachart.constants.EMPHASIS), [`LEGEND_ALIGN`](#datachart.constants.LEGEND_ALIGN), [`LEGEND_LOCATION`](#datachart.constants.LEGEND_LOCATION), [`SORT`](#datachart.constants.SORT), [`VALUE_FORMAT`](#datachart.constants.VALUE_FORMAT), [`DATE_FORMAT`](#datachart.constants.DATE_FORMAT), [`SHOW_GRID`](#datachart.constants.SHOW_GRID)                                                                                                                                                                                                       |
+| [DumbbellChart](https://eriknovak.github.io/datachart/dev/references/charts/dumbbellchart/#datachart.charts.DumbbellChart)                                     | [`DUMBBELL_VALUE`](#datachart.constants.DUMBBELL_VALUE), [`DUMBBELL_SORT_KEY`](#datachart.constants.DUMBBELL_SORT_KEY)                                                                                                                   | [`FIG_SIZE`](#datachart.constants.FIG_SIZE), [`LINE_MARKER`](#datachart.constants.LINE_MARKER), [`LINE_STYLE`](#datachart.constants.LINE_STYLE), [`EMPHASIS`](#datachart.constants.EMPHASIS), [`LEGEND_ALIGN`](#datachart.constants.LEGEND_ALIGN), [`LEGEND_LOCATION`](#datachart.constants.LEGEND_LOCATION), [`SORT`](#datachart.constants.SORT), [`ORIENTATION`](#datachart.constants.ORIENTATION), [`VALUE_FORMAT`](#datachart.constants.VALUE_FORMAT), [`SHOW_GRID`](#datachart.constants.SHOW_GRID), [`AXIS_SCALE`](#datachart.constants.AXIS_SCALE)                                                  |
+| [ForestChart](https://eriknovak.github.io/datachart/dev/references/charts/forestchart/#datachart.charts.ForestChart)                                           | —                                                                                                                                                                                                                                        | [`FIG_SIZE`](#datachart.constants.FIG_SIZE), [`LINE_MARKER`](#datachart.constants.LINE_MARKER), [`EMPHASIS`](#datachart.constants.EMPHASIS), [`LEGEND_ALIGN`](#datachart.constants.LEGEND_ALIGN), [`LEGEND_LOCATION`](#datachart.constants.LEGEND_LOCATION), [`SORT`](#datachart.constants.SORT), [`ORIENTATION`](#datachart.constants.ORIENTATION), [`VALUE_FORMAT`](#datachart.constants.VALUE_FORMAT), [`SHOW_GRID`](#datachart.constants.SHOW_GRID), [`AXIS_SCALE`](#datachart.constants.AXIS_SCALE)                                                                                                   |
+| [CriticalDifferenceDiagram](https://eriknovak.github.io/datachart/dev/references/charts/criticaldifferencediagram/#datachart.charts.CriticalDifferenceDiagram) | —                                                                                                                                                                                                                                        | [`FIG_SIZE`](#datachart.constants.FIG_SIZE)                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                |
 
 ### Distributions
 
@@ -33995,18 +34479,19 @@ The records a chart's `data` takes and the keys its `style` accepts are document
 
 ### Trends and Comparisons
 
-| Chart                                                                                                     | Shows                                                                          | Data                                                                                                                                                  | Style                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                    |
-| --------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------ | ----------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| [LineChart](https://eriknovak.github.io/datachart/dev/references/charts/linechart/index.md)               | A value along an ordered axis, one line per series.                            | [`LineRecordAttrs`](https://eriknovak.github.io/datachart/dev/references/charts/linechart/#datachart.typings.LineRecordAttrs)                         | [`LineStyleAttrs`](https://eriknovak.github.io/datachart/dev/references/charts/linechart/#datachart.typings.LineStyleAttrs)                                                                                                                                                                                                                                                                                                                                                                                              |
-| [StackedAreaChart](https://eriknovak.github.io/datachart/dev/references/charts/stackedareachart/index.md) | Parts of a total along an ordered axis, filled on top of each other.           | [`StackedAreaRecordAttrs`](https://eriknovak.github.io/datachart/dev/references/charts/stackedareachart/#datachart.typings.StackedAreaRecordAttrs)    | [`StackedAreaStyleAttrs`](https://eriknovak.github.io/datachart/dev/references/charts/stackedareachart/#datachart.typings.StackedAreaStyleAttrs)                                                                                                                                                                                                                                                                                                                                                                         |
-| [BumpChart](https://eriknovak.github.io/datachart/dev/references/charts/bumpchart/index.md)               | Rank over time, one line per series.                                           | [`BumpRecordAttrs`](https://eriknovak.github.io/datachart/dev/references/charts/bumpchart/#datachart.typings.BumpRecordAttrs)                         | [`BumpStyleAttrs`](https://eriknovak.github.io/datachart/dev/references/charts/bumpchart/#datachart.typings.BumpStyleAttrs)                                                                                                                                                                                                                                                                                                                                                                                              |
-| [BarChart](https://eriknovak.github.io/datachart/dev/references/charts/barchart/index.md)                 | A value per category as bars; series grouped, stacked, or overlaid.            | [`BarRecordAttrs`](https://eriknovak.github.io/datachart/dev/references/charts/barchart/#datachart.typings.BarRecordAttrs)                            | [`BarStyleAttrs`](https://eriknovak.github.io/datachart/dev/references/charts/barchart/#datachart.typings.BarStyleAttrs)                                                                                                                                                                                                                                                                                                                                                                                                 |
-| [PyramidChart](https://eriknovak.github.io/datachart/dev/references/charts/pyramidchart/index.md)         | Two series as horizontal bars mirrored around a shared category axis.          | [`BarRecordAttrs`](https://eriknovak.github.io/datachart/dev/references/charts/barchart/#datachart.typings.BarRecordAttrs)                            | [`BarStyleAttrs`](https://eriknovak.github.io/datachart/dev/references/charts/barchart/#datachart.typings.BarStyleAttrs)                                                                                                                                                                                                                                                                                                                                                                                                 |
-| [RadialChart](https://eriknovak.github.io/datachart/dev/references/charts/radialchart/index.md)           | Series on polar axes, as a radar line, an area, bars, or a histogram.          | [`RadialRecordAttrs`](https://eriknovak.github.io/datachart/dev/references/charts/radialchart/#datachart.typings.RadialRecordAttrs)                   | [`LineStyleAttrs`](https://eriknovak.github.io/datachart/dev/references/charts/linechart/#datachart.typings.LineStyleAttrs), [`BarStyleAttrs`](https://eriknovak.github.io/datachart/dev/references/charts/barchart/#datachart.typings.BarStyleAttrs), [`HistStyleAttrs`](https://eriknovak.github.io/datachart/dev/references/charts/histogram/#datachart.typings.HistStyleAttrs), [`ScatterStyleAttrs`](https://eriknovak.github.io/datachart/dev/references/charts/scatterchart/#datachart.typings.ScatterStyleAttrs) |
-| [CalendarHeatmap](https://eriknovak.github.io/datachart/dev/references/charts/calendarheatmap/index.md)   | One colored cell per day, weeks as columns and weekdays as rows.               | [`CalendarHeatmapDataAttrs`](https://eriknovak.github.io/datachart/dev/references/charts/calendarheatmap/#datachart.typings.CalendarHeatmapDataAttrs) | [`CalendarHeatmapStyleAttrs`](https://eriknovak.github.io/datachart/dev/references/charts/calendarheatmap/#datachart.typings.CalendarHeatmapStyleAttrs)                                                                                                                                                                                                                                                                                                                                                                  |
-| [GanttChart](https://eriknovak.github.io/datachart/dev/references/charts/ganttchart/index.md)             | A schedule: one bar per task from its start to its end over a date axis.       | [`GanttTaskRecordAttrs`](https://eriknovak.github.io/datachart/dev/references/charts/ganttchart/#datachart.typings.GanttTaskRecordAttrs)              | [`GanttStyleAttrs`](https://eriknovak.github.io/datachart/dev/references/charts/ganttchart/#datachart.typings.GanttStyleAttrs)                                                                                                                                                                                                                                                                                                                                                                                           |
-| [DumbbellChart](https://eriknovak.github.io/datachart/dev/references/charts/dumbbellchart/index.md)       | Two values per category, a dot at each and a connector between them.           | [`DumbbellRecordAttrs`](https://eriknovak.github.io/datachart/dev/references/charts/dumbbellchart/#datachart.typings.DumbbellRecordAttrs)             | [`DumbbellStyleAttrs`](https://eriknovak.github.io/datachart/dev/references/charts/dumbbellchart/#datachart.typings.DumbbellStyleAttrs)                                                                                                                                                                                                                                                                                                                                                                                  |
-| [ForestChart](https://eriknovak.github.io/datachart/dev/references/charts/forestchart/index.md)           | An estimate and its interval per row, judged against a reference band or line. | [`ForestRecordAttrs`](https://eriknovak.github.io/datachart/dev/references/charts/forestchart/#datachart.typings.ForestRecordAttrs)                   | [`ForestStyleAttrs`](https://eriknovak.github.io/datachart/dev/references/charts/forestchart/#datachart.typings.ForestStyleAttrs)                                                                                                                                                                                                                                                                                                                                                                                        |
+| Chart                                                                                                                       | Shows                                                                                                                | Data                                                                                                                                                                      | Style                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                    |
+| --------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| [LineChart](https://eriknovak.github.io/datachart/dev/references/charts/linechart/index.md)                                 | A value along an ordered axis, one line per series.                                                                  | [`LineRecordAttrs`](https://eriknovak.github.io/datachart/dev/references/charts/linechart/#datachart.typings.LineRecordAttrs)                                             | [`LineStyleAttrs`](https://eriknovak.github.io/datachart/dev/references/charts/linechart/#datachart.typings.LineStyleAttrs)                                                                                                                                                                                                                                                                                                                                                                                              |
+| [StackedAreaChart](https://eriknovak.github.io/datachart/dev/references/charts/stackedareachart/index.md)                   | Parts of a total along an ordered axis, filled on top of each other.                                                 | [`StackedAreaRecordAttrs`](https://eriknovak.github.io/datachart/dev/references/charts/stackedareachart/#datachart.typings.StackedAreaRecordAttrs)                        | [`StackedAreaStyleAttrs`](https://eriknovak.github.io/datachart/dev/references/charts/stackedareachart/#datachart.typings.StackedAreaStyleAttrs)                                                                                                                                                                                                                                                                                                                                                                         |
+| [BumpChart](https://eriknovak.github.io/datachart/dev/references/charts/bumpchart/index.md)                                 | Rank over time, one line per series.                                                                                 | [`BumpRecordAttrs`](https://eriknovak.github.io/datachart/dev/references/charts/bumpchart/#datachart.typings.BumpRecordAttrs)                                             | [`BumpStyleAttrs`](https://eriknovak.github.io/datachart/dev/references/charts/bumpchart/#datachart.typings.BumpStyleAttrs)                                                                                                                                                                                                                                                                                                                                                                                              |
+| [BarChart](https://eriknovak.github.io/datachart/dev/references/charts/barchart/index.md)                                   | A value per category as bars; series grouped, stacked, or overlaid.                                                  | [`BarRecordAttrs`](https://eriknovak.github.io/datachart/dev/references/charts/barchart/#datachart.typings.BarRecordAttrs)                                                | [`BarStyleAttrs`](https://eriknovak.github.io/datachart/dev/references/charts/barchart/#datachart.typings.BarStyleAttrs)                                                                                                                                                                                                                                                                                                                                                                                                 |
+| [PyramidChart](https://eriknovak.github.io/datachart/dev/references/charts/pyramidchart/index.md)                           | Two series as horizontal bars mirrored around a shared category axis.                                                | [`BarRecordAttrs`](https://eriknovak.github.io/datachart/dev/references/charts/barchart/#datachart.typings.BarRecordAttrs)                                                | [`BarStyleAttrs`](https://eriknovak.github.io/datachart/dev/references/charts/barchart/#datachart.typings.BarStyleAttrs)                                                                                                                                                                                                                                                                                                                                                                                                 |
+| [RadialChart](https://eriknovak.github.io/datachart/dev/references/charts/radialchart/index.md)                             | Series on polar axes, as a radar line, an area, bars, or a histogram.                                                | [`RadialRecordAttrs`](https://eriknovak.github.io/datachart/dev/references/charts/radialchart/#datachart.typings.RadialRecordAttrs)                                       | [`LineStyleAttrs`](https://eriknovak.github.io/datachart/dev/references/charts/linechart/#datachart.typings.LineStyleAttrs), [`BarStyleAttrs`](https://eriknovak.github.io/datachart/dev/references/charts/barchart/#datachart.typings.BarStyleAttrs), [`HistStyleAttrs`](https://eriknovak.github.io/datachart/dev/references/charts/histogram/#datachart.typings.HistStyleAttrs), [`ScatterStyleAttrs`](https://eriknovak.github.io/datachart/dev/references/charts/scatterchart/#datachart.typings.ScatterStyleAttrs) |
+| [CalendarHeatmap](https://eriknovak.github.io/datachart/dev/references/charts/calendarheatmap/index.md)                     | One colored cell per day, weeks as columns and weekdays as rows.                                                     | [`CalendarHeatmapDataAttrs`](https://eriknovak.github.io/datachart/dev/references/charts/calendarheatmap/#datachart.typings.CalendarHeatmapDataAttrs)                     | [`CalendarHeatmapStyleAttrs`](https://eriknovak.github.io/datachart/dev/references/charts/calendarheatmap/#datachart.typings.CalendarHeatmapStyleAttrs)                                                                                                                                                                                                                                                                                                                                                                  |
+| [GanttChart](https://eriknovak.github.io/datachart/dev/references/charts/ganttchart/index.md)                               | A schedule: one bar per task from its start to its end over a date axis.                                             | [`GanttTaskRecordAttrs`](https://eriknovak.github.io/datachart/dev/references/charts/ganttchart/#datachart.typings.GanttTaskRecordAttrs)                                  | [`GanttStyleAttrs`](https://eriknovak.github.io/datachart/dev/references/charts/ganttchart/#datachart.typings.GanttStyleAttrs)                                                                                                                                                                                                                                                                                                                                                                                           |
+| [DumbbellChart](https://eriknovak.github.io/datachart/dev/references/charts/dumbbellchart/index.md)                         | Two values per category, a dot at each and a connector between them.                                                 | [`DumbbellRecordAttrs`](https://eriknovak.github.io/datachart/dev/references/charts/dumbbellchart/#datachart.typings.DumbbellRecordAttrs)                                 | [`DumbbellStyleAttrs`](https://eriknovak.github.io/datachart/dev/references/charts/dumbbellchart/#datachart.typings.DumbbellStyleAttrs)                                                                                                                                                                                                                                                                                                                                                                                  |
+| [ForestChart](https://eriknovak.github.io/datachart/dev/references/charts/forestchart/index.md)                             | An estimate and its interval per row, judged against a reference band or line.                                       | [`ForestRecordAttrs`](https://eriknovak.github.io/datachart/dev/references/charts/forestchart/#datachart.typings.ForestRecordAttrs)                                       | [`ForestStyleAttrs`](https://eriknovak.github.io/datachart/dev/references/charts/forestchart/#datachart.typings.ForestStyleAttrs)                                                                                                                                                                                                                                                                                                                                                                                        |
+| [CriticalDifferenceDiagram](https://eriknovak.github.io/datachart/dev/references/charts/criticaldifferencediagram/index.md) | Each model's average rank across many datasets, with a bar joining the models whose differences are not significant. | [`CriticalDifferenceRecordAttrs`](https://eriknovak.github.io/datachart/dev/references/charts/criticaldifferencediagram/#datachart.typings.CriticalDifferenceRecordAttrs) | [`CriticalDifferenceStyleAttrs`](https://eriknovak.github.io/datachart/dev/references/charts/criticaldifferencediagram/#datachart.typings.CriticalDifferenceStyleAttrs)                                                                                                                                                                                                                                                                                                                                                  |
 
 ### Distributions
 
@@ -34411,7 +34896,7 @@ The keys a theme defines and [`config`](https://eriknovak.github.io/datachart/de
 
 ### datachart.typings.StyleAttrs
 
-Bases: `ColorStyleAttrs`, `FontStyleAttrs`, `AxesStyleAttrs`, `LegendStyleAttrs`, `AreaStyleAttrs`, `GridStyleAttrs`, `LineStyleAttrs`, `StackedAreaStyleAttrs`, `BumpStyleAttrs`, `SankeyStyleAttrs`, `TreemapStyleAttrs`, `NetworkStyleAttrs`, `BarStyleAttrs`, `ValueLabelStyleAttrs`, `HistStyleAttrs`, `VLineStyleAttrs`, `HLineStyleAttrs`, `DLineStyleAttrs`, `BracketStyleAttrs`, `VSpanStyleAttrs`, `HSpanStyleAttrs`, `TextStyleAttrs`, `HeatmapStyleAttrs`, `CalendarHeatmapStyleAttrs`, `GanttStyleAttrs`, `DumbbellStyleAttrs`, `ForestStyleAttrs`, `ContourStyleAttrs`, `HexbinStyleAttrs`, `ImageStyleAttrs`, `BasemapStyleAttrs`, `ScatterStyleAttrs`, `RegressionStyleAttrs`, `BoxStyleAttrs`, `SwarmStyleAttrs`, `ViolinStyleAttrs`, `RidgelineStyleAttrs`, `ParallelCoordsStyleAttrs`, `ScatterMatrixStyleAttrs`, `ThemeDefaultAttrs`, `SketchStyleAttrs`, `InkStyleAttrs`, `OverprintStyleAttrs`, `OverlayStyleAttrs`
+Bases: `ColorStyleAttrs`, `FontStyleAttrs`, `AxesStyleAttrs`, `LegendStyleAttrs`, `AreaStyleAttrs`, `GridStyleAttrs`, `LineStyleAttrs`, `StackedAreaStyleAttrs`, `BumpStyleAttrs`, `SankeyStyleAttrs`, `TreemapStyleAttrs`, `NetworkStyleAttrs`, `BarStyleAttrs`, `ValueLabelStyleAttrs`, `HistStyleAttrs`, `VLineStyleAttrs`, `HLineStyleAttrs`, `DLineStyleAttrs`, `BracketStyleAttrs`, `VSpanStyleAttrs`, `HSpanStyleAttrs`, `TextStyleAttrs`, `HeatmapStyleAttrs`, `CalendarHeatmapStyleAttrs`, `GanttStyleAttrs`, `DumbbellStyleAttrs`, `ForestStyleAttrs`, `CriticalDifferenceStyleAttrs`, `ContourStyleAttrs`, `HexbinStyleAttrs`, `ImageStyleAttrs`, `BasemapStyleAttrs`, `ScatterStyleAttrs`, `RegressionStyleAttrs`, `BoxStyleAttrs`, `SwarmStyleAttrs`, `ViolinStyleAttrs`, `RidgelineStyleAttrs`, `ParallelCoordsStyleAttrs`, `ScatterMatrixStyleAttrs`, `ThemeDefaultAttrs`, `SketchStyleAttrs`, `InkStyleAttrs`, `OverprintStyleAttrs`, `OverlayStyleAttrs`
 
 The style attributes. Combines all style typings.
 

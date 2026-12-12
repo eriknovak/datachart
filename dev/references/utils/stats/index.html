@@ -646,6 +646,8 @@
       
         
       
+        
+      
     
     
     
@@ -956,6 +958,34 @@
     
   
     Forest Chart
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../../how-to-guides/charts/criticaldifferencediagram/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Critical Difference Diagram
   
 
     
@@ -2789,6 +2819,8 @@
       
         
       
+        
+      
     
     
     
@@ -3099,6 +3131,34 @@
     
   
     ForestChart
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../charts/criticaldifferencediagram/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    CriticalDifferenceDiagram
   
 
     
@@ -4348,17 +4408,6 @@
 </li>
         
           <li class="md-nav__item">
-  <a href="#datachart.typings.CriticalDifferenceRecordAttrs" class="md-nav__link">
-    <span class="md-ellipsis">
-      
-        <code class="doc-symbol doc-symbol-toc doc-symbol-class"></code>&nbsp;CriticalDifferenceRecordAttrs
-      
-    </span>
-  </a>
-  
-</li>
-        
-          <li class="md-nav__item">
   <a href="#datachart.typings.CriticalDifferenceResult" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -5089,17 +5138,6 @@
     <span class="md-ellipsis">
       
         <code class="doc-symbol doc-symbol-toc doc-symbol-function"></code>&nbsp;critical_difference
-      
-    </span>
-  </a>
-  
-</li>
-        
-          <li class="md-nav__item">
-  <a href="#datachart.typings.CriticalDifferenceRecordAttrs" class="md-nav__link">
-    <span class="md-ellipsis">
-      
-        <code class="doc-symbol doc-symbol-toc doc-symbol-class"></code>&nbsp;CriticalDifferenceRecordAttrs
       
     </span>
   </a>
@@ -7232,7 +7270,7 @@ positive.</p>
     </div>
 
 </div><h2 id="rank-comparisons">Rank Comparisons</h2>
-<p><code>critical_difference</code> returns the numbers behind a critical difference diagram: each model's average rank over the datasets, the Friedman test, the pairwise post-hoc p-values, and the tie groups of models that do not differ significantly.</p>
+<p><code>critical_difference</code> returns the numbers behind a critical difference diagram: each model's average rank over the datasets, the Friedman test, the pairwise post-hoc p-values, and the tie groups of models that do not differ significantly. Each record in <code>data</code> is a <a href="../../charts/criticaldifferencediagram/#datachart.typings.CriticalDifferenceRecordAttrs"><code>CriticalDifferenceRecordAttrs</code></a>, the same record the <a href="../../charts/criticaldifferencediagram/"><code>CriticalDifferenceDiagram</code></a> chart takes.</p>
 
 
 <div class="doc doc-object doc-function">
@@ -7244,7 +7282,7 @@ positive.</p>
 
 </h3>
 <div class="doc-signature highlight"><pre><span></span><code><a id="__codelineno-0-1" name="__codelineno-0-1" href="#__codelineno-0-1"></a><span class="nf">critical_difference</span><span class="p">(</span>
-<a id="__codelineno-0-2" name="__codelineno-0-2" href="#__codelineno-0-2"></a>    <span class="n">data</span><span class="p">:</span> <span class="n"><span title="list">list</span></span><span class="p">[</span><span class="n"><a class="autorefs autorefs-internal" title="&lt;code class=&quot;doc-symbol doc-symbol-heading doc-symbol-class&quot;&gt;&lt;/code&gt;            &lt;span class=&quot;doc doc-object-name doc-class-name&quot;&gt;datachart.typings.CriticalDifferenceRecordAttrs&lt;/span&gt;" href="#datachart.typings.CriticalDifferenceRecordAttrs">CriticalDifferenceRecordAttrs</a></span><span class="p">],</span>
+<a id="__codelineno-0-2" name="__codelineno-0-2" href="#__codelineno-0-2"></a>    <span class="n">data</span><span class="p">:</span> <span class="n"><span title="list">list</span></span><span class="p">[</span><span class="n"><a class="autorefs autorefs-internal" title="&lt;code class=&quot;doc-symbol doc-symbol-heading doc-symbol-class&quot;&gt;&lt;/code&gt;            &lt;span class=&quot;doc doc-object-name doc-class-name&quot;&gt;datachart.typings.CriticalDifferenceRecordAttrs&lt;/span&gt;" href="../../charts/criticaldifferencediagram/#datachart.typings.CriticalDifferenceRecordAttrs">CriticalDifferenceRecordAttrs</a></span><span class="p">],</span>
 <a id="__codelineno-0-3" name="__codelineno-0-3" href="#__codelineno-0-3"></a>    <span class="n">test</span><span class="p">:</span> <span class="n"><span title="datachart.utils.stats.CDTest">CDTest</span></span> <span class="o">=</span> <span class="s2">"wilcoxon"</span><span class="p">,</span>
 <a id="__codelineno-0-4" name="__codelineno-0-4" href="#__codelineno-0-4"></a>    <span class="n">alpha</span><span class="p">:</span> <span class="n"><span title="float">float</span></span> <span class="o">=</span> <span class="mf">0.05</span><span class="p">,</span>
 <a id="__codelineno-0-5" name="__codelineno-0-5" href="#__codelineno-0-5"></a>    <span class="n">higher_is_better</span><span class="p">:</span> <span class="n"><span title="bool">bool</span></span> <span class="o">=</span> <span class="kc">True</span><span class="p">,</span>
@@ -7307,7 +7345,7 @@ lacks a score for any model is dropped with one warning.</p>
               <p>
                   <span class="doc-param-annotation">
                     <b>TYPE:</b>
-                      <code><span title="list">list</span>[<a class="autorefs autorefs-internal" title="&lt;code class=&quot;doc-symbol doc-symbol-heading doc-symbol-class&quot;&gt;&lt;/code&gt;            &lt;span class=&quot;doc doc-object-name doc-class-name&quot;&gt;datachart.typings.CriticalDifferenceRecordAttrs&lt;/span&gt;" href="#datachart.typings.CriticalDifferenceRecordAttrs">CriticalDifferenceRecordAttrs</a>]</code>
+                      <code><span title="list">list</span>[<a class="autorefs autorefs-internal" title="&lt;code class=&quot;doc-symbol doc-symbol-heading doc-symbol-class&quot;&gt;&lt;/code&gt;            &lt;span class=&quot;doc doc-object-name doc-class-name&quot;&gt;datachart.typings.CriticalDifferenceRecordAttrs&lt;/span&gt;" href="../../charts/criticaldifferencediagram/#datachart.typings.CriticalDifferenceRecordAttrs">CriticalDifferenceRecordAttrs</a>]</code>
                   </span>
               </p>
             </td>
@@ -7450,108 +7488,6 @@ or two complete datasets remain.</p>
       </tbody>
     </table>
 
-
-    </div>
-
-</div>
-
-<div class="doc doc-object doc-class">
-
-
-
-<h3 id="datachart.typings.CriticalDifferenceRecordAttrs" class="doc doc-heading">
-<code class="doc-symbol doc-symbol-heading doc-symbol-class"></code>            <span class="doc doc-object-name doc-class-name">datachart.typings.CriticalDifferenceRecordAttrs</span>
-
-
-</h3>
-
-
-    <div class="doc doc-contents first">
-            <p class="doc doc-class-bases">
-              Bases: <code><span title="typing.TypedDict">TypedDict</span></code></p>
-
-
-
-        <p>One score of the critical difference diagram: a model on a dataset.</p>
-
-
-<table>
-      <thead>
-        <tr>
-          <th><span class="doc-section-title">ATTRIBUTE</span></th>
-          <th><span>DESCRIPTION</span></th>
-        </tr>
-      </thead>
-      <tbody>
-          <tr class="doc-section-item">
-            <td><code><span title="datachart.typings.CriticalDifferenceRecordAttrs.label">label</span></code></td>
-            <td class="doc-attribute-details">
-              <div class="doc-md-description">
-                <p>The name of the model.</p>
-              </div>
-              <p>
-                  <span class="doc-attribute-annotation">
-                    <b>TYPE:</b>
-                      <code><span title="str">str</span></code>
-                  </span>
-              </p>
-            </td>
-          </tr>
-          <tr class="doc-section-item">
-            <td><code><span title="datachart.typings.CriticalDifferenceRecordAttrs.dataset">dataset</span></code></td>
-            <td class="doc-attribute-details">
-              <div class="doc-md-description">
-                <p>The name of the dataset the model was scored on.</p>
-              </div>
-              <p>
-                  <span class="doc-attribute-annotation">
-                    <b>TYPE:</b>
-                      <code><span title="str">str</span></code>
-                  </span>
-              </p>
-            </td>
-          </tr>
-          <tr class="doc-section-item">
-            <td><code><span title="datachart.typings.CriticalDifferenceRecordAttrs.value">value</span></code></td>
-            <td class="doc-attribute-details">
-              <div class="doc-md-description">
-                <p>The model's score on the dataset; <code>None</code>, NaN or an infinity marks it missing, which drops the dataset.</p>
-              </div>
-              <p>
-                  <span class="doc-attribute-annotation">
-                    <b>TYPE:</b>
-                      <code><span title="int">int</span> | <span title="float">float</span> | None</code>
-                  </span>
-              </p>
-            </td>
-          </tr>
-      </tbody>
-    </table>
-
-
-
-
-
-
-
-
-
-
-
-<div class="doc doc-children">
-
-
-
-
-
-
-
-
-
-
-
-
-  </div>
 
     </div>
 

@@ -34,6 +34,7 @@ from datachart.charts import (
     BumpChart,
     CalendarHeatmap,
     ContourChart,
+    CriticalDifferenceDiagram,
     DumbbellChart,
     ForestChart,
     GanttChart,
@@ -700,6 +701,31 @@ def figuretext():
     )
 
 
+def criticaldifference():
+    scores = {
+        "Transformer": [91, 84, 88, 79, 93, 86, 90, 82, 87, 85, 92, 83],
+        "Ensemble": [90, 85, 89, 77, 92, 88, 89, 83, 86, 84, 93, 82],
+        "Boosting": [89, 83, 87, 78, 91, 85, 91, 81, 88, 82, 90, 84],
+        "Forest": [87, 82, 86, 76, 90, 84, 88, 80, 85, 83, 89, 81],
+        "LSTM": [86, 80, 85, 74, 89, 87, 86, 79, 84, 81, 88, 80],
+        "Bagging": [84, 81, 83, 75, 87, 82, 87, 78, 83, 80, 86, 78],
+        "SVM": [83, 79, 84, 73, 88, 81, 84, 77, 82, 79, 85, 79],
+        "Linear": [80, 78, 79, 72, 86, 77, 81, 74, 79, 78, 82, 76],
+        "Nearest": [78, 76, 80, 70, 84, 78, 80, 75, 76, 77, 81, 74],
+        "Bayes": [75, 77, 76, 71, 83, 74, 78, 72, 77, 73, 79, 75],
+    }
+    return CriticalDifferenceDiagram(
+        data=[
+            {"label": model, "dataset": f"task {n}", "value": accuracy}
+            for model, accuracies in scores.items()
+            for n, accuracy in enumerate(accuracies)
+        ],
+        title="Average rank on twelve tasks",
+        test="nemenyi",
+        figsize=FIGSIZE,
+    )
+
+
 def colormaps():
     names = [
         "Blues",
@@ -742,6 +768,7 @@ CHARTS = (
     gantt,
     dumbbell,
     forest,
+    criticaldifference,
     histogram,
     box,
     violin,
@@ -795,6 +822,7 @@ HOME = (
     highlighting,
     annotate,
     forest,
+    criticaldifference,
 )
 # split by the lead colour, which fills the single-series charts; the
 # hand-drawn SKETCH and QUILL read poorly at marquee size
