@@ -27,7 +27,7 @@ Which constants the parameters of each chart accept, by chart family. A constant
 | [GanttChart](charts/ganttchart.md#datachart.charts.GanttChart) | [`GANTT_DATE_PERIOD`](#datachart.constants.GANTT_DATE_PERIOD), [`GANTT_VALUE`](#datachart.constants.GANTT_VALUE), [`GANTT_SORT_KEY`](#datachart.constants.GANTT_SORT_KEY), [`GANTT_ARROW_ENTRY`](#datachart.constants.GANTT_ARROW_ENTRY) | [`FIG_SIZE`](#datachart.constants.FIG_SIZE), [`EMPHASIS`](#datachart.constants.EMPHASIS), [`LEGEND_ALIGN`](#datachart.constants.LEGEND_ALIGN), [`LEGEND_LOCATION`](#datachart.constants.LEGEND_LOCATION), [`SORT`](#datachart.constants.SORT), [`VALUE_FORMAT`](#datachart.constants.VALUE_FORMAT), [`DATE_FORMAT`](#datachart.constants.DATE_FORMAT), [`SHOW_GRID`](#datachart.constants.SHOW_GRID) |
 | [DumbbellChart](charts/dumbbellchart.md#datachart.charts.DumbbellChart) | [`DUMBBELL_VALUE`](#datachart.constants.DUMBBELL_VALUE), [`DUMBBELL_SORT_KEY`](#datachart.constants.DUMBBELL_SORT_KEY) | [`FIG_SIZE`](#datachart.constants.FIG_SIZE), [`LINE_MARKER`](#datachart.constants.LINE_MARKER), [`LINE_STYLE`](#datachart.constants.LINE_STYLE), [`EMPHASIS`](#datachart.constants.EMPHASIS), [`LEGEND_ALIGN`](#datachart.constants.LEGEND_ALIGN), [`LEGEND_LOCATION`](#datachart.constants.LEGEND_LOCATION), [`SORT`](#datachart.constants.SORT), [`ORIENTATION`](#datachart.constants.ORIENTATION), [`VALUE_FORMAT`](#datachart.constants.VALUE_FORMAT), [`SHOW_GRID`](#datachart.constants.SHOW_GRID), [`AXIS_SCALE`](#datachart.constants.AXIS_SCALE) |
 | [ForestChart](charts/forestchart.md#datachart.charts.ForestChart) | — | [`FIG_SIZE`](#datachart.constants.FIG_SIZE), [`LINE_MARKER`](#datachart.constants.LINE_MARKER), [`EMPHASIS`](#datachart.constants.EMPHASIS), [`LEGEND_ALIGN`](#datachart.constants.LEGEND_ALIGN), [`LEGEND_LOCATION`](#datachart.constants.LEGEND_LOCATION), [`SORT`](#datachart.constants.SORT), [`ORIENTATION`](#datachart.constants.ORIENTATION), [`VALUE_FORMAT`](#datachart.constants.VALUE_FORMAT), [`SHOW_GRID`](#datachart.constants.SHOW_GRID), [`AXIS_SCALE`](#datachart.constants.AXIS_SCALE) |
-| [CriticalDifferenceDiagram](charts/criticaldifferencediagram.md#datachart.charts.CriticalDifferenceDiagram) | — | [`FIG_SIZE`](#datachart.constants.FIG_SIZE) |
+| [CriticalDifferenceDiagram](charts/criticaldifferencediagram.md#datachart.charts.CriticalDifferenceDiagram) | [`CRITICAL_DIFFERENCE_TEST`](#datachart.constants.CRITICAL_DIFFERENCE_TEST) | [`FIG_SIZE`](#datachart.constants.FIG_SIZE) |
 
 ### Distributions
 
@@ -271,6 +271,10 @@ Constants one chart or one chart family owns, in the order of the [charts refere
         heading_level: 3
 
 ::: datachart.constants.DUMBBELL_SORT_KEY
+    options:
+        heading_level: 3
+
+::: datachart.constants.CRITICAL_DIFFERENCE_TEST
     options:
         heading_level: 3
 

@@ -95,6 +95,8 @@ Classes:
     GANTT_ARROW_ENTRY:       The `plot_gantt_dependency_entry` style attribute.
     DUMBBELL_VALUE:          `value_kind` of `DumbbellChart`.
     DUMBBELL_SORT_KEY:       `sort_by` of `DumbbellChart`.
+    CRITICAL_DIFFERENCE_TEST: `test` of `CriticalDifferenceDiagram` and of the
+                             `critical_difference` statistic.
     RIDGELINE_SCALE:         `ridge_scale` of `RidgelinePlot`.
     HEATMAP_ORDER:           `order` of `Heatmap`.
     CONTOUR_LEVELS:          `levels` of `ContourChart`.
@@ -162,6 +164,7 @@ __all__ = [
     "GANTT_ARROW_ENTRY",
     "DUMBBELL_VALUE",
     "DUMBBELL_SORT_KEY",
+    "CRITICAL_DIFFERENCE_TEST",
     "RIDGELINE_SCALE",
     "HEATMAP_ORDER",
     "CONTOUR_LEVELS",
@@ -1786,6 +1789,34 @@ class DUMBBELL_SORT_KEY(Domain):
     START = "start"
     END = "end"
     DELTA = "delta"
+
+
+class CRITICAL_DIFFERENCE_TEST(Domain):
+    """The supported post-hoc tests of the critical difference diagram.
+
+    Passed as the `test` setting of the critical difference diagram and of
+    `datachart.utils.stats.critical_difference`: how each pair of models is
+    compared once the Friedman test finds a difference among them.
+
+    ![CRITICAL_DIFFERENCE_TEST at a glance](../assets/imgs/const-critical-difference-test.svg){ width="100%" }
+
+    Examples:
+        >>> from datachart.constants import CRITICAL_DIFFERENCE_TEST
+        >>> CRITICAL_DIFFERENCE_TEST.DEFAULT
+        "wilcoxon"
+
+    Attributes:
+        DEFAULT (str): The default test. Same as `CRITICAL_DIFFERENCE_TEST.WILCOXON`.
+        WILCOXON (str): The Wilcoxon signed-rank test per pair, its p-values
+            adjusted with Holm's method. Equals to `"wilcoxon"`.
+        NEMENYI (str): One critical distance between average ranks for every
+            pair, drawn above the axis. Equals to `"nemenyi"`.
+
+    """
+
+    DEFAULT = "wilcoxon"
+    WILCOXON = "wilcoxon"
+    NEMENYI = "nemenyi"
 
 
 class SCATTER_MATRIX_DIAGONAL(Domain):
