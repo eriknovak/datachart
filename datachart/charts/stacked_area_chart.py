@@ -7,7 +7,7 @@ from ..utils._internal.figures import DatachartFigure
 from ..typings import (
     EmphasisRuleAttrs,
     LegendSettingAttrs,
-    LineRecordAttrs,
+    StackedAreaRecordAttrs,
     StackedAreaStyleAttrs,
     VLineSettingAttrs,
     HLineSettingAttrs,
@@ -35,7 +35,7 @@ from ..constants import (
 
 
 def StackedAreaChart(
-    data: Union[List[LineRecordAttrs], List[List[LineRecordAttrs]]],
+    data: Union[List[StackedAreaRecordAttrs], List[List[StackedAreaRecordAttrs]]],
     *,
     baseline: Optional[Union[STACKED_AREA_BASELINE, str]] = None,
     title: Optional[str] = None,

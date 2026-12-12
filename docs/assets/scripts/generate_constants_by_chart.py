@@ -104,7 +104,8 @@ SHOWS = {
     "SankeyChart": "Weighted flows between categories, as ribbons between node columns.",
     "Treemap": "Part-of-whole data as nested rectangles sized by value.",
 }
-# typings documented on the typings page: settings any chart takes, style
+# typings documented on the typings page: settings any chart or
+# composition front takes, style
 # groups several charts read, and the theme-level style
 SHARED = {
     "VLineSettingAttrs",
@@ -117,6 +118,9 @@ SHARED = {
     "LegendSettingAttrs",
     "EmphasisRuleAttrs",
     "ColorbarSettingAttrs",
+    "PanelItemSettingAttrs",
+    "GridItemSettingAttrs",
+    "LayoutSpecSettingAttrs",
     "ValueLabelStyleAttrs",
     "AreaStyleAttrs",
     "RegressionStyleAttrs",

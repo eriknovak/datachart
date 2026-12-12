@@ -2,12 +2,18 @@
 
 import ast
 import inspect
+import shutil
+import subprocess
+import sys
+import tempfile
 import unittest
+from pathlib import Path
 from typing import List, Union
 
 import datachart.typings as typings
 from datachart.themes._base import BASE_THEME
 
+REPO = Path(__file__).resolve().parents[1]
 ROLE_SUFFIXES = ("RecordAttrs", "DataAttrs", "StyleAttrs", "SettingAttrs")
 SINGLE_CHARTS = {
     "SankeySingleChartAttrs",
@@ -76,6 +82,31 @@ class TestRecordTypings(unittest.TestCase):
             with self.subTest(record=record):
                 attrs = getattr(typings, record)
                 self.assertEqual(set(attrs.__annotations__), {"x", "y"})
+
+
+class TestGeneratedReference(unittest.TestCase):
+    def test_the_committed_tables_match_the_chart_fronts(self):
+        script = REPO / "docs/assets/scripts/generate_constants_by_chart.py"
+        with tempfile.TemporaryDirectory() as folder:
+            # the script writes below the working directory: give it a copy
+            copied = ("docs/references", "docs/how-to-guides/charts")
+            for path in copied:
+                shutil.copytree(REPO / path, Path(folder, path))
+            run = subprocess.run(
+                [sys.executable, str(script)],
+                cwd=folder,
+                capture_output=True,
+                text=True,
+            )
+            self.assertEqual(run.returncode, 0, run.stderr)
+            stale = [
+                str(page.relative_to(folder))
+                for path in copied
+                for page in sorted(Path(folder, path).rglob("*"))
+                if page.suffix in {".md", ".ipynb"}
+                and page.read_bytes() != (REPO / page.relative_to(folder)).read_bytes()
+            ]
+        self.assertEqual(stale, [], f"rerun {script.relative_to(REPO)}")
 
 
 class TestThemeConformance(unittest.TestCase):
