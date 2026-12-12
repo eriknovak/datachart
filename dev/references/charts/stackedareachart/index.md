@@ -9,7 +9,8 @@ Parts of a total along an ordered axis, filled on top of each other. The [Stacke
 ```
 StackedAreaChart(
     data: (
-        list[LineRecordAttrs] | list[list[LineRecordAttrs]]
+        list[StackedAreaRecordAttrs]
+        | list[list[StackedAreaRecordAttrs]]
     ),
     *,
     baseline: STACKED_AREA_BASELINE | str | None = None,
@@ -161,7 +162,7 @@ Examples:
 
 | PARAMETER        | DESCRIPTION                                                                                                                                                                                                                                                                                                                                                                                                                  |
 | ---------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `data`           | The data points for the stacked series. A single list of points draws one band; a list of lists draws one band per series, the first at the bottom. Every series must hold the same x values in the same order. **TYPE:** \`list[LineRecordAttrs]                                                                                                                                                                            |
+| `data`           | The data points for the stacked series. A single list of points draws one band; a list of lists draws one band per series, the first at the bottom. Every series must hold the same x values in the same order. **TYPE:** \`list[StackedAreaRecordAttrs]                                                                                                                                                                     |
 | `baseline`       | Where the first series starts: "zero" (default), "percent" (each x normalised to 100), "sym" (centred on zero), "wiggle" or "weighted_wiggle" (streamgraph baselines). See STACKED_AREA_BASELINE. **TYPE:** \`STACKED_AREA_BASELINE                                                                                                                                                                                          |
 | `title`          | The title of the chart. **TYPE:** \`str                                                                                                                                                                                                                                                                                                                                                                                      |
 | `description`    | Quieter text under the title, for the measure and unit, wrapped to the width the layout gives the plot; it takes the title's place when there is no title. **TYPE:** \`str                                                                                                                                                                                                                                                   |

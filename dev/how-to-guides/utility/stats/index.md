@@ -36,11 +36,12 @@ The module is organised around the questions its functions answer. The table map
 | say how much two variables move together               | `pearson`, `spearman`                                        | [Association](#association)                   |
 | draw a trend line                                      | `linear_fit`                                                 | [Trend line](#trend-line)                     |
 | put an error bar on a mean                             | `bootstrap_ci`                                               | [Confidence intervals](#confidence-intervals) |
+| tell which models differ over many datasets            | `critical_difference`                                        | [Rank comparisons](#rank-comparisons)         |
 | pick the bins of a histogram from the data             | `histogram`                                                  | [Binning](#binning)                           |
 | smooth a noisy series                                  | `rolling_mean`, `ewma`, `loess`                              | [Smoothing](#smoothing)                       |
 | draw a distribution as a curve or a contour            | `kde1d`, `kde2d`                                             | [Density estimates](#density-estimates)       |
 
-The functions accept any sequence of numbers, a list or a NumPy array, and return Python floats and lists, so their results drop into the `data` of any chart. `minimum` and `maximum` also accept dates and strings; `correlation`, `spearman`, `linear_fit`, `loess` and `kde2d` accept dates for `x`, which the [Smoothing](#smoothing) section uses.
+Apart from `critical_difference`, which takes score records, the functions accept any sequence of numbers, a list or a NumPy array, and return Python floats and lists, so their results drop into the `data` of any chart. `minimum` and `maximum` also accept dates and strings; `pearson`, `spearman`, `linear_fit`, `loess` and `kde2d` accept dates for `x`, which the [Smoothing](#smoothing) section uses.
 
 ### Center
 
@@ -253,6 +254,45 @@ Any statistic works: pass `statistic=stats.median` for a robust center, or `stat
 stats.bootstrap_ci(mass_by_species["Gentoo"], statistic=stats.median, seed=42)
 ```
 
+### Rank comparisons
+
+*Which model is better, over many datasets?* Averaging the scores does not answer it, because one hard dataset can outweigh ten easy ones. `critical_difference` ranks the models within each dataset instead (1 is the best) and averages the ranks. The Friedman test then asks whether any model differs at all, and a second test compares every pair. Models that no pair separates form a *tie group*.
+
+The comparison needs several models scored on the same datasets, so this section brings its own data in a hidden cell. `tuning` holds the area under the ROC curve (AUC) of the C4.5 decision tree on 14 datasets, untuned and with the minimum leaf size (*m*), the confidence factor (*cf*) or both tuned (source: Demšar, [Statistical Comparisons of Classifiers over Multiple Data Sets](https://www.jmlr.org/papers/v7/demsar06a.html), JMLR 2006, Table 6). Each record names the model, the dataset and the score:
+
+```
+tuning[:2]
+```
+
+The result is a dictionary. With only 14 datasets the paper tests at the 0.10 level, which `alpha` sets; the default is 0.05:
+
+```
+from datachart.constants import CRITICAL_DIFFERENCE_TEST
+
+result = stats.critical_difference(tuning, test=CRITICAL_DIFFERENCE_TEST.NEMENYI, alpha=0.10)
+
+print(f"Friedman test: p = {result['friedman_p']:.3f}")
+print(f"critical distance: {result['critical_distance']:.2f}")
+for model, rank in result["ranks"].items():
+    print(f"{model}: average rank {rank:.2f}")
+print("tie groups:", result["groups"])
+```
+
+The two variants that tune *m* rank significantly better than the untuned tree, while tuning *cf* alone ties with both sides. `CRITICAL_DIFFERENCE_TEST.NEMENYI` holds every pair to one critical distance; the default, `WILCOXON`, tests each pair on its own and returns no distance. The `p_values` key holds the p-value of every pair.
+
+The [Critical Difference Diagram](https://eriknovak.github.io/datachart/dev/how-to-guides/charts/criticaldifferencediagram/index.md) takes the same records and arguments and draws the same numbers: a line from each rank to its model, and a bar under each tie group:
+
+```
+from datachart.charts import CriticalDifferenceDiagram
+
+CriticalDifferenceDiagram(
+    data=tuning,
+    test=CRITICAL_DIFFERENCE_TEST.NEMENYI,
+    alpha=0.10,
+    title=f"Tuning C4.5 on {result['n_datasets']} datasets (Friedman p = {result['friedman_p']:.3f})",
+).show()
+```
+
 ### Binning
 
 *How many bins should a histogram have?* Too few hide the shape, too many show noise. `histogram(values, bins)` returns the `(counts, edges)` of a histogram, with one more edge than counts, and its `bins` argument accepts the rules of `numpy.histogram_bin_edges`: `"auto"` (the default), `"fd"` (Freedman–Diaconis, robust to outliers), `"sturges"` (few bins, for small normal samples), `"rice"`, or an integer or an explicit list of edges. On the pooled flipper length the Freedman–Diaconis rule picks the bins from the spread and the sample size:
@@ -318,7 +358,7 @@ LineChart(
 ).show()
 ```
 
-`loess` returns `{x, y}` points sorted by `x`, so its result is already the `data` of a line chart, and its `x` may be dates or datetimes: the fit runs on the dates directly and the curve keeps them, so it lands on a date axis. `linear_fit` (its slope is then per day), `correlation`, `spearman` and `kde2d` accept dates the same way. The [Line Chart](https://eriknovak.github.io/datachart/dev/how-to-guides/charts/linechart/index.md) guide shows a date axis in use.
+`loess` returns `{x, y}` points sorted by `x`, so its result is already the `data` of a line chart, and its `x` may be dates or datetimes: the fit runs on the dates directly and the curve keeps them, so it lands on a date axis. `linear_fit` (its slope is then per day), `pearson`, `spearman` and `kde2d` accept dates the same way. The [Line Chart](https://eriknovak.github.io/datachart/dev/how-to-guides/charts/linechart/index.md) guide shows a date axis in use.
 
 ### Density estimates
 

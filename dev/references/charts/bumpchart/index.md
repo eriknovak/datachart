@@ -9,7 +9,7 @@ Rank over time, one line per series. The [Bump Chart guide](https://eriknovak.gi
 ```
 BumpChart(
     data: (
-        list[LineRecordAttrs] | list[list[LineRecordAttrs]]
+        list[BumpRecordAttrs] | list[list[BumpRecordAttrs]]
     ),
     *,
     rank_by: BUMP_RANK | str | None = None,
@@ -153,7 +153,7 @@ Examples:
 
 | PARAMETER        | DESCRIPTION                                                                                                                                                                                                                                                                                                                                                                                      |
 | ---------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| `data`           | The data points of the series. Can be a single list of data points for one series, or a list of lists for several. **TYPE:** \`list[LineRecordAttrs]                                                                                                                                                                                                                                             |
+| `data`           | The data points of the series. Can be a single list of data points for one series, or a list of lists for several. **TYPE:** \`list[BumpRecordAttrs]                                                                                                                                                                                                                                             |
 | `rank_by`        | How y becomes a rank, a BUMP_RANK member: VALUE_DESCENDING (default) ranks the highest value first at each period, VALUE_ASCENDING the lowest, and GIVEN reads y as the rank (a positive integer). Ranking reads the series present at a period; a series without a point there leaves a gap. Ties keep input order. **TYPE:** \`BUMP_RANK                                                       |
 | `title`          | The title of the chart. **TYPE:** \`str                                                                                                                                                                                                                                                                                                                                                          |
 | `description`    | Quieter text under the title, for the measure and unit, wrapped to the width the layout gives the plot; it takes the title's place when there is no title. **TYPE:** \`str                                                                                                                                                                                                                       |

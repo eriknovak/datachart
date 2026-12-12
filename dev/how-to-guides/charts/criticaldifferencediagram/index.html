@@ -5853,6 +5853,10 @@ span.linenos.special { color: #000000; background-color: #ffffc0; padding-left: 
 </thead>
 <tbody>
 <tr>
+<td style="text-align:left"><code>test</code></td>
+<td style="text-align:left"><a href="../../../references/constants/#datachart.constants.CRITICAL_DIFFERENCE_TEST"><code>CRITICAL_DIFFERENCE_TEST</code></a></td>
+</tr>
+<tr>
 <td style="text-align:left"><code>figsize</code></td>
 <td style="text-align:left"><a href="../../../references/constants/#datachart.constants.FIG_SIZE"><code>FIG_SIZE</code></a></td>
 </tr>
@@ -6119,7 +6123,7 @@ CriticalDifferenceDiagram(
 </div>
 <div class="jp-InputArea jp-Cell-inputArea"><div class="jp-InputPrompt jp-InputArea-prompt">
 </div><div class="jp-RenderedHTMLCommon jp-RenderedMarkdown jp-MarkdownOutput" data-mime-type="text/markdown">
-<h3 id="choosing-the-test">Choosing the test<a class="anchor-link" href="#choosing-the-test">¶</a></h3><p>Two tests can decide which pairs differ, and both run only after a Friedman test finds a difference somewhere among the models.</p>
+<h3 id="choosing-the-test">Choosing the test<a class="anchor-link" href="#choosing-the-test">¶</a></h3><p>Two tests can decide which pairs differ, the members of <a href="../../../references/constants/#datachart.constants.CRITICAL_DIFFERENCE_TEST">datachart.constants.CRITICAL_DIFFERENCE_TEST</a>, and both run only after a Friedman test finds a difference somewhere among the models.</p>
 <ul>
 <li><code>"wilcoxon"</code>, the default, compares each pair on its own with the Wilcoxon signed-rank test, and corrects the p-values for the number of pairs with Holm's method. A pair's verdict does not depend on which other models are in the comparison, apart from that correction. This is the usual choice in recent work.</li>
 <li><code>"nemenyi"</code> compares average ranks against one <em>critical distance</em> for every pair: two models differ when their ranks are further apart than that. The chart draws the distance above the axis, so a reader can check each verdict by eye. It finds fewer differences, and adding a model can change the verdict on the others.</li>
@@ -6147,18 +6151,22 @@ CriticalDifferenceDiagram(
 </div>
 </clipboard-copy>
 </div>
-<div class="highlight-ipynb hl-python"><pre><span></span><span class="n">CriticalDifferenceDiagram</span><span class="p">(</span>
+<div class="highlight-ipynb hl-python"><pre><span></span><span class="kn">from</span><span class="w"> </span><span class="nn">datachart.constants</span><span class="w"> </span><span class="kn">import</span> <span class="n">CRITICAL_DIFFERENCE_TEST</span>
+
+<span class="n">CriticalDifferenceDiagram</span><span class="p">(</span>
     <span class="n">data</span><span class="o">=</span><span class="n">scores</span><span class="p">,</span>
     <span class="n">title</span><span class="o">=</span><span class="s2">"Average rank of eight time series classifiers"</span><span class="p">,</span>
     <span class="c1"># one critical distance for every pair</span>
-    <span class="n">test</span><span class="o">=</span><span class="s2">"nemenyi"</span><span class="p">,</span>
+    <span class="n">test</span><span class="o">=</span><span class="n">CRITICAL_DIFFERENCE_TEST</span><span class="o">.</span><span class="n">NEMENYI</span><span class="p">,</span>
 <span class="p">)</span><span class="o">.</span><span class="n">show</span><span class="p">()</span>
 </pre></div>
-<div class="clipboard-copy-txt" id="cell-8">CriticalDifferenceDiagram(
+<div class="clipboard-copy-txt" id="cell-8">from datachart.constants import CRITICAL_DIFFERENCE_TEST
+
+CriticalDifferenceDiagram(
     data=scores,
     title="Average rank of eight time series classifiers",
     # one critical distance for every pair
-    test="nemenyi",
+    test=CRITICAL_DIFFERENCE_TEST.NEMENYI,
 ).show()</div>
 </div>
 </div>
@@ -6369,7 +6377,7 @@ CriticalDifferenceDiagram(
 <div class="jp-OutputArea-child">
 <div class="jp-OutputPrompt jp-OutputArea-prompt"></div>
 <div class="jp-RenderedText jp-OutputArea-output" data-mime-type="application/vnd.jupyter.stderr" tabindex="0">
-<pre>/tmp/ipykernel_2786/2544452555.py:6: UserWarning: critical_difference dropped 5 dataset(s) missing a score for some model: ACSF1, Adiac, Beef, Car, Crop.
+<pre>/tmp/ipykernel_2740/2544452555.py:6: UserWarning: critical_difference dropped 5 dataset(s) missing a score for some model: ACSF1, Adiac, Beef, Car, Crop.
   CriticalDifferenceDiagram(
 </pre>
 </div>

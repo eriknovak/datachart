@@ -8,7 +8,7 @@ The `stats` module provides the statistics behind the charts: centers and spread
 
 ## Choosing a Function
 
-Every function takes plain Python lists and returns a number, a pair, or lists ready to feed back into a chart; `critical_difference` takes score records and returns a dictionary. The other groups below match the [Statistics guide](https://eriknovak.github.io/datachart/dev/how-to-guides/utility/stats/index.md), which shows each one on a chart.
+Every function takes plain Python lists and returns a number, a pair, or lists ready to feed back into a chart; `critical_difference` takes score records and returns a dictionary. The groups below match the [Statistics guide](https://eriknovak.github.io/datachart/dev/how-to-guides/utility/stats/index.md), which shows each one on a chart.
 
 | I want to…                             | Use                                                                                                                                                                                                                                                                  |
 | -------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
@@ -545,7 +545,9 @@ True
 ```
 critical_difference(
     data: list[CriticalDifferenceRecordAttrs],
-    test: CDTest = "wilcoxon",
+    test: (
+        CRITICAL_DIFFERENCE_TEST | str
+    ) = CRITICAL_DIFFERENCE_TEST.DEFAULT,
     alpha: float = 0.05,
     higher_is_better: bool = True,
 ) -> CriticalDifferenceResult
@@ -578,7 +580,7 @@ Examples:
 | PARAMETER          | DESCRIPTION                                                                                                                                                                                                                |
 | ------------------ | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `data`             | The scores, one record per model and dataset, with the keys label (the model), dataset, and value. A dataset that lacks a score for any model is dropped with one warning. **TYPE:** `list[CriticalDifferenceRecordAttrs]` |
-| `test`             | The post-hoc test, "wilcoxon" or "nemenyi". **TYPE:** `CDTest` **DEFAULT:** `'wilcoxon'`                                                                                                                                   |
+| `test`             | The post-hoc test, "wilcoxon" or "nemenyi". See CRITICAL_DIFFERENCE_TEST. **TYPE:** \`CRITICAL_DIFFERENCE_TEST                                                                                                             |
 | `alpha`            | The significance level, strictly between 0 and 1. **TYPE:** `float` **DEFAULT:** `0.05`                                                                                                                                    |
 | `higher_is_better` | Whether a higher score ranks better; set it to False for errors or losses. **TYPE:** `bool` **DEFAULT:** `True`                                                                                                            |
 

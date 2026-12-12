@@ -75,7 +75,7 @@ themes; per-chart overrides go in each chart's `style` parameter.
 ## Utility
 
 - [Utility](https://eriknovak.github.io/datachart/dev/how-to-guides/utility/index.md): Map of the statistics, figure saving, and interactive figure guides.
-- [Statistics](https://eriknovak.github.io/datachart/dev/how-to-guides/utility/stats/index.md): Statistics basics on the Palmer penguins: centers, spreads, shape, correlation, trend lines, bootstrap intervals, binning, smoothers on the NASA temperature record, density estimates, each fed back into a chart, and worked examples on real data.
+- [Statistics](https://eriknovak.github.io/datachart/dev/how-to-guides/utility/stats/index.md): Statistics basics on the Palmer penguins: centers, spreads, shape, correlation, trend lines, bootstrap intervals, rank comparisons of models over many datasets, binning, smoothers on the NASA temperature record, density estimates, each fed back into a chart, and worked examples on real data.
 - [Saving Figures](https://eriknovak.github.io/datachart/dev/how-to-guides/utility/saving/index.md): Saving figures with save_figure: vector or raster formats and dpi, transparent backgrounds, several formats in one call, embedding SVG or PNG in web pages, and worked examples for a manuscript, a slide, and a documentation page.
 - [Interactive Figures](https://eriknovak.github.io/datachart/dev/how-to-guides/utility/interactive/index.md): Zooming, panning, and hovering over marks with show(interactive=True): the interactive extra, notebook and script behavior, what the hover annotation of every chart type shows, and worked examples for finding an outlier, reading a two-axis panel, and checking a grid.
 
@@ -122,7 +122,7 @@ themes; per-chart overrides go in each chart's `style` parameter.
 - [SankeyChart](https://eriknovak.github.io/datachart/dev/references/charts/sankeychart/index.md): The SankeyChart function and its parameters, its data record, the keys its style takes, and the constants its parameters accept.
 - [Treemap](https://eriknovak.github.io/datachart/dev/references/charts/treemap/index.md): The Treemap function and its parameters, its data record, the keys its style takes, and the constants its parameters accept.
 - [Utils Module](https://eriknovak.github.io/datachart/dev/references/utils/index.md): Panel, Grid, Annotate, and save_figure signatures, with a table of which utility fits which task.
-- [stats](https://eriknovak.github.io/datachart/dev/references/utils/stats/index.md): Statistical function signatures, grouped by center, spread, shape, association, trend line, intervals, binning, smoothing, and density.
+- [stats](https://eriknovak.github.io/datachart/dev/references/utils/stats/index.md): Statistical function signatures, grouped by center, spread, shape, association, trend line, intervals, rank comparisons, binning, smoothing, and density.
 - [config](https://eriknovak.github.io/datachart/dev/references/config/index.md): The Config class and the global config instance, with a table of which method fits which task.
 - [themes](https://eriknovak.github.io/datachart/dev/references/themes/index.md): The predefined theme dictionaries, with a table of each theme's look and its THEME member, derive_theme, and score_palette for checking a palette for colour-blind readers.
 - [constants](https://eriknovak.github.io/datachart/dev/references/constants/index.md): Enums and constants (THEME, FIG_SIZE, ORIENTATION, COLORS, ...).

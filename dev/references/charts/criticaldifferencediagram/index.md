@@ -10,7 +10,7 @@ Each model's average rank across many datasets, with a bar joining the models wh
 CriticalDifferenceDiagram(
     data: list[CriticalDifferenceRecordAttrs],
     *,
-    test: CDTest | None = None,
+    test: CRITICAL_DIFFERENCE_TEST | str | None = None,
     alpha: float | None = None,
     higher_is_better: bool | None = None,
     show_values: bool | None = None,
@@ -55,7 +55,7 @@ Examples:
 | PARAMETER          | DESCRIPTION                                                                                                                                                                                                                                                                                                               |
 | ------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `data`             | The scores: one {label, dataset, value} dict per model and dataset, where label names the model. A dataset that lacks a score for any model is dropped with one warning, and a record whose model or dataset name is None is left out. See CriticalDifferenceRecordAttrs. **TYPE:** `list[CriticalDifferenceRecordAttrs]` |
-| `test`             | The test that compares each pair of models: "wilcoxon" (default), the Wilcoxon signed-rank test with Holm's correction, or "nemenyi", which also draws the critical distance above the axis. **TYPE:** \`CDTest                                                                                                           |
+| `test`             | The test that compares each pair of models: "wilcoxon" (default), the Wilcoxon signed-rank test with Holm's correction, or "nemenyi", which also draws the critical distance above the axis. See CRITICAL_DIFFERENCE_TEST. **TYPE:** \`CRITICAL_DIFFERENCE_TEST                                                           |
 | `alpha`            | The significance level, strictly between 0 and 1 (default 0.05). **TYPE:** \`float                                                                                                                                                                                                                                        |
 | `higher_is_better` | Whether a higher score ranks better (default True); set it to False for errors or losses. **TYPE:** \`bool                                                                                                                                                                                                                |
 | `show_values`      | Whether to write each model's average rank beside its name; shown unless set to False. **TYPE:** \`bool                                                                                                                                                                                                                   |
@@ -125,9 +125,10 @@ The `axis` and `tick` keys style the rank axis, the `name` keys the model names,
 
 The parameters that accept a constant, with the class in [datachart.constants](https://eriknovak.github.io/datachart/dev/references/constants/index.md) that lists its values.
 
-| Parameter | Constant                                                                                                   |
-| --------- | ---------------------------------------------------------------------------------------------------------- |
-| `figsize` | [`FIG_SIZE`](https://eriknovak.github.io/datachart/dev/references/constants/#datachart.constants.FIG_SIZE) |
+| Parameter | Constant                                                                                                                                   |
+| --------- | ------------------------------------------------------------------------------------------------------------------------------------------ |
+| `test`    | [`CRITICAL_DIFFERENCE_TEST`](https://eriknovak.github.io/datachart/dev/references/constants/#datachart.constants.CRITICAL_DIFFERENCE_TEST) |
+| `figsize` | [`FIG_SIZE`](https://eriknovak.github.io/datachart/dev/references/constants/#datachart.constants.FIG_SIZE)                                 |
 
 ## Composition
 

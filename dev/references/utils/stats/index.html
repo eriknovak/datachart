@@ -5343,7 +5343,7 @@ over the finite values, and a pair with a missing half is left out.</p>
     </div>
 
 </div><h2 id="choosing-a-function">Choosing a Function</h2>
-<p>Every function takes plain Python lists and returns a number, a pair, or lists ready to feed back into a chart; <code>critical_difference</code> takes score records and returns a dictionary. The other groups below match the <a href="../../../how-to-guides/utility/stats/">Statistics guide</a>, which shows each one on a chart.</p>
+<p>Every function takes plain Python lists and returns a number, a pair, or lists ready to feed back into a chart; <code>critical_difference</code> takes score records and returns a dictionary. The groups below match the <a href="../../../how-to-guides/utility/stats/">Statistics guide</a>, which shows each one on a chart.</p>
 <table>
 <thead>
 <tr>
@@ -7283,10 +7283,12 @@ positive.</p>
 </h3>
 <div class="doc-signature highlight"><pre><span></span><code><a id="__codelineno-0-1" name="__codelineno-0-1" href="#__codelineno-0-1"></a><span class="nf">critical_difference</span><span class="p">(</span>
 <a id="__codelineno-0-2" name="__codelineno-0-2" href="#__codelineno-0-2"></a>    <span class="n">data</span><span class="p">:</span> <span class="n"><span title="list">list</span></span><span class="p">[</span><span class="n"><a class="autorefs autorefs-internal" title="&lt;code class=&quot;doc-symbol doc-symbol-heading doc-symbol-class&quot;&gt;&lt;/code&gt;            &lt;span class=&quot;doc doc-object-name doc-class-name&quot;&gt;datachart.typings.CriticalDifferenceRecordAttrs&lt;/span&gt;" href="../../charts/criticaldifferencediagram/#datachart.typings.CriticalDifferenceRecordAttrs">CriticalDifferenceRecordAttrs</a></span><span class="p">],</span>
-<a id="__codelineno-0-3" name="__codelineno-0-3" href="#__codelineno-0-3"></a>    <span class="n">test</span><span class="p">:</span> <span class="n"><span title="datachart.utils.stats.CDTest">CDTest</span></span> <span class="o">=</span> <span class="s2">"wilcoxon"</span><span class="p">,</span>
-<a id="__codelineno-0-4" name="__codelineno-0-4" href="#__codelineno-0-4"></a>    <span class="n">alpha</span><span class="p">:</span> <span class="n"><span title="float">float</span></span> <span class="o">=</span> <span class="mf">0.05</span><span class="p">,</span>
-<a id="__codelineno-0-5" name="__codelineno-0-5" href="#__codelineno-0-5"></a>    <span class="n">higher_is_better</span><span class="p">:</span> <span class="n"><span title="bool">bool</span></span> <span class="o">=</span> <span class="kc">True</span><span class="p">,</span>
-<a id="__codelineno-0-6" name="__codelineno-0-6" href="#__codelineno-0-6"></a><span class="p">)</span> <span class="o">-&gt;</span> <span class="n"><a class="autorefs autorefs-internal" title="&lt;code class=&quot;doc-symbol doc-symbol-heading doc-symbol-class&quot;&gt;&lt;/code&gt;            &lt;span class=&quot;doc doc-object-name doc-class-name&quot;&gt;datachart.typings.CriticalDifferenceResult&lt;/span&gt;" href="#datachart.typings.CriticalDifferenceResult">CriticalDifferenceResult</a></span>
+<a id="__codelineno-0-3" name="__codelineno-0-3" href="#__codelineno-0-3"></a>    <span class="n">test</span><span class="p">:</span> <span class="p">(</span>
+<a id="__codelineno-0-4" name="__codelineno-0-4" href="#__codelineno-0-4"></a>        <span class="n"><a class="autorefs autorefs-internal" title="&lt;code class=&quot;doc-symbol doc-symbol-heading doc-symbol-class&quot;&gt;&lt;/code&gt;            &lt;span class=&quot;doc doc-object-name doc-class-name&quot;&gt;datachart.constants.CRITICAL_DIFFERENCE_TEST&lt;/span&gt;" href="../../constants/#datachart.constants.CRITICAL_DIFFERENCE_TEST">CRITICAL_DIFFERENCE_TEST</a></span> <span class="o">|</span> <span class="n"><span title="str">str</span></span>
+<a id="__codelineno-0-5" name="__codelineno-0-5" href="#__codelineno-0-5"></a>    <span class="p">)</span> <span class="o">=</span> <span class="n"><a class="autorefs autorefs-internal" title="&lt;code class=&quot;doc-symbol doc-symbol-heading doc-symbol-class&quot;&gt;&lt;/code&gt;            &lt;span class=&quot;doc doc-object-name doc-class-name&quot;&gt;datachart.constants.CRITICAL_DIFFERENCE_TEST&lt;/span&gt;" href="../../constants/#datachart.constants.CRITICAL_DIFFERENCE_TEST">CRITICAL_DIFFERENCE_TEST</a></span><span class="o">.</span><span class="n"><span title="datachart.constants.CRITICAL_DIFFERENCE_TEST.DEFAULT">DEFAULT</span></span><span class="p">,</span>
+<a id="__codelineno-0-6" name="__codelineno-0-6" href="#__codelineno-0-6"></a>    <span class="n">alpha</span><span class="p">:</span> <span class="n"><span title="float">float</span></span> <span class="o">=</span> <span class="mf">0.05</span><span class="p">,</span>
+<a id="__codelineno-0-7" name="__codelineno-0-7" href="#__codelineno-0-7"></a>    <span class="n">higher_is_better</span><span class="p">:</span> <span class="n"><span title="bool">bool</span></span> <span class="o">=</span> <span class="kc">True</span><span class="p">,</span>
+<a id="__codelineno-0-8" name="__codelineno-0-8" href="#__codelineno-0-8"></a><span class="p">)</span> <span class="o">-&gt;</span> <span class="n"><a class="autorefs autorefs-internal" title="&lt;code class=&quot;doc-symbol doc-symbol-heading doc-symbol-class&quot;&gt;&lt;/code&gt;            &lt;span class=&quot;doc doc-object-name doc-class-name&quot;&gt;datachart.typings.CriticalDifferenceResult&lt;/span&gt;" href="#datachart.typings.CriticalDifferenceResult">CriticalDifferenceResult</a></span>
 </code></pre></div>
 
     <div class="doc doc-contents first">
@@ -7356,16 +7358,17 @@ lacks a score for any model is dropped with one warning.</p>
             </td>
             <td class="doc-param-details">
               <div class="doc-md-description">
-                <p>The post-hoc test, <code>"wilcoxon"</code> or <code>"nemenyi"</code>.</p>
+                <p>The post-hoc test, <code>"wilcoxon"</code> or <code>"nemenyi"</code>. See
+<a class="autorefs autorefs-internal" title="&lt;code class=&quot;doc-symbol doc-symbol-heading doc-symbol-class&quot;&gt;&lt;/code&gt;            &lt;span class=&quot;doc doc-object-name doc-class-name&quot;&gt;datachart.constants.CRITICAL_DIFFERENCE_TEST&lt;/span&gt;" href="../../constants/#datachart.constants.CRITICAL_DIFFERENCE_TEST"><code>CRITICAL_DIFFERENCE_TEST</code></a>.</p>
               </div>
               <p>
                   <span class="doc-param-annotation">
                     <b>TYPE:</b>
-                      <code><span title="datachart.utils.stats.CDTest">CDTest</span></code>
+                      <code><a class="autorefs autorefs-internal" title="&lt;code class=&quot;doc-symbol doc-symbol-heading doc-symbol-class&quot;&gt;&lt;/code&gt;            &lt;span class=&quot;doc doc-object-name doc-class-name&quot;&gt;datachart.constants.CRITICAL_DIFFERENCE_TEST&lt;/span&gt;" href="../../constants/#datachart.constants.CRITICAL_DIFFERENCE_TEST">CRITICAL_DIFFERENCE_TEST</a> | <span title="str">str</span></code>
                   </span>
                   <span class="doc-param-default">
                     <b>DEFAULT:</b>
-                      <code>&#39;wilcoxon&#39;</code>
+                      <code><a class="autorefs autorefs-internal" title="&lt;code class=&quot;doc-symbol doc-symbol-heading doc-symbol-class&quot;&gt;&lt;/code&gt;            &lt;span class=&quot;doc doc-object-name doc-class-name&quot;&gt;datachart.constants.CRITICAL_DIFFERENCE_TEST&lt;/span&gt;" href="../../constants/#datachart.constants.CRITICAL_DIFFERENCE_TEST">CRITICAL_DIFFERENCE_TEST</a>.<span title="datachart.constants.CRITICAL_DIFFERENCE_TEST.DEFAULT">DEFAULT</span></code>
                   </span>
               </p>
             </td>

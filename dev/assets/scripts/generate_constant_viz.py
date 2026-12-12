@@ -3,9 +3,9 @@ constants class. Text-like constants (fonts, lines, hatches, legends, value
 and date formats, colorbars) are drawn with raw matplotlib; chart-setting
 constants (bar modes, histogram types, orientation, grid, scales, norms,
 emphasis, aspect ratios, annotation connectors, sort orders, label positions,
-gantt and dumbbell settings, the scatter matrix diagonal, the scatter
-regression mode) render through the
-chart fronts (ADR 0013).
+gantt and dumbbell settings, the critical difference test, the scatter matrix
+diagonal, the scatter regression mode) render through the chart fronts
+(ADR 0013).
 
 Run from the repo root: python docs/assets/scripts/generate_constant_viz.py
 """
@@ -28,6 +28,7 @@ from datachart.charts import (
     BumpChart,
     CalendarHeatmap,
     ContourChart,
+    CriticalDifferenceDiagram,
     DumbbellChart,
     GanttChart,
     Heatmap,
@@ -57,6 +58,7 @@ from datachart.constants import (
     CALENDAR_WEEKDAY,
     COLORBAR_LOCATION,
     CONTOUR_LEVELS,
+    CRITICAL_DIFFERENCE_TEST,
     DATE_FORMAT,
     DUMBBELL_SORT_KEY,
     DUMBBELL_VALUE,
@@ -1743,6 +1745,38 @@ def dumbbell_sort_key():
     )
 
 
+def critical_difference_test():
+    members = [
+        ("WILCOXON", CRITICAL_DIFFERENCE_TEST.WILCOXON),
+        ("NEMENYI", CRITICAL_DIFFERENCE_TEST.NEMENYI),
+    ]
+    scores = {
+        "Ensemble": [94, 92, 95, 94, 91, 95, 96, 88, 84, 89],
+        "Boosting": [95, 88, 90, 90, 88, 89, 93, 84, 84, 87],
+        "Forest": [92, 84, 89, 91, 89, 88, 91, 83, 81, 87],
+        "SVM": [86, 83, 86, 85, 83, 85, 86, 77, 77, 82],
+        "Linear": [80, 81, 80, 81, 83, 82, 80, 75, 74, 76],
+    }
+    records = [
+        {"label": model, "dataset": f"task {n}", "value": value}
+        for model, values in scores.items()
+        for n, value in enumerate(values)
+    ]
+    figs = [
+        CriticalDifferenceDiagram(
+            data=records, test=value, title=f"CRITICAL_DIFFERENCE_TEST.{label}"
+        )
+        for label, value in members
+    ]
+    chart_grid(
+        figs,
+        "const-critical-difference-test.svg",
+        2.2,
+        footnote="The same scores: WILCOXON tests each pair on its own, NEMENYI "
+        "holds every pair to one critical distance (CD).",
+    )
+
+
 def diagonal():
     members = [
         ("HIST", SCATTER_MATRIX_DIAGONAL.HIST),
@@ -1848,6 +1882,7 @@ def main():
     date_period()
     dumbbell_value()
     dumbbell_sort_key()
+    critical_difference_test()
     diagonal()
     regression_mode()
 

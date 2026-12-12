@@ -57,9 +57,10 @@ Every customization is either a keyword argument of `CriticalDifferenceDiagram` 
 
 The parameters that accept a constant, with the class in [datachart.constants](https://eriknovak.github.io/datachart/dev/references/constants/index.md) that lists its values:
 
-| Parameter | Constant                                                                                                   |
-| --------- | ---------------------------------------------------------------------------------------------------------- |
-| `figsize` | [`FIG_SIZE`](https://eriknovak.github.io/datachart/dev/references/constants/#datachart.constants.FIG_SIZE) |
+| Parameter | Constant                                                                                                                                   |
+| --------- | ------------------------------------------------------------------------------------------------------------------------------------------ |
+| `test`    | [`CRITICAL_DIFFERENCE_TEST`](https://eriknovak.github.io/datachart/dev/references/constants/#datachart.constants.CRITICAL_DIFFERENCE_TEST) |
+| `figsize` | [`FIG_SIZE`](https://eriknovak.github.io/datachart/dev/references/constants/#datachart.constants.FIG_SIZE)                                 |
 
 The full list of style attributes is in the [datachart.typings.CriticalDifferenceStyleAttrs](https://eriknovak.github.io/datachart/dev/references/charts/criticaldifferencediagram/#datachart.typings.CriticalDifferenceStyleAttrs) type; the full list of parameters is in the [datachart.charts.CriticalDifferenceDiagram](https://eriknovak.github.io/datachart/dev/references/charts/criticaldifferencediagram/#datachart.charts.CriticalDifferenceDiagram) reference.
 
@@ -122,7 +123,7 @@ CriticalDifferenceDiagram(
 
 ### Choosing the test
 
-Two tests can decide which pairs differ, and both run only after a Friedman test finds a difference somewhere among the models.
+Two tests can decide which pairs differ, the members of [datachart.constants.CRITICAL_DIFFERENCE_TEST](https://eriknovak.github.io/datachart/dev/references/constants/#datachart.constants.CRITICAL_DIFFERENCE_TEST), and both run only after a Friedman test finds a difference somewhere among the models.
 
 - `"wilcoxon"`, the default, compares each pair on its own with the Wilcoxon signed-rank test, and corrects the p-values for the number of pairs with Holm's method. A pair's verdict does not depend on which other models are in the comparison, apart from that correction. This is the usual choice in recent work.
 - `"nemenyi"` compares average ranks against one *critical distance* for every pair: two models differ when their ranks are further apart than that. The chart draws the distance above the axis, so a reader can check each verdict by eye. It finds fewer differences, and adding a model can change the verdict on the others.
@@ -130,11 +131,13 @@ Two tests can decide which pairs differ, and both run only after a Friedman test
 With the Nemenyi test TSFresh and 1NN-DTW fall within one critical distance, so a third bar joins them:
 
 ```
+from datachart.constants import CRITICAL_DIFFERENCE_TEST
+
 CriticalDifferenceDiagram(
     data=scores,
     title="Average rank of eight time series classifiers",
     # one critical distance for every pair
-    test="nemenyi",
+    test=CRITICAL_DIFFERENCE_TEST.NEMENYI,
 ).show()
 ```
 
