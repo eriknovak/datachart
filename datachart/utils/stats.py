@@ -17,18 +17,16 @@ from typing import (
     Callable,
     Dict,
     List,
-    Literal,
     Optional,
     Tuple,
     Union,
-    get_args,
 )
 
 import matplotlib.dates as mdates
 import numpy as np
 from matplotlib.mlab import GaussianKDE
 
-from ..constants import BANDWIDTH
+from ..constants import BANDWIDTH, CRITICAL_DIFFERENCE_TEST
 from ..typings import CriticalDifferenceRecordAttrs, CriticalDifferenceResult
 from ._internal.validate import caller_stacklevel, is_missing, validate_bandwidth
 
@@ -688,8 +686,6 @@ def bootstrap_ci(
 # Rank comparisons
 # ================================================
 
-CDTest = Literal["wilcoxon", "nemenyi"]
-CD_TESTS = get_args(CDTest)
 # the friedman test needs three models; a rank needs two datasets to average
 CD_MIN_MODELS = 3
 CD_MIN_DATASETS = 2
@@ -697,7 +693,7 @@ CD_MIN_DATASETS = 2
 
 def critical_difference(
     data: List[CriticalDifferenceRecordAttrs],
-    test: CDTest = "wilcoxon",
+    test: Union[CRITICAL_DIFFERENCE_TEST, str] = CRITICAL_DIFFERENCE_TEST.DEFAULT,
     alpha: float = 0.05,
     higher_is_better: bool = True,
 ) -> CriticalDifferenceResult:
@@ -736,7 +732,8 @@ def critical_difference(
         data: The scores, one record per model and dataset, with the keys
             `label` (the model), `dataset`, and `value`. A dataset that
             lacks a score for any model is dropped with one warning.
-        test: The post-hoc test, `"wilcoxon"` or `"nemenyi"`.
+        test: The post-hoc test, `"wilcoxon"` or `"nemenyi"`. See
+            [`CRITICAL_DIFFERENCE_TEST`][datachart.constants.CRITICAL_DIFFERENCE_TEST].
         alpha: The significance level, strictly between 0 and 1.
         higher_is_better: Whether a higher score ranks better; set it to
             `False` for errors or losses.
@@ -754,8 +751,10 @@ def critical_difference(
     from scipy import stats as scipy_stats
 
     # validate the parameters
-    if test not in CD_TESTS:
-        raise ValueError(f"The `test` must be one of {CD_TESTS}, got {test!r}.")
+    # none reads as the default, as for every constant
+    test = CRITICAL_DIFFERENCE_TEST.check(test, "test") or (
+        CRITICAL_DIFFERENCE_TEST.DEFAULT
+    )
     if not 0 < alpha < 1:
         raise ValueError(f"The `alpha` must be strictly between 0 and 1, got {alpha}.")
 
@@ -791,7 +790,7 @@ def critical_difference(
 
     # the post-hoc test of every pair, the better-ranked model first
     pairs = list(itertools.combinations(models, 2))
-    if test == "wilcoxon":
+    if test == CRITICAL_DIFFERENCE_TEST.WILCOXON:
         p_values = _holm([_wilcoxon(column[a], column[b]) for a, b in pairs])
         tied = [pair for pair, p in zip(pairs, p_values) if p >= alpha]
         critical_distance = None

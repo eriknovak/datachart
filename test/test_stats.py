@@ -786,6 +786,12 @@ class TestCriticalDifference(unittest.TestCase):
         self.assertLess(result["p_values"][("A", "C")], 0.05)
         self.assertGreater(result["p_values"][("A", "B")], 0.05)
 
+    def test_none_reads_as_the_default_test(self):
+        records = _records(_skipping_scores())
+        self.assertEqual(
+            critical_difference(records, test=None), critical_difference(records)
+        )
+
     def test_unknown_test_raises(self):
         with self.assertRaisesRegex(ValueError, "'bonferroni'"):
             critical_difference(_records(_skipping_scores()), test="bonferroni")

@@ -34,6 +34,7 @@ The parameters that accept a constant, with the class in [datachart.constants](.
 
 | Parameter | Constant |
 | :-- | :-- |
+| `test` | [`CRITICAL_DIFFERENCE_TEST`](../constants.md#datachart.constants.CRITICAL_DIFFERENCE_TEST) |
 | `figsize` | [`FIG_SIZE`](../constants.md#datachart.constants.FIG_SIZE) |
 
 ## Composition

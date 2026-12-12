@@ -3,9 +3,8 @@ from typing import List, Optional, Tuple, Union
 
 from ..utils._internal.plot_engine import render
 from ..utils._internal.figures import DatachartFigure
-from ..utils.stats import CDTest
 from ..typings import CriticalDifferenceRecordAttrs, CriticalDifferenceStyleAttrs
-from ..constants import FIG_SIZE
+from ..constants import CRITICAL_DIFFERENCE_TEST, FIG_SIZE
 
 # ================================================
 # Main Chart Definition
@@ -15,7 +14,7 @@ from ..constants import FIG_SIZE
 def CriticalDifferenceDiagram(
     data: List[CriticalDifferenceRecordAttrs],
     *,
-    test: Optional[CDTest] = None,
+    test: Optional[Union[CRITICAL_DIFFERENCE_TEST, str]] = None,
     alpha: Optional[float] = None,
     higher_is_better: Optional[bool] = None,
     show_values: Optional[bool] = None,
@@ -67,7 +66,8 @@ def CriticalDifferenceDiagram(
         test: The test that compares each pair of models: `"wilcoxon"`
             (default), the Wilcoxon signed-rank test with Holm's correction,
             or `"nemenyi"`, which also draws the critical distance above the
-            axis.
+            axis. See
+            [`CRITICAL_DIFFERENCE_TEST`][datachart.constants.CRITICAL_DIFFERENCE_TEST].
         alpha: The significance level, strictly between 0 and 1 (default
             0.05).
         higher_is_better: Whether a higher score ranks better (default
