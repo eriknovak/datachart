@@ -4325,6 +4325,56 @@
 </li>
       
         <li class="md-nav__item">
+  <a href="#rank-comparisons" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Rank Comparisons
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="Rank Comparisons">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#datachart.utils.stats.critical_difference" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        <code class="doc-symbol doc-symbol-toc doc-symbol-function"></code>&nbsp;critical_difference
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#datachart.typings.CriticalDifferenceRecordAttrs" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        <code class="doc-symbol doc-symbol-toc doc-symbol-class"></code>&nbsp;CriticalDifferenceRecordAttrs
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#datachart.typings.CriticalDifferenceResult" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        <code class="doc-symbol doc-symbol-toc doc-symbol-class"></code>&nbsp;CriticalDifferenceResult
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
   <a href="#binning" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -5023,6 +5073,56 @@
 </li>
       
         <li class="md-nav__item">
+  <a href="#rank-comparisons" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Rank Comparisons
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="Rank Comparisons">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#datachart.utils.stats.critical_difference" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        <code class="doc-symbol doc-symbol-toc doc-symbol-function"></code>&nbsp;critical_difference
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#datachart.typings.CriticalDifferenceRecordAttrs" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        <code class="doc-symbol doc-symbol-toc doc-symbol-class"></code>&nbsp;CriticalDifferenceRecordAttrs
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#datachart.typings.CriticalDifferenceResult" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        <code class="doc-symbol doc-symbol-toc doc-symbol-class"></code>&nbsp;CriticalDifferenceResult
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
   <a href="#binning" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -5205,7 +5305,7 @@ over the finite values, and a pair with a missing half is left out.</p>
     </div>
 
 </div><h2 id="choosing-a-function">Choosing a Function</h2>
-<p>Every function takes plain Python lists and returns a number, a pair, or lists ready to feed back into a chart. The groups below match the <a href="../../../how-to-guides/utility/stats/">Statistics guide</a>, which shows each one on a chart.</p>
+<p>Every function takes plain Python lists and returns a number, a pair, or lists ready to feed back into a chart; <code>critical_difference</code> takes score records and returns a dictionary. The other groups below match the <a href="../../../how-to-guides/utility/stats/">Statistics guide</a>, which shows each one on a chart.</p>
 <table>
 <thead>
 <tr>
@@ -5237,6 +5337,10 @@ over the finite values, and a pair with a missing half is left out.</p>
 <tr>
 <td style="text-align: left;">an interval around a statistic</td>
 <td style="text-align: left;"><a href="#datachart.utils.stats.bootstrap_ci"><code>bootstrap_ci</code></a></td>
+</tr>
+<tr>
+<td style="text-align: left;">which models differ over many datasets</td>
+<td style="text-align: left;"><a href="#datachart.utils.stats.critical_difference"><code>critical_difference</code></a></td>
 </tr>
 <tr>
 <td style="text-align: left;">bins for a histogram</td>
@@ -7124,6 +7228,488 @@ positive.</p>
       </tbody>
     </table>
 
+
+    </div>
+
+</div><h2 id="rank-comparisons">Rank Comparisons</h2>
+<p><code>critical_difference</code> returns the numbers behind a critical difference diagram: each model's average rank over the datasets, the Friedman test, the pairwise post-hoc p-values, and the tie groups of models that do not differ significantly.</p>
+
+
+<div class="doc doc-object doc-function">
+
+
+<h3 id="datachart.utils.stats.critical_difference" class="doc doc-heading">
+<code class="doc-symbol doc-symbol-heading doc-symbol-function"></code>            <span class="doc doc-object-name doc-function-name">datachart.utils.stats.critical_difference</span>
+
+
+</h3>
+<div class="doc-signature highlight"><pre><span></span><code><a id="__codelineno-0-1" name="__codelineno-0-1" href="#__codelineno-0-1"></a><span class="nf">critical_difference</span><span class="p">(</span>
+<a id="__codelineno-0-2" name="__codelineno-0-2" href="#__codelineno-0-2"></a>    <span class="n">data</span><span class="p">:</span> <span class="n"><span title="list">list</span></span><span class="p">[</span><span class="n"><a class="autorefs autorefs-internal" title="&lt;code class=&quot;doc-symbol doc-symbol-heading doc-symbol-class&quot;&gt;&lt;/code&gt;            &lt;span class=&quot;doc doc-object-name doc-class-name&quot;&gt;datachart.typings.CriticalDifferenceRecordAttrs&lt;/span&gt;" href="#datachart.typings.CriticalDifferenceRecordAttrs">CriticalDifferenceRecordAttrs</a></span><span class="p">],</span>
+<a id="__codelineno-0-3" name="__codelineno-0-3" href="#__codelineno-0-3"></a>    <span class="n">test</span><span class="p">:</span> <span class="n"><span title="datachart.utils.stats.CDTest">CDTest</span></span> <span class="o">=</span> <span class="s2">"wilcoxon"</span><span class="p">,</span>
+<a id="__codelineno-0-4" name="__codelineno-0-4" href="#__codelineno-0-4"></a>    <span class="n">alpha</span><span class="p">:</span> <span class="n"><span title="float">float</span></span> <span class="o">=</span> <span class="mf">0.05</span><span class="p">,</span>
+<a id="__codelineno-0-5" name="__codelineno-0-5" href="#__codelineno-0-5"></a>    <span class="n">higher_is_better</span><span class="p">:</span> <span class="n"><span title="bool">bool</span></span> <span class="o">=</span> <span class="kc">True</span><span class="p">,</span>
+<a id="__codelineno-0-6" name="__codelineno-0-6" href="#__codelineno-0-6"></a><span class="p">)</span> <span class="o">-&gt;</span> <span class="n"><a class="autorefs autorefs-internal" title="&lt;code class=&quot;doc-symbol doc-symbol-heading doc-symbol-class&quot;&gt;&lt;/code&gt;            &lt;span class=&quot;doc doc-object-name doc-class-name&quot;&gt;datachart.typings.CriticalDifferenceResult&lt;/span&gt;" href="#datachart.typings.CriticalDifferenceResult">CriticalDifferenceResult</a></span>
+</code></pre></div>
+
+    <div class="doc doc-contents first">
+
+        <p>Ranks models over many datasets and finds those that do not differ.</p>
+<p>The statistics behind a critical difference diagram. The models are
+ranked within each dataset (1 = best, tied scores share the average
+rank) and each model's ranks are averaged over the datasets. The
+Friedman test asks whether any model differs at all; a post-hoc test
+then compares every pair:</p>
+<ul>
+<li><code>"wilcoxon"</code>: a two-sided Wilcoxon signed-rank test per pair, its
+  p-values adjusted with Holm's step-down method. A pair differs when its
+  adjusted p-value is below <code>alpha</code>.</li>
+<li><code>"nemenyi"</code>: Demšar's critical distance. A pair differs when its
+  average ranks are at least the critical distance apart.</li>
+</ul>
+<p>A tie group is a maximal set of models in which no pair differs. Its
+members need not be neighbours in rank: a model ranked between two tied
+models can differ from both. When the Friedman test is not significant,
+the result holds one tie group of all models.</p>
+
+
+<p><span class="doc-section-title">Examples:</span></p>
+    <div class="highlight"><pre><span></span><code><a id="__codelineno-0-1" name="__codelineno-0-1" href="#__codelineno-0-1"></a><span class="gp">&gt;&gt;&gt; </span><span class="kn">from</span><span class="w"> </span><span class="nn">datachart.utils.stats</span><span class="w"> </span><span class="kn">import</span> <span class="n">critical_difference</span>
+<a id="__codelineno-0-2" name="__codelineno-0-2" href="#__codelineno-0-2"></a><span class="gp">&gt;&gt;&gt; </span><span class="n">scores</span> <span class="o">=</span> <span class="p">{</span><span class="s2">"A"</span><span class="p">:</span> <span class="p">[</span><span class="mf">0.90</span><span class="p">,</span> <span class="mf">0.80</span><span class="p">,</span> <span class="mf">0.85</span><span class="p">],</span> <span class="s2">"B"</span><span class="p">:</span> <span class="p">[</span><span class="mf">0.70</span><span class="p">,</span> <span class="mf">0.75</span><span class="p">,</span> <span class="mf">0.72</span><span class="p">],</span>
+<a id="__codelineno-0-3" name="__codelineno-0-3" href="#__codelineno-0-3"></a><span class="gp">... </span>          <span class="s2">"C"</span><span class="p">:</span> <span class="p">[</span><span class="mf">0.60</span><span class="p">,</span> <span class="mf">0.65</span><span class="p">,</span> <span class="mf">0.62</span><span class="p">]}</span>
+<a id="__codelineno-0-4" name="__codelineno-0-4" href="#__codelineno-0-4"></a><span class="gp">&gt;&gt;&gt; </span><span class="n">records</span> <span class="o">=</span> <span class="p">[</span>
+<a id="__codelineno-0-5" name="__codelineno-0-5" href="#__codelineno-0-5"></a><span class="gp">... </span>    <span class="p">{</span><span class="s2">"label"</span><span class="p">:</span> <span class="n">model</span><span class="p">,</span> <span class="s2">"dataset"</span><span class="p">:</span> <span class="sa">f</span><span class="s2">"d</span><span class="si">{</span><span class="n">n</span><span class="si">}</span><span class="s2">"</span><span class="p">,</span> <span class="s2">"value"</span><span class="p">:</span> <span class="n">value</span><span class="p">}</span>
+<a id="__codelineno-0-6" name="__codelineno-0-6" href="#__codelineno-0-6"></a><span class="gp">... </span>    <span class="k">for</span> <span class="n">model</span><span class="p">,</span> <span class="n">values</span> <span class="ow">in</span> <span class="n">scores</span><span class="o">.</span><span class="n">items</span><span class="p">()</span>
+<a id="__codelineno-0-7" name="__codelineno-0-7" href="#__codelineno-0-7"></a><span class="gp">... </span>    <span class="k">for</span> <span class="n">n</span><span class="p">,</span> <span class="n">value</span> <span class="ow">in</span> <span class="nb">enumerate</span><span class="p">(</span><span class="n">values</span><span class="p">)</span>
+<a id="__codelineno-0-8" name="__codelineno-0-8" href="#__codelineno-0-8"></a><span class="gp">... </span><span class="p">]</span>
+<a id="__codelineno-0-9" name="__codelineno-0-9" href="#__codelineno-0-9"></a><span class="gp">&gt;&gt;&gt; </span><span class="n">critical_difference</span><span class="p">(</span><span class="n">records</span><span class="p">)[</span><span class="s2">"ranks"</span><span class="p">]</span>
+<a id="__codelineno-0-10" name="__codelineno-0-10" href="#__codelineno-0-10"></a><span class="go">{'A': 1.0, 'B': 2.0, 'C': 3.0}</span>
+</code></pre></div>
+
+
+<table>
+      <thead>
+        <tr>
+          <th><span class="doc-section-title">PARAMETER</span></th>
+          <th><span>DESCRIPTION</span></th>
+        </tr>
+      </thead>
+      <tbody>
+          <tr class="doc-section-item">
+            <td>
+                <code>data</code>
+            </td>
+            <td class="doc-param-details">
+              <div class="doc-md-description">
+                <p>The scores, one record per model and dataset, with the keys
+<code>label</code> (the model), <code>dataset</code>, and <code>value</code>. A dataset that
+lacks a score for any model is dropped with one warning.</p>
+              </div>
+              <p>
+                  <span class="doc-param-annotation">
+                    <b>TYPE:</b>
+                      <code><span title="list">list</span>[<a class="autorefs autorefs-internal" title="&lt;code class=&quot;doc-symbol doc-symbol-heading doc-symbol-class&quot;&gt;&lt;/code&gt;            &lt;span class=&quot;doc doc-object-name doc-class-name&quot;&gt;datachart.typings.CriticalDifferenceRecordAttrs&lt;/span&gt;" href="#datachart.typings.CriticalDifferenceRecordAttrs">CriticalDifferenceRecordAttrs</a>]</code>
+                  </span>
+              </p>
+            </td>
+          </tr>
+          <tr class="doc-section-item">
+            <td>
+                <code>test</code>
+            </td>
+            <td class="doc-param-details">
+              <div class="doc-md-description">
+                <p>The post-hoc test, <code>"wilcoxon"</code> or <code>"nemenyi"</code>.</p>
+              </div>
+              <p>
+                  <span class="doc-param-annotation">
+                    <b>TYPE:</b>
+                      <code><span title="datachart.utils.stats.CDTest">CDTest</span></code>
+                  </span>
+                  <span class="doc-param-default">
+                    <b>DEFAULT:</b>
+                      <code>&#39;wilcoxon&#39;</code>
+                  </span>
+              </p>
+            </td>
+          </tr>
+          <tr class="doc-section-item">
+            <td>
+                <code>alpha</code>
+            </td>
+            <td class="doc-param-details">
+              <div class="doc-md-description">
+                <p>The significance level, strictly between 0 and 1.</p>
+              </div>
+              <p>
+                  <span class="doc-param-annotation">
+                    <b>TYPE:</b>
+                      <code><span title="float">float</span></code>
+                  </span>
+                  <span class="doc-param-default">
+                    <b>DEFAULT:</b>
+                      <code>0.05</code>
+                  </span>
+              </p>
+            </td>
+          </tr>
+          <tr class="doc-section-item">
+            <td>
+                <code>higher_is_better</code>
+            </td>
+            <td class="doc-param-details">
+              <div class="doc-md-description">
+                <p>Whether a higher score ranks better; set it to
+<code>False</code> for errors or losses.</p>
+              </div>
+              <p>
+                  <span class="doc-param-annotation">
+                    <b>TYPE:</b>
+                      <code><span title="bool">bool</span></code>
+                  </span>
+                  <span class="doc-param-default">
+                    <b>DEFAULT:</b>
+                      <code>True</code>
+                  </span>
+              </p>
+            </td>
+          </tr>
+      </tbody>
+    </table>
+
+
+<table>
+      <thead>
+        <tr>
+          <th><span class="doc-section-title">RETURNS</span></th>
+          <th><span>DESCRIPTION</span></th>
+        </tr>
+      </thead>
+      <tbody>
+          <tr class="doc-section-item">
+            <td>
+                <span class="doc-returns-annotation">
+                    <code><a class="autorefs autorefs-internal" title="&lt;code class=&quot;doc-symbol doc-symbol-heading doc-symbol-class&quot;&gt;&lt;/code&gt;            &lt;span class=&quot;doc doc-object-name doc-class-name&quot;&gt;datachart.typings.CriticalDifferenceResult&lt;/span&gt;" href="#datachart.typings.CriticalDifferenceResult">CriticalDifferenceResult</a></code>
+                </span>
+            </td>
+            <td class="doc-returns-details">
+              <div class="doc-md-description">
+                <p>The average ranks, the number of datasets used, the Friedman</p>
+              </div>
+            </td>
+          </tr>
+          <tr class="doc-section-item">
+            <td>
+                <span class="doc-returns-annotation">
+                    <code><a class="autorefs autorefs-internal" title="&lt;code class=&quot;doc-symbol doc-symbol-heading doc-symbol-class&quot;&gt;&lt;/code&gt;            &lt;span class=&quot;doc doc-object-name doc-class-name&quot;&gt;datachart.typings.CriticalDifferenceResult&lt;/span&gt;" href="#datachart.typings.CriticalDifferenceResult">CriticalDifferenceResult</a></code>
+                </span>
+            </td>
+            <td class="doc-returns-details">
+              <div class="doc-md-description">
+                <p>statistic and p-value, the pairwise p-values, the tie groups, and</p>
+              </div>
+            </td>
+          </tr>
+          <tr class="doc-section-item">
+            <td>
+                <span class="doc-returns-annotation">
+                    <code><a class="autorefs autorefs-internal" title="&lt;code class=&quot;doc-symbol doc-symbol-heading doc-symbol-class&quot;&gt;&lt;/code&gt;            &lt;span class=&quot;doc doc-object-name doc-class-name&quot;&gt;datachart.typings.CriticalDifferenceResult&lt;/span&gt;" href="#datachart.typings.CriticalDifferenceResult">CriticalDifferenceResult</a></code>
+                </span>
+            </td>
+            <td class="doc-returns-details">
+              <div class="doc-md-description">
+                <p>the critical distance (Nemenyi only).</p>
+              </div>
+            </td>
+          </tr>
+      </tbody>
+    </table>
+
+
+<table>
+      <thead>
+        <tr>
+          <th><span class="doc-section-title">RAISES</span></th>
+          <th><span>DESCRIPTION</span></th>
+        </tr>
+      </thead>
+      <tbody>
+          <tr class="doc-section-item">
+            <td>
+              <span class="doc-raises-annotation">
+                  <code><span title="ValueError">ValueError</span></code>
+              </span>
+            </td>
+            <td class="doc-raises-details">
+              <div class="doc-md-description">
+                <p>If a record lacks a key, a model and dataset pair
+repeats, <code>test</code> or <code>alpha</code> is invalid, or fewer than three models
+or two complete datasets remain.</p>
+              </div>
+            </td>
+          </tr>
+      </tbody>
+    </table>
+
+
+    </div>
+
+</div>
+
+<div class="doc doc-object doc-class">
+
+
+
+<h3 id="datachart.typings.CriticalDifferenceRecordAttrs" class="doc doc-heading">
+<code class="doc-symbol doc-symbol-heading doc-symbol-class"></code>            <span class="doc doc-object-name doc-class-name">datachart.typings.CriticalDifferenceRecordAttrs</span>
+
+
+</h3>
+
+
+    <div class="doc doc-contents first">
+            <p class="doc doc-class-bases">
+              Bases: <code><span title="typing.TypedDict">TypedDict</span></code></p>
+
+
+
+        <p>One score of the critical difference diagram: a model on a dataset.</p>
+
+
+<table>
+      <thead>
+        <tr>
+          <th><span class="doc-section-title">ATTRIBUTE</span></th>
+          <th><span>DESCRIPTION</span></th>
+        </tr>
+      </thead>
+      <tbody>
+          <tr class="doc-section-item">
+            <td><code><span title="datachart.typings.CriticalDifferenceRecordAttrs.label">label</span></code></td>
+            <td class="doc-attribute-details">
+              <div class="doc-md-description">
+                <p>The name of the model.</p>
+              </div>
+              <p>
+                  <span class="doc-attribute-annotation">
+                    <b>TYPE:</b>
+                      <code><span title="str">str</span></code>
+                  </span>
+              </p>
+            </td>
+          </tr>
+          <tr class="doc-section-item">
+            <td><code><span title="datachart.typings.CriticalDifferenceRecordAttrs.dataset">dataset</span></code></td>
+            <td class="doc-attribute-details">
+              <div class="doc-md-description">
+                <p>The name of the dataset the model was scored on.</p>
+              </div>
+              <p>
+                  <span class="doc-attribute-annotation">
+                    <b>TYPE:</b>
+                      <code><span title="str">str</span></code>
+                  </span>
+              </p>
+            </td>
+          </tr>
+          <tr class="doc-section-item">
+            <td><code><span title="datachart.typings.CriticalDifferenceRecordAttrs.value">value</span></code></td>
+            <td class="doc-attribute-details">
+              <div class="doc-md-description">
+                <p>The model's score on the dataset; <code>None</code>, NaN or an infinity marks it missing, which drops the dataset.</p>
+              </div>
+              <p>
+                  <span class="doc-attribute-annotation">
+                    <b>TYPE:</b>
+                      <code><span title="int">int</span> | <span title="float">float</span> | None</code>
+                  </span>
+              </p>
+            </td>
+          </tr>
+      </tbody>
+    </table>
+
+
+
+
+
+
+
+
+
+
+
+<div class="doc doc-children">
+
+
+
+
+
+
+
+
+
+
+
+
+  </div>
+
+    </div>
+
+</div>
+
+<div class="doc doc-object doc-class">
+
+
+
+<h3 id="datachart.typings.CriticalDifferenceResult" class="doc doc-heading">
+<code class="doc-symbol doc-symbol-heading doc-symbol-class"></code>            <span class="doc doc-object-name doc-class-name">datachart.typings.CriticalDifferenceResult</span>
+
+
+</h3>
+
+
+    <div class="doc doc-contents first">
+            <p class="doc doc-class-bases">
+              Bases: <code><span title="typing.TypedDict">TypedDict</span></code></p>
+
+
+
+        <p>The result of <code>critical_difference</code>: the ranks and the tests behind them.</p>
+
+
+<table>
+      <thead>
+        <tr>
+          <th><span class="doc-section-title">ATTRIBUTE</span></th>
+          <th><span>DESCRIPTION</span></th>
+        </tr>
+      </thead>
+      <tbody>
+          <tr class="doc-section-item">
+            <td><code><span title="datachart.typings.CriticalDifferenceResult.ranks">ranks</span></code></td>
+            <td class="doc-attribute-details">
+              <div class="doc-md-description">
+                <p>The average rank of each model over the datasets used, 1 = best, ordered best first.</p>
+              </div>
+              <p>
+                  <span class="doc-attribute-annotation">
+                    <b>TYPE:</b>
+                      <code><span title="dict">dict</span>[<span title="str">str</span>, <span title="float">float</span>]</code>
+                  </span>
+              </p>
+            </td>
+          </tr>
+          <tr class="doc-section-item">
+            <td><code><span title="datachart.typings.CriticalDifferenceResult.n_datasets">n_datasets</span></code></td>
+            <td class="doc-attribute-details">
+              <div class="doc-md-description">
+                <p>The number of datasets used, after the incomplete ones were dropped.</p>
+              </div>
+              <p>
+                  <span class="doc-attribute-annotation">
+                    <b>TYPE:</b>
+                      <code><span title="int">int</span></code>
+                  </span>
+              </p>
+            </td>
+          </tr>
+          <tr class="doc-section-item">
+            <td><code><span title="datachart.typings.CriticalDifferenceResult.friedman_statistic">friedman_statistic</span></code></td>
+            <td class="doc-attribute-details">
+              <div class="doc-md-description">
+                <p>The Friedman chi-square statistic over all models.</p>
+              </div>
+              <p>
+                  <span class="doc-attribute-annotation">
+                    <b>TYPE:</b>
+                      <code><span title="float">float</span></code>
+                  </span>
+              </p>
+            </td>
+          </tr>
+          <tr class="doc-section-item">
+            <td><code><span title="datachart.typings.CriticalDifferenceResult.friedman_p">friedman_p</span></code></td>
+            <td class="doc-attribute-details">
+              <div class="doc-md-description">
+                <p>The p-value of the Friedman test.</p>
+              </div>
+              <p>
+                  <span class="doc-attribute-annotation">
+                    <b>TYPE:</b>
+                      <code><span title="float">float</span></code>
+                  </span>
+              </p>
+            </td>
+          </tr>
+          <tr class="doc-section-item">
+            <td><code><span title="datachart.typings.CriticalDifferenceResult.p_values">p_values</span></code></td>
+            <td class="doc-attribute-details">
+              <div class="doc-md-description">
+                <p>The post-hoc p-value of each model pair, keyed by the two labels with the better-ranked model first; Holm-adjusted for the Wilcoxon test.</p>
+              </div>
+              <p>
+                  <span class="doc-attribute-annotation">
+                    <b>TYPE:</b>
+                      <code><span title="dict">dict</span>[<span title="tuple">tuple</span>[<span title="str">str</span>, <span title="str">str</span>], <span title="float">float</span>]</code>
+                  </span>
+              </p>
+            </td>
+          </tr>
+          <tr class="doc-section-item">
+            <td><code><span title="datachart.typings.CriticalDifferenceResult.groups">groups</span></code></td>
+            <td class="doc-attribute-details">
+              <div class="doc-md-description">
+                <p>The tie groups: each a maximal set of models in which no pair differs significantly, sorted by rank, the groups ordered by their best member. A model in no group differs from every other one.</p>
+              </div>
+              <p>
+                  <span class="doc-attribute-annotation">
+                    <b>TYPE:</b>
+                      <code><span title="list">list</span>[<span title="list">list</span>[<span title="str">str</span>]]</code>
+                  </span>
+              </p>
+            </td>
+          </tr>
+          <tr class="doc-section-item">
+            <td><code><span title="datachart.typings.CriticalDifferenceResult.critical_distance">critical_distance</span></code></td>
+            <td class="doc-attribute-details">
+              <div class="doc-md-description">
+                <p>The Nemenyi critical distance in average ranks; <code>None</code> for the Wilcoxon test.</p>
+              </div>
+              <p>
+                  <span class="doc-attribute-annotation">
+                    <b>TYPE:</b>
+                      <code><span title="float">float</span> | None</code>
+                  </span>
+              </p>
+            </td>
+          </tr>
+      </tbody>
+    </table>
+
+
+
+
+
+
+
+
+
+
+
+<div class="doc doc-children">
+
+
+
+
+
+
+
+
+
+
+
+
+  </div>
 
     </div>
 

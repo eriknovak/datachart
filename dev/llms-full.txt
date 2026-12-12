@@ -30175,19 +30175,20 @@ The `stats` module provides the statistics behind the charts: centers and spread
 
 ## Choosing a Function
 
-Every function takes plain Python lists and returns a number, a pair, or lists ready to feed back into a chart. The groups below match the [Statistics guide](https://eriknovak.github.io/datachart/dev/how-to-guides/utility/stats/index.md), which shows each one on a chart.
+Every function takes plain Python lists and returns a number, a pair, or lists ready to feed back into a chart; `critical_difference` takes score records and returns a dictionary. The other groups below match the [Statistics guide](https://eriknovak.github.io/datachart/dev/how-to-guides/utility/stats/index.md), which shows each one on a chart.
 
-| I want to…                      | Use                                                                                                                                                                                                                                                                  |
-| ------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| a center, count, or total       | [`mean`](#datachart.utils.stats.mean), [`median`](#datachart.utils.stats.median), [`mode`](#datachart.utils.stats.mode), [`count`](#datachart.utils.stats.count), [`sum_values`](#datachart.utils.stats.sum_values)                                                  |
-| how far the values spread       | [`stdev`](#datachart.utils.stats.stdev), [`variance`](#datachart.utils.stats.variance), [`quantile`](#datachart.utils.stats.quantile), [`iqr`](#datachart.utils.stats.iqr), [`minimum`](#datachart.utils.stats.minimum), [`maximum`](#datachart.utils.stats.maximum) |
-| the shape of a distribution     | [`skewness`](#datachart.utils.stats.skewness), [`kurtosis`](#datachart.utils.stats.kurtosis)                                                                                                                                                                         |
-| how two variables move together | [`pearson`](#datachart.utils.stats.pearson), [`spearman`](#datachart.utils.stats.spearman)                                                                                                                                                                           |
-| a trend line                    | [`linear_fit`](#datachart.utils.stats.linear_fit)                                                                                                                                                                                                                    |
-| an interval around a statistic  | [`bootstrap_ci`](#datachart.utils.stats.bootstrap_ci)                                                                                                                                                                                                                |
-| bins for a histogram            | [`histogram`](#datachart.utils.stats.histogram)                                                                                                                                                                                                                      |
-| a smoothed series               | [`rolling_mean`](#datachart.utils.stats.rolling_mean), [`ewma`](#datachart.utils.stats.ewma), [`loess`](#datachart.utils.stats.loess)                                                                                                                                |
-| a density curve or surface      | [`kde1d`](#datachart.utils.stats.kde1d), [`kde2d`](#datachart.utils.stats.kde2d)                                                                                                                                                                                     |
+| I want to…                             | Use                                                                                                                                                                                                                                                                  |
+| -------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| a center, count, or total              | [`mean`](#datachart.utils.stats.mean), [`median`](#datachart.utils.stats.median), [`mode`](#datachart.utils.stats.mode), [`count`](#datachart.utils.stats.count), [`sum_values`](#datachart.utils.stats.sum_values)                                                  |
+| how far the values spread              | [`stdev`](#datachart.utils.stats.stdev), [`variance`](#datachart.utils.stats.variance), [`quantile`](#datachart.utils.stats.quantile), [`iqr`](#datachart.utils.stats.iqr), [`minimum`](#datachart.utils.stats.minimum), [`maximum`](#datachart.utils.stats.maximum) |
+| the shape of a distribution            | [`skewness`](#datachart.utils.stats.skewness), [`kurtosis`](#datachart.utils.stats.kurtosis)                                                                                                                                                                         |
+| how two variables move together        | [`pearson`](#datachart.utils.stats.pearson), [`spearman`](#datachart.utils.stats.spearman)                                                                                                                                                                           |
+| a trend line                           | [`linear_fit`](#datachart.utils.stats.linear_fit)                                                                                                                                                                                                                    |
+| an interval around a statistic         | [`bootstrap_ci`](#datachart.utils.stats.bootstrap_ci)                                                                                                                                                                                                                |
+| which models differ over many datasets | [`critical_difference`](#datachart.utils.stats.critical_difference)                                                                                                                                                                                                  |
+| bins for a histogram                   | [`histogram`](#datachart.utils.stats.histogram)                                                                                                                                                                                                                      |
+| a smoothed series                      | [`rolling_mean`](#datachart.utils.stats.rolling_mean), [`ewma`](#datachart.utils.stats.ewma), [`loess`](#datachart.utils.stats.loess)                                                                                                                                |
+| a density curve or surface             | [`kde1d`](#datachart.utils.stats.kde1d), [`kde2d`](#datachart.utils.stats.kde2d)                                                                                                                                                                                     |
 
 ## Center
 
@@ -30701,6 +30702,90 @@ True
 | ------------ | --------------------------------------------------------------- |
 | `TypeError`  | If values is not a list or numpy array.                         |
 | `ValueError` | If level is not between 0 and 1 or n_resamples is not positive. |
+
+## Rank Comparisons
+
+`critical_difference` returns the numbers behind a critical difference diagram: each model's average rank over the datasets, the Friedman test, the pairwise post-hoc p-values, and the tie groups of models that do not differ significantly.
+
+### datachart.utils.stats.critical_difference
+
+```
+critical_difference(
+    data: list[CriticalDifferenceRecordAttrs],
+    test: CDTest = "wilcoxon",
+    alpha: float = 0.05,
+    higher_is_better: bool = True,
+) -> CriticalDifferenceResult
+```
+
+Ranks models over many datasets and finds those that do not differ.
+
+The statistics behind a critical difference diagram. The models are ranked within each dataset (1 = best, tied scores share the average rank) and each model's ranks are averaged over the datasets. The Friedman test asks whether any model differs at all; a post-hoc test then compares every pair:
+
+- `"wilcoxon"`: a two-sided Wilcoxon signed-rank test per pair, its p-values adjusted with Holm's step-down method. A pair differs when its adjusted p-value is below `alpha`.
+- `"nemenyi"`: Demšar's critical distance. A pair differs when its average ranks are at least the critical distance apart.
+
+A tie group is a maximal set of models in which no pair differs. Its members need not be neighbours in rank: a model ranked between two tied models can differ from both. When the Friedman test is not significant, the result holds one tie group of all models.
+
+Examples:
+
+```
+>>> from datachart.utils.stats import critical_difference
+>>> scores = {"A": [0.90, 0.80, 0.85], "B": [0.70, 0.75, 0.72],
+...           "C": [0.60, 0.65, 0.62]}
+>>> records = [
+...     {"label": model, "dataset": f"d{n}", "value": value}
+...     for model, values in scores.items()
+...     for n, value in enumerate(values)
+... ]
+>>> critical_difference(records)["ranks"]
+{'A': 1.0, 'B': 2.0, 'C': 3.0}
+```
+
+| PARAMETER          | DESCRIPTION                                                                                                                                                                                                                |
+| ------------------ | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `data`             | The scores, one record per model and dataset, with the keys label (the model), dataset, and value. A dataset that lacks a score for any model is dropped with one warning. **TYPE:** `list[CriticalDifferenceRecordAttrs]` |
+| `test`             | The post-hoc test, "wilcoxon" or "nemenyi". **TYPE:** `CDTest` **DEFAULT:** `'wilcoxon'`                                                                                                                                   |
+| `alpha`            | The significance level, strictly between 0 and 1. **TYPE:** `float` **DEFAULT:** `0.05`                                                                                                                                    |
+| `higher_is_better` | Whether a higher score ranks better; set it to False for errors or losses. **TYPE:** `bool` **DEFAULT:** `True`                                                                                                            |
+
+| RETURNS                    | DESCRIPTION                                                       |
+| -------------------------- | ----------------------------------------------------------------- |
+| `CriticalDifferenceResult` | The average ranks, the number of datasets used, the Friedman      |
+| `CriticalDifferenceResult` | statistic and p-value, the pairwise p-values, the tie groups, and |
+| `CriticalDifferenceResult` | the critical distance (Nemenyi only).                             |
+
+| RAISES       | DESCRIPTION                                                                                                                                      |
+| ------------ | ------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `ValueError` | If a record lacks a key, a model and dataset pair repeats, test or alpha is invalid, or fewer than three models or two complete datasets remain. |
+
+### datachart.typings.CriticalDifferenceRecordAttrs
+
+Bases: `TypedDict`
+
+One score of the critical difference diagram: a model on a dataset.
+
+| ATTRIBUTE | DESCRIPTION                                                                                                           |
+| --------- | --------------------------------------------------------------------------------------------------------------------- |
+| `label`   | The name of the model. **TYPE:** `str`                                                                                |
+| `dataset` | The name of the dataset the model was scored on. **TYPE:** `str`                                                      |
+| `value`   | The model's score on the dataset; None, NaN or an infinity marks it missing, which drops the dataset. **TYPE:** \`int |
+
+### datachart.typings.CriticalDifferenceResult
+
+Bases: `TypedDict`
+
+The result of `critical_difference`: the ranks and the tests behind them.
+
+| ATTRIBUTE            | DESCRIPTION                                                                                                                                                                                                                 |
+| -------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `ranks`              | The average rank of each model over the datasets used, 1 = best, ordered best first. **TYPE:** `dict[str, float]`                                                                                                           |
+| `n_datasets`         | The number of datasets used, after the incomplete ones were dropped. **TYPE:** `int`                                                                                                                                        |
+| `friedman_statistic` | The Friedman chi-square statistic over all models. **TYPE:** `float`                                                                                                                                                        |
+| `friedman_p`         | The p-value of the Friedman test. **TYPE:** `float`                                                                                                                                                                         |
+| `p_values`           | The post-hoc p-value of each model pair, keyed by the two labels with the better-ranked model first; Holm-adjusted for the Wilcoxon test. **TYPE:** `dict[tuple[str, str], float]`                                          |
+| `groups`             | The tie groups: each a maximal set of models in which no pair differs significantly, sorted by rank, the groups ordered by their best member. A model in no group differs from every other one. **TYPE:** `list[list[str]]` |
+| `critical_distance`  | The Nemenyi critical distance in average ranks; None for the Wilcoxon test. **TYPE:** \`float                                                                                                                               |
 
 ## Binning
 
