@@ -488,6 +488,10 @@ def get_critical_difference_style(chart_style: dict) -> dict:
         cycle = create_color_cycle(config["color_general_multiple"], 1)
         style["group_color"] = cycle[0]["color"]
     style.setdefault("dot_edge_color", config.get("figure_facecolor") or "#FFFFFF")
+
+    # the rank axis takes the theme's tick label and axis title sizes
+    style["tick_size"] = config.get("axes_ticks_label_size") or text["fontsize"]
+    style["title_size"] = get_text_style("xlabel")["fontsize"]
     return style
 
 

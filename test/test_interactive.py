@@ -33,6 +33,7 @@ from datachart.charts import (
     HexbinChart,
     Heatmap,
     ContourChart,
+    CriticalDifferenceDiagram,
     ViolinPlot,
     ParallelCoords,
     SankeyChart,
@@ -359,6 +360,22 @@ class TestAggregateLayers:
         assert len(links) == 3
         datums = [link_resolver(i) for i in range(3)]
         assert {"label": None, "source": "B", "target": "Y", "flow": 2} in datums
+
+    def test_critical_difference_lines_report_average_ranks(self):
+        scores = {"A": [3, 3, 3], "B": [2, 2, 2], "C": [1, 1, 1]}
+        figure = CriticalDifferenceDiagram(
+            data=[
+                {"label": model, "dataset": f"d{n}", "value": value}
+                for model, values in scores.items()
+                for n, value in enumerate(values)
+            ]
+        )
+        datums = [resolver(0) for _, resolver in _targets(figure)]
+        assert datums == [
+            {"label": "A", "average rank": 1},
+            {"label": "B", "average rank": 2},
+            {"label": "C", "average rank": 3},
+        ]
 
     def test_treemap_tiles_and_bands_report_values(self):
         figure = Treemap(

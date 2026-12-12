@@ -18,6 +18,7 @@ from .calendar_heatmap import CalendarHeatmap
 from .gantt_chart import GanttChart
 from .dumbbell_chart import DumbbellChart
 from .forest_chart import ForestChart
+from .critical_difference_diagram import CriticalDifferenceDiagram
 
 # distributions
 from .histogram import Histogram
@@ -56,6 +57,7 @@ __all__ = [
     "GanttChart",
     "DumbbellChart",
     "ForestChart",
+    "CriticalDifferenceDiagram",
     # distributions
     "Histogram",
     "BoxPlot",

@@ -663,13 +663,13 @@ def _critical_difference_chart(
             f"{len(charts)}; compose several diagrams with Grid."
         )
     (chart,) = charts
-    higher_is_better = settings.get("higher_is_better")
-    result = critical_difference(
-        chart["data"],
-        test=settings.get("test") or "wilcoxon",
-        alpha=0.05 if settings.get("alpha") is None else settings["alpha"],
-        higher_is_better=True if higher_is_better is None else higher_is_better,
-    )
+    # an option left out takes the statistics function's own default
+    options = {
+        key: settings[key]
+        for key in ("test", "alpha", "higher_is_better")
+        if settings.get(key) is not None
+    }
+    result = critical_difference(chart["data"], **options)
     if settings.get("figsize") is None:
         height = cd_figure_height(result, chart.get("style") or {}, settings)
         settings = {**settings, "figsize": (FIG_SIZE.DEFAULT[0], height)}

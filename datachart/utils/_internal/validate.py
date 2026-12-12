@@ -2,17 +2,20 @@
 
 Each function raises ``ValueError`` when a value is not one the charts accept,
 or ``TypeError`` when it has the wrong type, so the fronts fail early with one
-message instead of deep inside matplotlib.
+message instead of deep inside matplotlib. `caller_stacklevel` does the same for
+warnings: it points them at the user's line.
 """
 
 import math
 import os
+import sys
 from collections import defaultdict
 from datetime import date, datetime
 from numbers import Integral, Real
 
-from typing import List, Optional
+from typing import List, Optional, Tuple
 
+import matplotlib as mpl
 import matplotlib.dates as mdates
 from matplotlib.figure import Figure
 import numpy as np
@@ -40,6 +43,13 @@ from ...constants import (
     VIOLIN_INNER,
 )
 
+# the package's own files, which a warning skips to name the caller's line
+PACKAGE_ROOT = (
+    os.path.dirname(os.path.abspath(sys.modules[__name__.partition(".")[0]].__file__))
+    + os.sep
+)
+# matplotlib's files, which a warning raised at draw time also skips
+MATPLOTLIB_ROOT = os.path.dirname(os.path.abspath(mpl.__file__)) + os.sep
 # the kinds of axis a data column asks for (ADR 0037)
 AXIS_TEMPORAL = "temporal"
 AXIS_NUMERIC = "numeric"
@@ -64,6 +74,21 @@ BASEMAP_RESOLUTIONS = BASEMAP_RESOLUTION.members()
 BASEMAP_FEATURE_RESOLUTIONS = {BASEMAP_FEATURE.ROADS: (BASEMAP_RESOLUTION.HIGH,)}
 # PIL modes an array keeps as is: grey levels read through the colormap
 IMAGE_ARRAY_MODES = ("L", "I", "F", "RGB", "RGBA")
+
+
+def caller_stacklevel(skip: Tuple[str, ...] = (PACKAGE_ROOT,)) -> int:
+    """The `warnings.warn` stacklevel of the first frame outside `skip`.
+
+    Called from the function that warns, so the warning names the user's
+    line instead of an internal one. `skip` holds the path prefixes of the
+    files to walk past: the package's by default, matplotlib's too at draw
+    time.
+    """
+
+    frame, level = sys._getframe(1), 1
+    while frame is not None and frame.f_code.co_filename.startswith(skip):
+        frame, level = frame.f_back, level + 1
+    return level
 
 
 def is_number(value) -> bool:

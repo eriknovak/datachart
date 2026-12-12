@@ -13,6 +13,7 @@ from ..config_helpers import get_critical_difference_style, get_text_style
 from ....config import config
 from ....constants import FIG_SIZE
 from ..figures import _wrapped
+from ..validate import MATPLOTLIB_ROOT, PACKAGE_ROOT, caller_stacklevel
 from .base import DrawContext, Layer, _defer_fit
 
 # ================================================
@@ -137,8 +138,8 @@ def cd_layout(result: dict, style: dict) -> CDLayout:
     bottom = first_row - row_step * (half - 1) - name_size
 
     # the tick labels, the axis title and the critical distance bar above
-    tick_size = _points(config.get("axes_ticks_label_size") or name_size)
-    title_size = _points(get_text_style("xlabel")["fontsize"])
+    tick_size = _points(style["tick_size"])
+    title_size = _points(style["title_size"])
     tick_label_y = style["tick_length"] + CD_TICK_LABEL_GAP
     title_y = tick_label_y + 1.2 * tick_size + CD_AXIS_TITLE_GAP
     top = title_y + 1.3 * title_size
@@ -291,10 +292,11 @@ class CriticalDifferenceLayer(Layer):
         self.name_font = _name_font(self.cd_style)
         self.tick_font = {
             **general,
-            "fontsize": config.get("axes_ticks_label_size") or general["fontsize"],
+            "fontsize": self.cd_style["tick_size"],
             "color": self.cd_style["axis_color"],
         }
         self.title_font = get_text_style("xlabel")
+        self.show_ranks = _shows_ranks(self.settings)
         self.layout = cd_layout(self.result, self.cd_style)
 
     def _name_texts(self, ax: plt.Axes) -> list:
@@ -302,7 +304,7 @@ class CriticalDifferenceLayer(Layer):
 
         ranks = self.result["ranks"]
         half = math.ceil(len(ranks) / 2)
-        labels = _name_labels(ranks, _shows_ranks(self.settings))
+        labels = _name_labels(ranks, self.show_ranks)
         return [
             ax.text(
                 0,
@@ -475,7 +477,8 @@ class CriticalDifferenceLayer(Layer):
                 warnings.warn(
                     "Critical difference diagram names are cut off: they do not "
                     "fit beside the rank axis even at their smallest size. A "
-                    "larger `figsize` fits them."
+                    "larger `figsize` fits them.",
+                    stacklevel=caller_stacklevel((PACKAGE_ROOT, MATPLOTLIB_ROOT)),
                 )
 
         _defer_fit(ax, refit)
