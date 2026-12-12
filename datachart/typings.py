@@ -73,6 +73,7 @@ __all__ = [
     "ContourStyleAttrs",
     "CriticalDifferenceRecordAttrs",
     "CriticalDifferenceResult",
+    "CriticalDifferenceStyleAttrs",
     "DLineSettingAttrs",
     "DLineStyleAttrs",
     "DumbbellRecordAttrs",
@@ -946,6 +947,48 @@ class ForestStyleAttrs(TypedDict):
     plot_forest_value_gap: Union[int, float, None]
 
 
+class CriticalDifferenceStyleAttrs(TypedDict):
+    """The typing for the critical difference diagram style.
+
+    The `axis` and `tick` keys style the rank axis, the `name` keys the model
+    names, the `line` keys the elbow lines from a rank to its name, the
+    `group` and `dot` keys the tie group bars and their member dots, and the
+    `distance` keys the critical distance bar drawn for the Nemenyi test.
+
+    Attributes:
+        plot_cd_axis_color (Union[str, None]): The color of the rank axis, its ticks and tick labels; `None` takes `axes_spines_color`, else the general font color.
+        plot_cd_axis_width (Union[int, float, None]): The line width of the rank axis and its ticks.
+        plot_cd_tick_length (Union[int, float, None]): The length of the whole-rank ticks, in points; the half-rank ticks are half as long.
+        plot_cd_name_size (Union[int, float, str, None]): The font size of the model names and their average ranks; `None` takes the general font size.
+        plot_cd_name_color (Union[str, None]): The color of the model names and their average ranks; `None` takes the general font color.
+        plot_cd_line_color (Union[str, None]): The color of the elbow lines; `None` follows the axis color.
+        plot_cd_line_width (Union[int, float, None]): The line width of the elbow lines.
+        plot_cd_group_color (Union[str, None]): The color of the tie group bars and dots; `None` takes the first color of `color_general_multiple`.
+        plot_cd_group_width (Union[int, float, None]): The line width of the tie group bars, in points.
+        plot_cd_dot_size (Union[int, float, None]): The size of the member dots, in points.
+        plot_cd_dot_edge_color (Union[str, None]): The edge color of the member dots; `None` takes the figure background.
+        plot_cd_dot_edge_width (Union[int, float, None]): The edge width of the member dots.
+        plot_cd_distance_color (Union[str, None]): The color of the critical distance bar and its label; `None` follows the axis color.
+        plot_cd_distance_width (Union[int, float, None]): The line width of the critical distance bar.
+
+    """
+
+    plot_cd_axis_color: Union[str, None]
+    plot_cd_axis_width: Union[int, float, None]
+    plot_cd_tick_length: Union[int, float, None]
+    plot_cd_name_size: Union[int, float, str, None]
+    plot_cd_name_color: Union[str, None]
+    plot_cd_line_color: Union[str, None]
+    plot_cd_line_width: Union[int, float, None]
+    plot_cd_group_color: Union[str, None]
+    plot_cd_group_width: Union[int, float, None]
+    plot_cd_dot_size: Union[int, float, None]
+    plot_cd_dot_edge_color: Union[str, None]
+    plot_cd_dot_edge_width: Union[int, float, None]
+    plot_cd_distance_color: Union[str, None]
+    plot_cd_distance_width: Union[int, float, None]
+
+
 class CalendarHeatmapStyleAttrs(TypedDict):
     """The typing for the calendar heatmap style.
 
@@ -1558,6 +1601,7 @@ class StyleAttrs(
     GanttStyleAttrs,
     DumbbellStyleAttrs,
     ForestStyleAttrs,
+    CriticalDifferenceStyleAttrs,
     ContourStyleAttrs,
     HexbinStyleAttrs,
     ImageStyleAttrs,

@@ -4,6 +4,7 @@ from datachart.config import config as _config
 from datachart.constants import ARROW_STYLE
 from datachart.utils._internal.config_helpers import (
     get_attr_value,
+    get_critical_difference_style,
     get_heatmap_missing_style,
     create_config_dict,
     get_subplot_config,
@@ -236,6 +237,33 @@ class TestHeatmapMissingStyle(unittest.TestCase):
     def test_empty_hatch_counts_as_none(self):
         style = get_heatmap_missing_style({"plot_heatmap_missing_hatch": ""})
         self.assertNotIn("hatch", style)
+
+
+
+# =====================================
+# Test Critical Difference Style
+# =====================================
+
+
+class TestCriticalDifferenceStyle(unittest.TestCase):
+    def tearDown(self):
+        _config.reset()
+
+    def test_unset_colors_follow_the_theme(self):
+        _config.update({"axes_spines_color": "#445566"})
+        style = get_critical_difference_style({})
+        self.assertEqual(style["axis_color"], "#445566")
+        self.assertEqual(style["line_color"], "#445566")
+        self.assertEqual(style["distance_color"], "#445566")
+        self.assertEqual(style["group_color"], _config["color_general_multiple"][0])
+
+    def test_chart_style_wins_over_the_theme(self):
+        style = get_critical_difference_style(
+            {"plot_cd_axis_color": "#111111", "plot_cd_line_color": "#222222"}
+        )
+        self.assertEqual(style["axis_color"], "#111111")
+        self.assertEqual(style["line_color"], "#222222")
+        self.assertEqual(style["distance_color"], "#111111")
 
 
 if __name__ == "__main__":

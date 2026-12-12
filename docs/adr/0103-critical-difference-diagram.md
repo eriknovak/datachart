@@ -37,12 +37,19 @@ recomputed the ranks to report them in a table.
   The search is a small Bron–Kerbosch routine, not a `networkx` dependency.
 - **Complete blocks only.** Both tests need every model scored on every
   dataset; a dataset missing any score is dropped with one warning naming
-  it. Higher scores are better unless `higher_is_better=False`.
+  it. Fewer than three models or two complete datasets is an error, since
+  the Friedman test needs three. Higher scores are better unless
+  `higher_is_better=False`.
 - **Classic layout.** A horizontal rank axis, best on the left, titled
   "average rank (1 = best)"; names on elbow lines, better half left, rest
   right, each with its average rank; tie group bars packed greedily into the
   fewest non-overlapping lanes under the axis, names below the last lane.
-  Height grows with name rows; margins follow the longest measured name.
+  Two bars share a lane only when a member dot fits between them. The
+  layout is in points: rows sit 1.5 name sizes apart and spare height stays
+  below the diagram. Margins follow the longest measured name until the
+  axis would drop under 30% of the width; then the names shrink, to 7
+  points at the least, and past that a warning asks for a larger `figsize`.
+  The fit runs at every draw, except on an axes the user has zoomed.
 - **A bare figure.** One `ChartKind` row (ADR 0065) whose layer owns its
   axes with the axis off, like the Sankey (ADR 0026): no panel furniture,
   scales, limits or emphasis. It nests in a `Grid` cell and `Panel`

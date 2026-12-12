@@ -1,15 +1,12 @@
 """The Panel: every cross-layer concern, and the LayerGroup it draws."""
 
 import math
-import os
-import sys
 import warnings
 from collections import defaultdict
 from datetime import date, time, timedelta, tzinfo
 from itertools import cycle as iter_cycle
 from typing import Any, List, NamedTuple, Optional, Tuple, Union
 import numpy as np
-import matplotlib as mpl
 import matplotlib.pyplot as plt
 import matplotlib.dates as mdates
 from matplotlib.font_manager import FontProperties
@@ -32,6 +29,9 @@ from ..colors import create_color_cycle, get_discrete_colors, warn_palette_overf
 from ..validate import (
     AXIS_NUMERIC,
     AXIS_TEMPORAL,
+    MATPLOTLIB_ROOT,
+    PACKAGE_ROOT,
+    caller_stacklevel,
     is_number,
     validate_basemap_company,
     validate_geographic_latitudes,
@@ -119,14 +119,6 @@ from .group import pack_swarms
 from .parallel import compute_parallel_stats
 from .radial import _radial_theta
 from .relational import _marker_entry, _overlap_area
-
-# the package's own files, which a warning skips to name the caller's line
-PACKAGE_ROOT = (
-    os.path.dirname(os.path.abspath(sys.modules[__name__.partition(".")[0]].__file__))
-    + os.sep
-)
-# matplotlib's files, which a warning raised at draw time also skips
-MATPLOTLIB_ROOT = os.path.dirname(os.path.abspath(mpl.__file__)) + os.sep
 
 # an overlap below this many square pixels counts as a clear spot
 POINT_LABEL_CLEAR = 1e-6
@@ -1108,22 +1100,7 @@ def _warn_once(
     if message in warned:
         return
     warned.add(message)
-    warnings.warn(message, UserWarning, stacklevel=_caller_stacklevel(skip))
-
-
-def _caller_stacklevel(skip: Tuple[str, ...] = (PACKAGE_ROOT,)) -> int:
-    """The `warnings.warn` stacklevel of the first frame outside `skip`.
-
-    Called from the function that warns, so the warning names the user's
-    line instead of an internal one. `skip` holds the path prefixes of the
-    files to walk past: the package's by default, matplotlib's too at draw
-    time.
-    """
-
-    frame, level = sys._getframe(1), 1
-    while frame is not None and frame.f_code.co_filename.startswith(skip):
-        frame, level = frame.f_back, level + 1
-    return level
+    warnings.warn(message, UserWarning, stacklevel=caller_stacklevel(skip))
 
 
 def _user_limits(settings: dict) -> dict:

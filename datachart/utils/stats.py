@@ -30,7 +30,7 @@ from matplotlib.mlab import GaussianKDE
 
 from ..constants import BANDWIDTH
 from ..typings import CriticalDifferenceRecordAttrs, CriticalDifferenceResult
-from ._internal.validate import is_missing, validate_bandwidth
+from ._internal.validate import caller_stacklevel, is_missing, validate_bandwidth
 
 __all__ = [
     "count",
@@ -768,7 +768,7 @@ def critical_difference(
             f"critical_difference dropped {len(dropped)} dataset(s) missing a "
             f"score for some model: {', '.join(map(str, dropped))}.",
             UserWarning,
-            stacklevel=2,
+            stacklevel=caller_stacklevel(),
         )
     k, n = len(labels), len(complete)
     if k < CD_MIN_MODELS or n < CD_MIN_DATASETS:
@@ -817,7 +817,7 @@ def critical_difference(
             f"{alpha}: no model differs, so the result holds one tie group of "
             "all models.",
             UserWarning,
-            stacklevel=2,
+            stacklevel=caller_stacklevel(),
         )
         groups = [list(models)]
     else:

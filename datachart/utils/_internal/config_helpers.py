@@ -14,6 +14,7 @@ from ...constants import (
     ORIENTATION,
     TITLE_ALIGN,
 )
+from .colors import create_color_cycle
 from .fonts import FACES, ensure_face, font_available
 from .validate import validate_corner_radius, validate_title_alignment
 
@@ -441,6 +442,56 @@ def get_forest_style(chart_style: dict) -> dict:
     ):
         if style.get(key) is None:
             style[key] = config.get(fallback)
+    return style
+
+
+def get_critical_difference_style(chart_style: dict) -> dict:
+    """Get the critical difference diagram style (ADR 0103).
+
+    Every color comes back concrete: an unset one follows the theme's
+    spines, text, first series color, or ground.
+
+    Args:
+        chart_style: The chart style dictionary.
+
+    Returns:
+        The critical difference style setting.
+
+    """
+
+    config_attrs = [
+        ("axis_color", "plot_cd_axis_color"),
+        ("axis_width", "plot_cd_axis_width"),
+        ("tick_length", "plot_cd_tick_length"),
+        ("name_size", "plot_cd_name_size"),
+        ("name_color", "plot_cd_name_color"),
+        ("line_color", "plot_cd_line_color"),
+        ("line_width", "plot_cd_line_width"),
+        ("group_color", "plot_cd_group_color"),
+        ("group_width", "plot_cd_group_width"),
+        ("dot_size", "plot_cd_dot_size"),
+        ("dot_edge_color", "plot_cd_dot_edge_color"),
+        ("dot_edge_width", "plot_cd_dot_edge_width"),
+        ("distance_color", "plot_cd_distance_color"),
+        ("distance_width", "plot_cd_distance_width"),
+    ]
+
+    style = create_config_dict(chart_style, config_attrs)
+    text = get_text_style("general")
+    axis = style.get("axis_color") or config.get("axes_spines_color") or text["color"]
+    style["axis_color"] = axis
+    style.setdefault("name_size", text["fontsize"])
+    style.setdefault("name_color", text["color"])
+    style.setdefault("line_color", axis)
+    style.setdefault("distance_color", axis)
+    if "group_color" not in style:
+        cycle = create_color_cycle(config["color_general_multiple"], 1)
+        style["group_color"] = cycle[0]["color"]
+    style.setdefault("dot_edge_color", config.get("figure_facecolor") or "#FFFFFF")
+
+    # the rank axis takes the theme's tick label and axis title sizes
+    style["tick_size"] = config.get("axes_ticks_label_size") or text["fontsize"]
+    style["title_size"] = get_text_style("xlabel")["fontsize"]
     return style
 
 
