@@ -155,6 +155,7 @@ theme faces out of the wheel.
 - [0076](0076-line-end-labels.md) — End labels are the line family's direct-label mode
 - [0089](0089-heatmap-missing-cells-drawn-as-no-data.md) — A missing heatmap cell is drawn as a hatched "No data" cell, named beside the colorbar (amended by [0101](0101-rounded-corners-in-display-space.md))
 - [0097](0097-lollipop-bar-mark.md) — A lollipop is a bar layer that draws a stem and a dot
+- [0103](0103-critical-difference-diagram.md) — A critical difference diagram is a bare figure drawn from a public statistics result
 
 ## Distribution and packaging
 

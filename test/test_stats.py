@@ -39,6 +39,7 @@ from datachart.utils.stats import (
     loess,
     kde1d,
     kde2d,
+    critical_difference,
 )
 
 # =====================================
@@ -657,6 +658,137 @@ class TestKdeWithoutSpread(unittest.TestCase):
             kde1d([2, 2, 2, 2])
         with self.assertRaisesRegex(ValueError, "no spread"):
             kde2d([2, 2, 2], [1, 1, 1])
+
+
+# =====================================
+# Test Critical Difference
+# =====================================
+
+
+def _records(scores):
+    """Long records from {model: [score per dataset]}."""
+
+    return [
+        {"label": model, "dataset": f"d{n}", "value": value}
+        for model, values in scores.items()
+        for n, value in enumerate(values)
+    ]
+
+
+def _skipping_scores():
+    # A beats B on every dataset; C wins big on 3 and loses narrowly on 9,
+    # so C ties with both while A and B differ, and C ranks last
+    base = [10 * n for n in range(12)]
+    return {
+        "A": [b + 2 for b in base],
+        "B": [b + 1 for b in base],
+        "C": [b + 30 if n < 3 else b for n, b in enumerate(base)],
+    }
+
+
+class TestCriticalDifference(unittest.TestCase):
+
+    def test_best_score_ranks_first(self):
+        scores = {"A": [3, 3, 3], "B": [2, 2, 2], "C": [1, 1, 1]}
+        result = critical_difference(_records(scores))
+        self.assertEqual(result["ranks"], {"A": 1.0, "B": 2.0, "C": 3.0})
+
+    def test_lower_is_better_flips_the_ranks(self):
+        scores = {"A": [3, 3, 3], "B": [2, 2, 2], "C": [1, 1, 1]}
+        result = critical_difference(_records(scores), higher_is_better=False)
+        self.assertEqual(list(result["ranks"]), ["C", "B", "A"])
+        self.assertEqual(result["ranks"]["C"], 1.0)
+
+    def test_tied_scores_share_the_average_rank(self):
+        scores = {"A": [5] * 6, "B": [5] * 6, "C": [1] * 6}
+        result = critical_difference(_records(scores))
+        self.assertEqual(result["ranks"], {"A": 1.5, "B": 1.5, "C": 3.0})
+
+    def test_wilcoxon_p_values_are_holm_adjusted(self):
+        from scipy import stats as scipy_stats
+
+        scores = _skipping_scores()
+        result = critical_difference(_records(scores))
+        pairs = [("A", "B"), ("A", "C"), ("B", "C")]
+        raw = [
+            scipy_stats.wilcoxon(scores[a], scores[b], zero_method="pratt").pvalue
+            for a, b in pairs
+        ]
+        # holm by hand: the k-th smallest of m p-values times (m - k + 1),
+        # made monotone and capped at 1
+        order = np.argsort(raw)
+        adjusted, running = {}, 0.0
+        for step, index in enumerate(order):
+            running = max(running, min(1.0, (3 - step) * raw[index]))
+            adjusted[pairs[index]] = running
+        for pair in pairs:
+            self.assertAlmostEqual(result["p_values"][pair], adjusted[pair])
+        self.assertIsNone(result["critical_distance"])
+
+    def test_tie_group_can_skip_a_model_ranked_between(self):
+        result = critical_difference(_records(_skipping_scores()))
+        self.assertEqual(list(result["ranks"]), ["A", "B", "C"])
+        self.assertLess(result["friedman_p"], 0.05)
+        self.assertEqual(result["groups"], [["A", "C"], ["B", "C"]])
+
+    def test_identical_models_share_a_tie_group(self):
+        # 20 datasets puts scipy's wilcoxon on its asymptotic path
+        scores = {"A": [n + 5 for n in range(20)], "B": [n + 5 for n in range(20)]}
+        scores["C"] = list(range(20))
+        result = critical_difference(_records(scores))
+        self.assertEqual(result["p_values"][("A", "B")], 1.0)
+        self.assertEqual(result["groups"], [["A", "B"]])
+
+    def test_friedman_not_significant_gives_one_group(self):
+        # every model takes each rank once, so the average ranks are equal
+        scores = {"A": [3, 2, 1], "B": [1, 3, 2], "C": [2, 1, 3]}
+        with self.assertWarnsRegex(UserWarning, "Friedman test p = 1"):
+            result = critical_difference(_records(scores))
+        self.assertEqual(result["groups"], [["A", "B", "C"]])
+
+    def test_incomplete_dataset_is_dropped_with_a_warning(self):
+        records = _records(_skipping_scores())
+        records = [
+            r for r in records if not (r["label"] == "B" and r["dataset"] == "d4")
+        ]
+        records[0] = {**records[0], "value": None}
+        with self.assertWarnsRegex(UserWarning, "d0, d4"):
+            result = critical_difference(records)
+        self.assertEqual(result["n_datasets"], 10)
+
+    def test_duplicate_pair_raises(self):
+        records = _records(_skipping_scores())
+        records.append({"label": "A", "dataset": "d3", "value": 1})
+        with self.assertRaisesRegex(ValueError, "'A'.*'d3'"):
+            critical_difference(records)
+
+    def test_two_models_raise(self):
+        with self.assertRaisesRegex(ValueError, "2 models"):
+            critical_difference(_records({"A": [1, 2, 3], "B": [2, 3, 4]}))
+
+    def test_one_complete_dataset_raises(self):
+        with self.assertRaisesRegex(ValueError, "1 complete dataset"):
+            critical_difference(_records({"A": [1], "B": [2], "C": [3]}))
+
+    def test_nemenyi_critical_distance_matches_demsar_table(self):
+        # Demšar (2006), table 5a: q = 2.569 for four models at alpha 0.05
+        scores = {m: [s + n for n in range(12)] for m, s in zip("ABCD", (4, 3, 2, 1))}
+        result = critical_difference(_records(scores), test="nemenyi")
+        self.assertAlmostEqual(
+            result["critical_distance"], 2.569 * np.sqrt(4 * 5 / (6 * 12)), places=3
+        )
+
+    def test_nemenyi_ties_models_closer_than_the_critical_distance(self):
+        scores = {m: [s + n for n in range(12)] for m, s in zip("ABCD", (4, 3, 2, 1))}
+        result = critical_difference(_records(scores), test="nemenyi")
+        # ranks 1..4 against a distance of about 1.35: neighbours tie, others differ
+        self.assertEqual(result["groups"], [["A", "B"], ["B", "C"], ["C", "D"]])
+        self.assertLess(result["p_values"][("A", "C")], 0.05)
+        self.assertGreater(result["p_values"][("A", "B")], 0.05)
+
+    def test_unknown_test_raises(self):
+        with self.assertRaisesRegex(ValueError, "'bonferroni'"):
+            critical_difference(_records(_skipping_scores()), test="bonferroni")
 
 
 if __name__ == "__main__":
