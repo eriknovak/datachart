@@ -2271,7 +2271,11 @@ class Panel:
                 ctx = DrawContext(
                     color=color,
                     z_order=z_order,
-                    legend_label=NO_LEGEND if muted else group.legend_label,
+                    legend_label=(
+                        NO_LEGEND
+                        if muted and not s.get("legend_show_muted")
+                        else group.legend_label
+                    ),
                     alpha=(
                         bar_alpha
                         if isinstance(layer, BarSlotMixin)
@@ -2316,7 +2320,12 @@ class Panel:
                     axis_limits=user_limits if target_ax is ax else None,
                     overprint=overprints(layer),
                 )
+                drawn_before = self._legend_candidates(target_ax) if muted else None
                 layer.draw(target_ax, ctx)
+                if muted:
+                    # the legend lists these artists' entries last (ADR 0104)
+                    for artist in self._legend_candidates(target_ax) - drawn_before:
+                        artist.datachart_muted = True
                 overprinted.extend(layer.take_overprint_marks())
                 hover_targets.extend(layer.take_hover_targets())
                 marks = layer.take_limit_marks()
@@ -3064,10 +3073,13 @@ class Panel:
             custom_handles = None
             for group in self.groups:
                 for layer in group.layers:
-                    # background layers carry no legend entries
+                    keys = "legend_handles"
                     if layer.draws_all_muted(group.layer_role(layer), group.emphasis):
-                        continue
-                    handles = getattr(layer, "legend_handles", lambda: None)()
+                        # a muted layer keys its series at most, on request
+                        if not s.get("legend_show_muted"):
+                            continue
+                        keys = "muted_series_handles"
+                    handles = getattr(layer, keys, lambda: None)()
                     if handles:
                         custom_handles = (custom_handles or []) + handles
             if custom_handles is not None:
@@ -3092,21 +3104,33 @@ class Panel:
                     ax,
                     ax_right,
                     legend_style,
-                    custom_handles + handles,
-                    [h.get_label() for h in custom_handles] + labels,
+                    *self._muted_last(
+                        custom_handles + handles,
+                        [h.get_label() for h in custom_handles] + labels,
+                    ),
                 )
             elif s.get("legend_mode") == "combined":
                 handles, labels = self._combined_legend_entries(
                     ax, ax_right, horizontal
                 )
                 if handles:
-                    _draw_legend(ax, ax_right, legend_style, handles, labels)
+                    _draw_legend(
+                        ax,
+                        ax_right,
+                        legend_style,
+                        *self._muted_last(handles, labels),
+                    )
             elif not any(l.shared_dimensions for l in layers):
                 # parallel coords only carry a legend when hue groups exist;
                 # unlabeled panels get no empty legend frame
                 handles, labels = ax.get_legend_handles_labels()
                 if labels:
-                    _draw_legend(ax, ax_right, legend_style, handles, labels)
+                    _draw_legend(
+                        ax,
+                        ax_right,
+                        legend_style,
+                        *self._muted_last(handles, labels),
+                    )
 
             legend = top_ax.get_legend()
             if legend is not None and not bare and "bbox_to_anchor" in legend_style:
@@ -3797,12 +3821,34 @@ class Panel:
         twins = [twin for twin in ax._twinned_axes.get_siblings(ax) if twin is not ax]
         if self.settings.get("legend_mode") == "combined":
             ax_right = twins[0] if twins else None
-            return self._combined_legend_entries(ax, ax_right, self.horizontal)
+            entries = self._combined_legend_entries(ax, ax_right, self.horizontal)
+            return self._muted_last(*entries)
         handles, labels = ax.get_legend_handles_labels()
         for twin in twins:
             entries = twin.get_legend_handles_labels()
             handles, labels = handles + entries[0], labels + entries[1]
-        return handles, labels
+        return self._muted_last(handles, labels)
+
+    @staticmethod
+    def is_muted_handle(handle) -> bool:
+        """Whether a legend handle is an artist a fully muted layer drew."""
+
+        return getattr(handle, "datachart_muted", False)
+
+    def _muted_last(self, handles: list, labels: list) -> tuple:
+        """The entries with muted series moved last, each side in order (ADR 0104)."""
+
+        entries = list(zip(handles, labels))
+        ordered = [e for e in entries if not self.is_muted_handle(e[0])] + [
+            e for e in entries if self.is_muted_handle(e[0])
+        ]
+        return [h for h, _ in ordered], [label for _, label in ordered]
+
+    @staticmethod
+    def _legend_candidates(ax: plt.Axes) -> set:
+        """The artists and containers on `ax` a legend can take as handles."""
+
+        return set(ax.get_children()) | set(ax.containers)
 
     @staticmethod
     def _combined_legend_entries(ax_left, ax_right, horizontal=False) -> tuple:

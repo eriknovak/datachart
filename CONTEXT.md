@@ -890,7 +890,8 @@ _Avoid_: temporary config, config stack, style context
 **Emphasis**:
 A role — `"background"`, `"highlight"`, or unset — deciding how something
 reads relative to its siblings: background is muted and dropped from the
-legend, highlight is nudged forward (front z-order, slightly bolder). Styling,
+legend unless the legend setting's `show_muted` asks for an entry (ADR 0104),
+highlight is nudged forward (front z-order, slightly bolder). Styling,
 not data. Set per chart, per figure in `Panel`, per group label on the group
 fronts, per record on the fronts whose records carry an `emphasis` key
 (treemap, network, bar, scatter, swarm), or per cell on a heatmap. A scatter or
@@ -908,7 +909,8 @@ _Avoid_: threshold, emphasis filter, highlight rule
 
 **Muted**:
 The style transform emphasis applies to a background layer: theme's muted color,
-lowered alpha, thinner strokes, pushed-back z-order, no legend entry. Defined
+lowered alpha, thinner strokes, pushed-back z-order, no legend entry unless
+the legend setting's `show_muted` asks for one (ADR 0104). Defined
 once, derived from the active theme's `muted_*` attributes — never a separate
 theme.
 _Avoid_: greyed-out, background style

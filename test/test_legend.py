@@ -342,3 +342,139 @@ class TestReferenceEntriesBesideCustomHandles(unittest.TestCase):
         labels = self.labels(figure)
         self.assertEqual(labels[:2], ["A", "B"])
         self.assertIn("L (R)", labels)
+
+
+SCATTERS = [[{"x": i, "y": k * i} for i in range(6)] for k in (1, 2, 3)]
+
+
+def legend_labels(figure):
+    return [t.get_text() for t in legend_of(figure).get_texts()]
+
+
+def handle_color(handle):
+    """The color a legend handle draws in, as an RGB hex string."""
+    colors = (
+        handle.get_facecolor()
+        if hasattr(handle, "get_facecolor")
+        else handle.get_color()
+    )
+    color = colors[0] if len(getattr(colors, "shape", ())) == 2 else colors
+    return matplotlib.colors.to_hex(color)
+
+
+class TestShowMuted(unittest.TestCase):
+    """Muted series opt into the legend, drawn muted and listed last (ADR 0104)."""
+
+    def tearDown(self):
+        config.set_theme(THEME.DEFAULT)
+        plt.close("all")
+
+    def scatter(self, **kwargs):
+        from datachart.charts import ScatterChart
+
+        return ScatterChart(
+            SCATTERS,
+            subtitle=["slow A", "fast", "slow B"],
+            emphasis=["background", "highlight", "background"],
+            show_legend=True,
+            **kwargs,
+        )
+
+    def test_muted_series_stay_out_by_default(self):
+        self.assertEqual(legend_labels(self.scatter()), ["fast"])
+
+    def test_show_muted_lists_muted_series_last(self):
+        figure = self.scatter(legend={"show_muted": True})
+        self.assertEqual(legend_labels(figure), ["fast", "slow A", "slow B"])
+
+    def test_muted_entry_draws_in_the_muted_color(self):
+        legend = legend_of(self.scatter(legend={"show_muted": True}))
+        muted = matplotlib.colors.to_hex(config["muted_color"])
+        handles = legend.legend_handles
+        self.assertNotEqual(handle_color(handles[0]), muted)
+        self.assertEqual([handle_color(h) for h in handles[1:]], [muted, muted])
+
+    def test_theme_attribute_turns_the_entries_on(self):
+        config.update({"plot_legend_show_muted": True})
+        self.assertEqual(legend_labels(self.scatter()), ["fast", "slow A", "slow B"])
+
+    def test_setting_beats_the_theme_attribute(self):
+        config.update({"plot_legend_show_muted": True})
+        figure = self.scatter(legend={"show_muted": False})
+        self.assertEqual(legend_labels(figure), ["fast"])
+
+    def test_panel_outer_setting_decides(self):
+        context = LineChart(LINES[0], subtitle="context")
+        main = LineChart(LINES[1], subtitle="main", legend={"show_muted": False})
+        figure = Panel(
+            [{"figure": context, "emphasis": "background"}, {"figure": main}],
+            show_legend=True,
+            legend={"show_muted": True},
+        )
+        self.assertEqual(legend_labels(figure), ["main", "context"])
+
+    def test_per_record_emphasis_adds_no_entry(self):
+        bars = [dict(record) for record in BARS]
+        bars[0]["emphasis"] = "background"
+        figure = BarChart(
+            bars, subtitle="sales", show_legend=True, legend={"show_muted": True}
+        )
+        self.assertEqual(legend_labels(figure), ["sales"])
+
+    def test_group_fronts_key_a_muted_series(self):
+        from datachart.charts import DumbbellChart, ForestChart, SwarmPlot
+
+        swarm = [{"label": g, "value": float(v)} for g in "AB" for v in range(4)]
+        dumbbell = [{"label": g, "start": 1.0, "end": 3.0} for g in "AB"]
+        forest = [{"label": g, "estimate": 0.0, "low": -1.0, "high": 1.0} for g in "AB"]
+        for front, data in [
+            (SwarmPlot, swarm),
+            (DumbbellChart, dumbbell),
+            (ForestChart, forest),
+        ]:
+            with self.subTest(front=front.__name__):
+                figure = front(
+                    [data, data],
+                    subtitle=["ctx", "main"],
+                    emphasis=["background", None],
+                    show_legend=True,
+                    legend={"show_muted": True},
+                )
+                labels = legend_labels(figure)
+                self.assertEqual(labels[-1], "ctx", labels)
+                self.assertNotIn("ctx", labels[:-1])
+
+    def test_panel_keys_a_muted_box_or_violin(self):
+        from datachart.charts import BoxPlot, SwarmPlot, ViolinPlot
+
+        data = [{"label": g, "value": float(v)} for g in "AB" for v in range(6)]
+        for front in (BoxPlot, ViolinPlot):
+            with self.subTest(front=front.__name__):
+                figure = Panel(
+                    [
+                        {
+                            "figure": front(data, subtitle="ctx"),
+                            "emphasis": "background",
+                        },
+                        {"figure": SwarmPlot(data, subtitle="main")},
+                    ],
+                    show_legend=True,
+                    legend={"show_muted": True},
+                )
+                self.assertEqual(legend_labels(figure), ["main", "ctx"])
+
+    def test_partly_muted_series_stays_out_with_the_key_off(self):
+        from datachart.charts import ScatterChart
+
+        context = [{"x": i, "y": i, "size": 1.0} for i in range(4)]
+        # the only unmuted record draws nothing, so every drawn point is muted
+        context[0].update(emphasis="highlight", size=None)
+        main = [{"x": i, "y": 2 * i, "size": 1.0} for i in range(4)]
+        figure = ScatterChart(
+            [context, main],
+            subtitle=["ctx", "main"],
+            emphasis=["background", None],
+            size="size",
+            show_legend=True,
+        )
+        self.assertEqual(legend_labels(figure), ["main"])

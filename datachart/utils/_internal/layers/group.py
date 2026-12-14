@@ -140,7 +140,7 @@ class GroupLayer(CategoryGroupMixin, Layer):
     # box, violin and ridgeline fronts order their groups by median (ADR 0042)
     sorts_by_median = False
     sort = None
-    # the first unmuted body and the subtitle, kept for the legend key
+    # the first body that may key the series and the subtitle, for the legend
     legend_body = None
     legend_label = None
 
@@ -206,12 +206,16 @@ class GroupLayer(CategoryGroupMixin, Layer):
         ]
 
     def keep_legend_body(self, bodies: list, roles: list, ctx: DrawContext) -> None:
-        """Remember the first unmuted body to key the subtitle in the legend."""
+        """Remember the first body that may key the subtitle in the legend.
+
+        An unmuted body, or a muted one of a series muted as a whole whose
+        panel passed it a label (ADR 0104).
+        """
 
         # a group-colored layer keys its groups instead
         self.legend_label = None if self.color_by_group else self.label(ctx)
         self.legend_body = next(
-            (b for b, role in zip(bodies, roles) if role != EMPHASIS_BACKGROUND),
+            (b for b, role in zip(bodies, roles) if self.may_key_role(role, ctx)),
             None,
         )
 
@@ -234,6 +238,14 @@ class GroupLayer(CategoryGroupMixin, Layer):
             handle.set_path_effects(body.get_path_effects())
         handle.set_label(str(self.legend_label))
         return [handle]
+
+    def muted_series_handles(self) -> Optional[list]:
+        """The key of a series muted as a whole; the legend lists it last."""
+
+        handles = self.body_legend_handles()
+        for handle in handles or ():
+            handle.datachart_muted = True
+        return handles
 
     def grouped_values(self) -> dict:
         """The layer's values keyed by label: input order, or by median."""
@@ -626,7 +638,7 @@ class SwarmLayer(UnclippedMarksMixin, PointLabelMixin, PackedMarksMixin, GroupLa
             if role == EMPHASIS_HIGHLIGHT:
                 style["edgecolors"] = self.highlight_edge_color
             label = NO_LEGEND
-            if role != EMPHASIS_BACKGROUND and not legend_taken:
+            if self.may_key_role(role, ctx) and not legend_taken:
                 label = self.label(ctx)
                 legend_taken = True
             groups = [
@@ -1017,7 +1029,7 @@ class DumbbellLayer(UnclippedMarksMixin, GroupLayer):
             members = np.array([r == role for r in roles])
             if not members.any():
                 continue
-            named = role != EMPHASIS_BACKGROUND and not legend_taken
+            named = self.may_key_role(role, ctx) and not legend_taken
             legend_taken = legend_taken or named
             self._draw_connectors(ax, positions, members & distinct, line_style, role)
             # coincident endpoints draw the end dot alone
@@ -1472,7 +1484,7 @@ class ForestLayer(UnclippedMarksMixin, GroupLayer):
         roles = self._row_roles(ctx)
         looks = [self._row_look(r, role, ctx) for r, role in zip(self.records, roles)]
         view = self._value_view(ctx)
-        # the first unmuted marks carry the legend label
+        # the first marks that may key the series carry the legend label
         legend_taken = False
         # one batch per role: highlights over plain rows, plain over muted
         for role in MARKER_ROLE_ORDER:
@@ -1643,7 +1655,7 @@ class ForestLayer(UnclippedMarksMixin, GroupLayer):
         for key in dict.fromkeys(k for k, m in zip(keys, members) if m):
             rows = np.array([m and k == key for k, m in zip(keys, members)])
             row_looks = [look for look, row in zip(looks, rows) if row]
-            named = role != EMPHASIS_BACKGROUND and not legend_taken
+            named = self.may_key_role(role, ctx) and not legend_taken
             legend_taken = legend_taken or named
             label = (self.label(ctx) if named else None) or NO_LEGEND
             marks = {

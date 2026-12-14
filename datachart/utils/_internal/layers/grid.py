@@ -1282,7 +1282,12 @@ class ContourLayer(Layer):
             )
             # a legend proxy: the contour set itself carries no legend handle
             proxy = ax.fill_between(
-                [], [], [], color=self.cmap(CONTOUR_SWATCH), label=label
+                [],
+                [],
+                [],
+                color=self.cmap(CONTOUR_SWATCH),
+                alpha=self.muted_alpha if ctx.emphasis == EMPHASIS_BACKGROUND else None,
+                label=label,
             )
             edges = self.band_edges or list(bands.levels)
             self.register_hover(bands, self._level_resolver(bands, label, edges))
@@ -1371,6 +1376,8 @@ class ContourLayer(Layer):
                 color=color,
                 linewidth=style["linewidths"],
                 linestyle=style["linestyles"],
+                # a muted key wears the muted look its lines draw in (ADR 0104)
+                alpha=self.muted_alpha if ctx.emphasis == EMPHASIS_BACKGROUND else None,
                 label=label,
             )
         if show_labels:
