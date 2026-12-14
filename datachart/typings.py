@@ -322,6 +322,8 @@ class LegendStyleAttrs(TypedDict):
             `None` keeps matplotlib's.
         plot_legend_face_color (Union[str, None]): The legend background color.
             `None` keeps matplotlib's.
+        plot_legend_show_muted (Union[bool, None]): Whether a series muted by
+            emphasis gets a legend entry, drawn muted after the others.
     """
 
     plot_legend_shadow: Union[bool, None]
@@ -335,6 +337,7 @@ class LegendStyleAttrs(TypedDict):
     plot_legend_ncols: Union[int, None]
     plot_legend_edge_color: Union[str, None]
     plot_legend_face_color: Union[str, None]
+    plot_legend_show_muted: Union[bool, None]
 
 
 class AreaStyleAttrs(TypedDict):
@@ -1789,6 +1792,10 @@ class LegendSettingAttrs(TypedDict):
             outside member places the legend beside the axes.
         ncols (Union[int, None]): The number of legend columns.
         alignment (Union[LEGEND_ALIGN, str, None]): The legend alignment.
+        show_muted (Union[bool, None]): Whether series muted by emphasis get
+            legend entries. Each draws in the muted style, after every other
+            entry. Only a series muted as a whole counts; muted records or
+            groups inside a series add none. `False` by default.
 
     """
 
@@ -1796,6 +1803,7 @@ class LegendSettingAttrs(TypedDict):
     location: NotRequired[Union[LEGEND_LOCATION, str, None]]
     ncols: NotRequired[Union[int, None]]
     alignment: NotRequired[Union[LEGEND_ALIGN, str, None]]
+    show_muted: NotRequired[Union[bool, None]]
 
 
 class EmphasisRuleAttrs(TypedDict, total=False):
