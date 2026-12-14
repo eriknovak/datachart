@@ -63,7 +63,7 @@ adds no tag; one that reverses, narrows, widens or replaces a commitment does.
 - [0070](0070-composition-furniture-vocabulary.md) — Panel and Grid take the chart fronts' furniture vocabulary; one grid layout path (amended by [0090](0090-grid-series-label-colours.md))
 - [0080](0080-per-axis-stacking.md) — Each value axis of a Panel stacks only its own layers
 - [0087](0087-py-typed-and-public-figure-type.md) — The package ships `py.typed`, the figure type is public, and composition items are settings
-- [0090](0090-grid-series-label-colours.md) — A grid gives each series label one colour across its cells
+- [0090](0090-grid-series-label-colours.md) — A grid gives each series label one colour across its cells (amended by [0104](0104-legend-entries-for-muted-series.md))
 
 ## Emphasis and category order
 
