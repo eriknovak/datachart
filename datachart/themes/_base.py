@@ -138,6 +138,8 @@ BASE_THEME: StyleAttrs = {
     "plot_legend_ncols": 1,
     "plot_legend_edge_color": None,
     "plot_legend_face_color": None,
+    # muted series stay out of the legend unless asked (ADR 0104)
+    "plot_legend_show_muted": False,
     # plot area style
     "plot_area_alpha": 0.25,
     "plot_area_color": None,

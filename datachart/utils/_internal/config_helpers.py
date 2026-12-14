@@ -2138,14 +2138,28 @@ def get_legend_style(legend: Optional[dict] = None) -> dict:
 def get_legend_panel_settings(legend: Optional[dict] = None) -> dict:
     """The panel settings a per-figure legend setting resolves to.
 
-    The resolved style, plus whether the caller named a location: on a bare
-    panel that beats the built-in outside pin (ADR 0034).
+    The resolved style, whether the caller named a location (on a bare panel
+    that beats the built-in outside pin, ADR 0034), and whether fully muted
+    series get entries (ADR 0104).
     """
 
     return {
         "legend_style": get_legend_style(legend),
         "legend_loc_explicit": (legend or {}).get("location") is not None,
+        "legend_show_muted": get_legend_show_muted(legend),
     }
+
+
+def get_legend_show_muted(legend: Optional[dict] = None) -> bool:
+    """Whether fully muted series get legend entries (ADR 0104).
+
+    The setting's `show_muted`, else the theme's `plot_legend_show_muted`.
+    """
+
+    value = (legend or {}).get("show_muted")
+    if value is None:
+        value = config.get("plot_legend_show_muted")
+    return bool(value)
 
 
 # ================================================
