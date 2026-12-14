@@ -1283,13 +1283,31 @@ class Layer:
         return getattr(self, self.color_style).get("color")
 
     def draws_all_muted(self, role: Optional[str], panel_role: Optional[str]) -> bool:
-        """Whether every mark draws muted, so the layer takes no color or legend."""
+        """Whether every mark draws muted.
+
+        Such a layer takes no color, and a legend entry only when the panel
+        asks for muted entries (ADR 0104).
+        """
 
         if role != EMPHASIS_BACKGROUND:
             return False
         if panel_role is not None or not self.record_roles_beat_layer:
             return True
         return all(r in (None, EMPHASIS_BACKGROUND) for r in self.record_roles)
+
+    def may_key_role(self, role: Optional[str], ctx: DrawContext) -> bool:
+        """Whether marks of `role` may carry the series' legend entry.
+
+        Unmuted marks always may. Muted ones only when the whole series is
+        muted and the panel passed it a label (ADR 0104).
+        """
+
+        if role != EMPHASIS_BACKGROUND:
+            return True
+        return (
+            self.draws_all_muted(ctx.emphasis, ctx.panel_emphasis)
+            and ctx.legend_label != NO_LEGEND
+        )
 
     def _marker_roles(self, unit_roles: list, ctx: DrawContext) -> list:
         """Each mark's role: the panel's, else its record's, else its unit's.

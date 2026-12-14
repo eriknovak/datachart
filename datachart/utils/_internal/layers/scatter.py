@@ -672,6 +672,7 @@ class ScatterLayer(
                 font=font,
                 pad=pad,
                 errors=_masked_errors(errors, mask),
+                is_series=self.hue_cmap is not None or hue_data is None,
             )
         if ctx.hue_colorbar and self.show_colorbar:
             centre = getattr(ctx.hue_scale.norm, "vcenter", None)
@@ -754,15 +755,23 @@ class ScatterLayer(
         font,
         pad,
         errors,
+        is_series,
     ) -> None:
         """Draw one hue group or series: one collection per emphasis role.
 
         Each collection draws its bubbles largest first; the one ordering
         applies to every per-point read. The first unmuted collection
-        carries the legend entry.
+        carries the legend entry; a series muted as a whole keys its muted
+        collection, when the panel passed it a label (ADR 0104).
         """
 
         legend_label = label
+        # a hue group's name keys its group, never a muted series
+        muted_label = (
+            label
+            if is_series and self.may_key_role(EMPHASIS_BACKGROUND, ctx)
+            else NO_LEGEND
+        )
         for role in MARKER_ROLE_ORDER:
             picked = np.flatnonzero(roles == role)
             if not len(picked):
@@ -792,7 +801,7 @@ class ScatterLayer(
                 y[picked],
                 role_sizes,
                 style,
-                NO_LEGEND if role == EMPHASIS_BACKGROUND else legend_label,
+                legend_label if role != EMPHASIS_BACKGROUND else muted_label,
                 role == EMPHASIS_HIGHLIGHT,
             )
             if role != EMPHASIS_BACKGROUND:
