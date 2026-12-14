@@ -1,5 +1,6 @@
 ---
 status: accepted
+amended-by: [0104]
 ---
 
 # A grid gives each series label one colour across its cells

@@ -3104,7 +3104,7 @@ class Panel:
                     ax,
                     ax_right,
                     legend_style,
-                    *self._muted_last(
+                    *self.muted_last(
                         custom_handles + handles,
                         [h.get_label() for h in custom_handles] + labels,
                     ),
@@ -3118,7 +3118,7 @@ class Panel:
                         ax,
                         ax_right,
                         legend_style,
-                        *self._muted_last(handles, labels),
+                        *self.muted_last(handles, labels),
                     )
             elif not any(l.shared_dimensions for l in layers):
                 # parallel coords only carry a legend when hue groups exist;
@@ -3129,7 +3129,7 @@ class Panel:
                         ax,
                         ax_right,
                         legend_style,
-                        *self._muted_last(handles, labels),
+                        *self.muted_last(handles, labels),
                     )
 
             legend = top_ax.get_legend()
@@ -3822,12 +3822,12 @@ class Panel:
         if self.settings.get("legend_mode") == "combined":
             ax_right = twins[0] if twins else None
             entries = self._combined_legend_entries(ax, ax_right, self.horizontal)
-            return self._muted_last(*entries)
+            return self.muted_last(*entries)
         handles, labels = ax.get_legend_handles_labels()
         for twin in twins:
             entries = twin.get_legend_handles_labels()
             handles, labels = handles + entries[0], labels + entries[1]
-        return self._muted_last(handles, labels)
+        return self.muted_last(handles, labels)
 
     @staticmethod
     def is_muted_handle(handle) -> bool:
@@ -3835,12 +3835,13 @@ class Panel:
 
         return getattr(handle, "datachart_muted", False)
 
-    def _muted_last(self, handles: list, labels: list) -> tuple:
+    @staticmethod
+    def muted_last(handles: list, labels: list) -> tuple:
         """The entries with muted series moved last, each side in order (ADR 0104)."""
 
         entries = list(zip(handles, labels))
-        ordered = [e for e in entries if not self.is_muted_handle(e[0])] + [
-            e for e in entries if self.is_muted_handle(e[0])
+        ordered = [e for e in entries if not Panel.is_muted_handle(e[0])] + [
+            e for e in entries if Panel.is_muted_handle(e[0])
         ]
         return [h for h, _ in ordered], [label for _, label in ordered]
 

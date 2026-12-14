@@ -38,6 +38,7 @@ from ._internal.figures import (
 )
 from ._internal.layers import grid_label_colors as _grid_label_colors
 from ._internal.layers.panel import LEGEND_HANDLER_MAP as _LEGEND_HANDLER_MAP
+from ._internal.layers.panel import Panel as _Panel
 from ._internal.layers.ticks import fit_ticks as _fit_ticks
 from ._internal.plot_engine import (
     FIGURE_TEXT_KEYS as _FIGURE_TEXT_KEYS,
@@ -444,8 +445,16 @@ def _render_grid_node(
         first = {}
         for ax, panel in cell_axes.values():
             for handle, label in zip(*panel.legend_entries(ax)):
-                first.setdefault(label, handle)
-        entries = (list(first.values()), list(first)) if first else None
+                # a label drawn unmuted in any cell keys in colour (ADR 0104)
+                kept = first.get(label)
+                if kept is None or (
+                    _Panel.is_muted_handle(kept) and not _Panel.is_muted_handle(handle)
+                ):
+                    first[label] = handle
+        # muted entries follow every other cell's, as in one panel (ADR 0104)
+        entries = (
+            _Panel.muted_last(list(first.values()), list(first)) if first else None
+        )
     if entries is not None:
         spec = {
             "right": sub_gs[body_rows, -1],
@@ -912,6 +921,9 @@ def _figure_grid_layout_impl(
     if "scalex" in overrides or "scaley" in overrides:
         # the grid's scales name literal axes, so a log error names them so
         overrides["literal_scale_keys"] = True
+    if (legend or {}).get("show_muted") is not None:
+        # a set value decides for every cell, as a Panel's does (ADR 0104)
+        overrides["legend_show_muted"] = bool(legend["show_muted"])
 
     # the recursive cell tree lets this grid nest inside another Grid (ADR 0006)
     node = {

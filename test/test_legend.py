@@ -478,3 +478,44 @@ class TestShowMuted(unittest.TestCase):
             show_legend=True,
         )
         self.assertEqual(legend_labels(figure), ["main"])
+
+    def muted_line(self, **kwargs):
+        return LineChart(
+            LINES,
+            subtitle=["context", "main"],
+            emphasis=["background", None],
+            show_legend=True,
+            **kwargs,
+        )
+
+    def test_grid_value_decides_for_every_cell(self):
+        figure = Grid([[self.muted_line(), None]], legend={"show_muted": True})
+        self.assertEqual(legend_labels(figure), ["main", "context"])
+
+    def test_grid_without_the_key_keeps_the_cell_setting(self):
+        source = self.muted_line(legend={"show_muted": True})
+        figure = Grid([[source, None]])
+        self.assertEqual(legend_labels(figure), ["main", "context"])
+
+    def test_grid_legend_lists_muted_entries_last(self):
+        first = LineChart(LINES[0], subtitle="context")
+        second = LineChart(LINES[1], subtitle="main")
+        muted = Panel([{"figure": first, "emphasis": "background"}])
+        figure = Grid([[muted, second]], show_legend=True, legend={"show_muted": True})
+        self.assertEqual(legend_labels(figure), ["main", "context"])
+
+    def test_grid_keys_a_label_in_colour_when_any_cell_does(self):
+        cells = [
+            LineChart(
+                LINES,
+                subtitle=["a", "b"],
+                emphasis=roles,
+                legend={"show_muted": True},
+            )
+            for roles in (["highlight", "background"], ["background", "highlight"])
+        ]
+        figure = Grid([cells], show_legend=True)
+        muted = matplotlib.colors.to_hex(config["muted_color"])
+        legend = legend_of(figure)
+        self.assertEqual(legend_labels(figure), ["a", "b"])
+        self.assertNotIn(muted, [handle_color(h) for h in legend.legend_handles])
