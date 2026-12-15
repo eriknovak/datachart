@@ -461,6 +461,29 @@ class TestEndpoints(unittest.TestCase):
         (line,) = bracket_lines(figure.axes[0])
         self.assertEqual(span_of(line), (1, 3))
 
+    def test_a_bracket_clears_the_full_height_of_stacked_bars(self):
+        for setting in ({"bar_mode": "stack"}, {"stack_group": "all"}):
+            with self.subTest(**setting):
+                figure = BarChart(
+                    [BAR, BAR], brackets={"from": "A", "to": "D"}, **setting
+                )
+                (line,) = bracket_lines(figure.axes[0])
+                # the tallest stack is D, 6 + 6
+                self.assertGreater(value_of(line), 12)
+
+    def test_the_bracket_step_scales_with_the_whole_stack(self):
+        down = [{"label": c, "y": -10} for c in "AB"]
+        up = [{"label": c, "y": 10} for c in "AB"]
+        pair = {"from": "A", "to": "B"}
+        figure = BarChart(
+            [down, down, down, up],
+            bar_mode="stack",
+            brackets=[pair, {**pair, "text": "*"}],
+        )
+        low, high = map(value_of, bracket_lines(figure.axes[0]))
+        # the stack runs from -30 to 10
+        self.assertAlmostEqual(high - low, BRACKET_STEP * 40)
+
     def test_a_swarm_plot_resolves_its_labels(self):
         figure = SwarmPlot(data=EVEN, brackets={"from": "B", "to": "D"})
         (line,) = bracket_lines(figure.axes[0])
