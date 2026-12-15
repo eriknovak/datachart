@@ -73,6 +73,7 @@ from datachart.constants import (
     COLOR_NORM,
     AXIS_SCALE,
     REGRESSION_MODE,
+    SCATTER_PARETO_FRONT,
     SCATTER_MATRIX_DIAGONAL,
     SORT,
     STACKED_AREA_BASELINE,
@@ -433,6 +434,8 @@ EXPECTED_CHANGES = {
     "theme_dark_heatmap_missing",
     # new per-group regression case (#354)
     "scatter_regression_group",
+    # new Pareto front case (#402)
+    "scatter_pareto_front",
 }
 
 
@@ -792,6 +795,25 @@ def scatter_regression_group():
         show_ci=True,
         show_correlation=True,
         regression_mode=REGRESSION_MODE.GROUP,
+        show_legend=True,
+    )
+
+
+@case
+def scatter_pareto_front():
+    # quality against latency on a log axis: one front over both hue groups
+    latency = [12, 20, 35, 60, 90, 150, 240, 400, 700, 1200]
+    score = [0.61, 0.58, 0.70, 0.66, 0.74, 0.73, 0.83, 0.79, 0.82, 0.88]
+    data = [
+        {"x": x, "y": y, "hue": "ab"[i % 2], "name": f"model {i}"}
+        for i, (x, y) in enumerate(zip(latency, score))
+    ]
+    return ScatterChart(
+        data=data,
+        hue="hue",
+        annotation="name",
+        pareto_front=SCATTER_PARETO_FRONT.MIN_X_MAX_Y,
+        scalex=AXIS_SCALE.LOG,
         show_legend=True,
     )
 
