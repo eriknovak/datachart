@@ -61,7 +61,7 @@ adds no tag; one that reverses, narrows, widens or replaces a commitment does.
 - [0012](0012-orientation-aware-panel.md) — A Panel has an orientation, inferred from its layers, and its value axis follows it (amended by [0017](0017-pyramid-chart.md))
 - [0041](0041-panel-axis-scales.md) — Panel takes axis scales, and a layer group carries its source figure's scale
 - [0070](0070-composition-furniture-vocabulary.md) — Panel and Grid take the chart fronts' furniture vocabulary; one grid layout path (amended by [0090](0090-grid-series-label-colours.md))
-- [0080](0080-per-axis-stacking.md) — Each value axis of a Panel stacks only its own layers
+- [0080](0080-per-axis-stacking.md) — Each value axis of a Panel stacks only its own layers (amended by [0106](0106-bar-stack-groups.md))
 - [0087](0087-py-typed-and-public-figure-type.md) — The package ships `py.typed`, the figure type is public, and composition items are settings
 - [0090](0090-grid-series-label-colours.md) — A grid gives each series label one colour across its cells (amended by [0104](0104-legend-entries-for-muted-series.md))
 
@@ -93,7 +93,7 @@ adds no tag; one that reverses, narrows, widens or replaces a commitment does.
 - [0091](0091-readable-text-floor.md) — Readable text has a 10.5 pt floor in every predefined theme, and text that does not fit is left out
 - [0099](0099-titles-align-on-the-plot-area.md) — Titles align on the plot area, left by default, through one theme key (amended by [0100](0100-figure-description-and-caption.md))
 - [0100](0100-figure-description-and-caption.md) — A figure carries a description under its title and a caption at its foot, through two shared parameters and eight theme keys
-- [0101](0101-rounded-corners-in-display-space.md) — Rounded corners are built in display space, and a rounded heatmap draws tiles
+- [0101](0101-rounded-corners-in-display-space.md) — Rounded corners are built in display space, and a rounded heatmap draws tiles (amended by [0106](0106-bar-stack-groups.md))
 - [0102](0102-overprint-multiply-composite.md) — Overprinted fills multiply through one rasterized composite per panel
 
 See also 0009, which names the themes for their look, and 0063, which moves the
@@ -157,6 +157,7 @@ theme faces out of the wheel.
 - [0076](0076-line-end-labels.md) — End labels are the line family's direct-label mode
 - [0089](0089-heatmap-missing-cells-drawn-as-no-data.md) — A missing heatmap cell is drawn as a hatched "No data" cell, named beside the colorbar (amended by [0101](0101-rounded-corners-in-display-space.md))
 - [0097](0097-lollipop-bar-mark.md) — A lollipop is a bar layer that draws a stem and a dot
+- [0106](0106-bar-stack-groups.md) — A stack group stacks bar series in one slot, and every bar stack splits by sign
 - [0103](0103-critical-difference-diagram.md) — A critical difference diagram is a bare figure drawn from a public statistics result
 
 ## Distribution and packaging

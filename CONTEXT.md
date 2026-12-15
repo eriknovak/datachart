@@ -75,16 +75,24 @@ _Avoid_: radial chart type, type (for the parameter), sub-chart
 How a `BarChart` draws each value, selected by its `bar_mark` parameter for the
 whole figure: a filled bar, or a lollipop — a thin stem from zero with a dot at
 the value. A lollipop keeps every bar capability (slots, sort, emphasis) and
-changes only the drawing; it takes no stack mode.
+changes only the drawing; it takes no stack mode and no stack group.
 _Avoid_: mark (that is the radial visual), marker, pin
 
 **Bar slot**:
 A bar layer's assigned lane within a category's group of bars. Slots divide the
-bar width between the panel's bar layers, and the group is centered on the
+bar width of a category evenly, and the group is centered on the
 category position — so numeric-x layers and ticks line up with group centers.
 A lollipop sits at half its slot's offset, so a category's stems read as one
-group.
+group. Bars of one stack group share a slot.
 _Avoid_: bar offset (for the concept), dodge
+
+**Stack group**:
+Bar series that stack in one bar slot of a grouped bar chart, named by
+`stack_group`. A panel stacks the series of one name on one value axis, across
+the figures it composes; a series without a stack group keeps a slot of its
+own. Positive bars rise from zero and negative ones fall from it, as in the
+stack mode (ADR 0106).
+_Avoid_: stack (for the group), bar group (the bars of one category), stack mode
 
 **Category index**:
 A panel's shared map from category label to position on the category axis,

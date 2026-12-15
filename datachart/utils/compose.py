@@ -427,7 +427,9 @@ def Panel(
             bars; histograms overlay), "stack" (stacked), or "overlay" (overlapping).
             Default: the mode of the first figure that was built with one, then
             the config (overlay_bar_mode, default "group"). Lollipop bar
-            figures take no "stack" mode. See
+            figures take no "stack" mode, and figures built with a
+            `stack_group` take only "group", where bars of one stack group
+            stack across figures. See
             [`BAR_MODE`][datachart.constants.BAR_MODE].
         aspect_ratio: The aspect ratio of the axes box; `"geographic"` keeps a
             map of longitude against latitude at true proportions. Default:
@@ -450,8 +452,9 @@ def Panel(
             a non-integer `z_order`), the legend location is unknown, a figure
             cannot be overlaid (missing metadata, Grid figure), the figures
             mix horizontal and vertical orientations, the panel stacks a
-            lollipop bar figure, or `xticks` is given where the figures have
-            labelled categories.
+            lollipop bar figure, a figure built with a `stack_group` meets the
+            "stack" or "overlay" bar mode, or `xticks` is given where the
+            figures have labelled categories.
         TypeError: If `description` or `caption` is not a string.
     """
     _check_domains(locals(), {"scaley_right": AXIS_SCALE})
