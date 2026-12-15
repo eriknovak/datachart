@@ -35,10 +35,10 @@ _Avoid_: overlay (for the concept), subplot, axes group
 The two axes of a panel named by role, not by letter: the value axis carries
 the quantities (y in a vertical panel, x in a horizontal one), the category
 axis the positions or labels. The secondary axis is always a second value axis
-(`twinx` vertical, `twiny` horizontal); the `y_axis`, `ylabel_*`, `ymin*`/`ymax*`
-and `scaley`/`scaley_right` parameters address the value axis in either
-orientation, `xlabel`/`xmin`/`xmax`/`scalex` the category axis. The two value
-axes scale independently; the category axis has no twin, so it has no
+(`twinx` vertical, `twiny` horizontal); the `y_axis`, `ylabel_*`, `ymin*`/`ymax*`,
+`scaley`/`scaley_right` and `ytick*` parameters address the value axis in either
+orientation, `xlabel`/`xmin`/`xmax`/`scalex`/`xtick*` the category axis. The two
+value axes scale independently; the category axis has no twin, so it has no
 `scalex_right`.
 _Avoid_: left/right axis (for the concept — those are the vertical spellings)
 

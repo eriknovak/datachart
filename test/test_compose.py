@@ -9,7 +9,7 @@ import matplotlib.pyplot as plt
 from matplotlib.colors import to_hex
 from matplotlib.gridspec import GridSpecFromSubplotSpec
 
-from datachart.charts import Histogram, LineChart, BarChart
+from datachart.charts import Histogram, LineChart, BarChart, ScatterChart
 from datachart.config import config
 from datachart.constants import BAR_MODE, EMPHASIS, THEME, VALUE_FORMAT
 from datachart.utils import (
@@ -109,6 +109,101 @@ class TestPanel:
     def test_rejects_empty_list(self):
         with pytest.raises(ValueError):
             Panel([])
+
+
+class TestPanelTicks:
+    """The panel's own tick settings override its figures' (issue #406)."""
+
+    SPEEDS = [20, 100, 900]
+
+    @pytest.fixture(autouse=True)
+    def _close_figures(self):
+        yield
+        plt.close("all")
+
+    @staticmethod
+    def _speed_panel(**settings):
+        points = [{"x": x, "y": y} for x, y in zip((20, 130, 900), (1, 3, 2))]
+        return Panel(
+            [ScatterChart(data=points), LineChart(data=points)],
+            scalex="log",
+            **settings,
+        )
+
+    @staticmethod
+    def _ticks(axis):
+        texts = [label.get_text() for label in axis.get_majorticklabels()]
+        return list(axis.get_majorticklocs()), texts
+
+    def test_positions_label_a_log_axis(self):
+        (ax,) = self._speed_panel(xticks=self.SPEEDS).axes
+        assert self._ticks(ax.xaxis) == (self.SPEEDS, ["20", "100", "900"])
+        assert ax.get_xscale() == "log"
+
+    def test_positions_drop_the_figures_labels(self):
+        line = LineChart(
+            data=[{"x": 0, "y": 0}, {"x": 4, "y": 4}],
+            yticks=[0, 4],
+            yticklabels=["low", "high"],
+        )
+        (ax,) = Panel([line], yticks=[0, 2]).axes
+        assert self._ticks(ax.yaxis) == ([0, 2], ["0", "2"])
+
+    def test_labels_keep_the_figures_positions_and_rotation(self):
+        data = [{"x": 0, "y": 0}, {"x": 4, "y": 4}]
+        turned = LineChart(data=data, ytickrotate=45)
+        ticked = LineChart(data=data, yticks=[0, 4])
+        (ax,) = Panel([turned, ticked], yticklabels=["none", "all"]).axes
+        assert self._ticks(ax.yaxis) == ([0, 4], ["none", "all"])
+        # the last figure's ticks are drawn level, so the new labels are too
+        assert {label.get_rotation() for label in ax.get_yticklabels()} == {0}
+
+    def test_rotation_alone_turns_a_numeric_axis(self):
+        (ax,) = Panel([_line_fig()], xtickrotate=45).axes
+        assert {label.get_rotation() for label in ax.get_xticklabels()} == {45}
+
+    def test_labels_and_rotation_replace_the_category_names(self):
+        (ax,) = Panel([_bar_fig()], xticklabels=list("wxyz"), xtickrotate=30).axes
+        assert self._ticks(ax.xaxis) == ([0, 1, 2, 3], list("wxyz"))
+        assert {label.get_rotation() for label in ax.get_xticklabels()} == {30}
+
+    def test_too_few_category_labels_keep_the_names(self):
+        with pytest.warns(UserWarning, match="xticklabels"):
+            (ax,) = Panel([_bar_fig()], xticklabels=["w"]).axes
+        assert self._ticks(ax.xaxis)[1] == list("ABCD")
+
+    def test_positions_on_a_category_axis_raise(self):
+        for orientation in ("vertical", "horizontal"):
+            with pytest.raises(ValueError, match="`xticks`"):
+                Panel([_bar_fig(orientation=orientation)], xticks=[0, 1])
+
+    def test_horizontal_panel_ticks_the_value_axis_by_role(self):
+        fig = Panel(
+            [_bar_fig(orientation="horizontal")],
+            yticks=[0, 4],
+            yticks_format="{x:.0f} kg",
+            xticklabels=list("wxyz"),
+        )
+        (ax,) = fig.axes
+        assert self._ticks(ax.xaxis) == ([0, 4], ["0 kg", "4 kg"])
+        assert self._ticks(ax.yaxis)[1] == list("wxyz")
+
+    def test_secondary_axis_keeps_its_figures_ticks(self):
+        line = LineChart(data=[{"x": 0, "y": 0}, {"x": 3, "y": 90}], yticks=[0, 90])
+        fig = Panel([_bar_fig(), {"figure": line, "y_axis": "right"}], yticks=[0, 4])
+        ax, ax_right = fig.axes
+        assert list(ax.get_yticks()) == [0, 4]
+        assert list(ax_right.get_yticks()) == [0, 90]
+
+    def test_nested_panel_takes_the_outer_ticks(self):
+        inner = self._speed_panel(xticks=[50], yticks_format="{x:.0f} in")
+        (ax,) = Panel([inner], xticks=self.SPEEDS, yticks=[1, 3]).axes
+        assert self._ticks(ax.xaxis)[0] == self.SPEEDS
+        assert self._ticks(ax.yaxis) == ([1, 3], ["1", "3"])
+
+    def test_grid_cell_keeps_the_panel_ticks(self):
+        (ax,) = Grid([self._speed_panel(xticks=self.SPEEDS)]).axes
+        assert self._ticks(ax.xaxis) == (self.SPEEDS, ["20", "100", "900"])
 
 
 class TestGroupedBarAlignment:
