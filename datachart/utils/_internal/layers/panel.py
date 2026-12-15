@@ -1020,6 +1020,18 @@ def _draw_ref_spans(
             (data_ax.set_xlim if along_x else data_ax.set_ylim)(limits)
 
 
+# the per-axis tick settings a chart carries
+TICK_KEYS = tuple(
+    f"{axis}{part}" for axis in "xy" for part in ("ticks", "ticklabels", "tickrotate")
+)
+
+
+def _swap_tick_axes(ticks: dict) -> dict:
+    """The tick settings with the x and y axes exchanged."""
+
+    return {f"{'y' if key[0] == 'x' else 'x'}{key[1:]}": v for key, v in ticks.items()}
+
+
 class CategoryAxis(NamedTuple):
     """A category axis whose overlapping tick labels the panel answers for."""
 
@@ -2386,6 +2398,35 @@ class Panel:
         themed = (furniture.get("label_rotate") or {}).get(f"{axis}axis")
         return default if themed is None else themed
 
+    def _layer_ticks(self, layer) -> dict:
+        """A layer's own tick settings, keyed by the axes it is drawn on.
+
+        A layer that follows a horizontal panel is transposed onto its axes.
+        """
+
+        ticks = {key: layer.chart.get(key) for key in TICK_KEYS}
+        if self.horizontal and layer.is_horizontal is None:
+            return _swap_tick_axes(ticks)
+        return ticks
+
+    def _apply_layer_ticks(self, ax, value_ax, layer, labelers) -> None:
+        """Place a layer's own ticks on the axes it draws against.
+
+        A layer on the secondary value axis ticks that axis.
+        """
+
+        ticks = self._layer_ticks(layer)
+        if value_ax is ax:
+            configure_axis_ticks_position(ax, ticks, labelers)
+            return
+
+        # the category axis is the host's; the twin owns only its value axis
+        value_axis = "x" if self.horizontal else "y"
+        on_twin = {k: v for k, v in ticks.items() if k.startswith(value_axis)}
+        on_host = {k: v for k, v in ticks.items() if k not in on_twin}
+        configure_axis_ticks_position(ax, on_host, labelers)
+        configure_axis_ticks_position(value_ax, on_twin)
+
     def _apply_category_ticks(self, ax, index, group_layers, horizontal) -> None:
         # the first group layer's rotation applies; user ticks override later
         chart = group_layers[0].chart
@@ -2787,8 +2828,11 @@ class Panel:
                 tick_labelers[f"{axis_name}axis"] = lambda ticks, texts=texts: [
                     texts.get(t, str(t)) for t in ticks
                 ]
-            for layer in layers:
-                configure_axis_ticks_position(ax, layer.chart, tick_labelers)
+            for group, owner_ax in zip(self.groups, group_axes):
+                # a hidden twin carries marks only, so its ticks stay on the host
+                value_ax = ax if s.get("marks_on_twin") else owner_ax
+                for layer in group.layers:
+                    self._apply_layer_ticks(ax, value_ax, layer, tick_labelers)
 
         # counts go under the final labels, the caller's own too (ADR 0094)
         if not polar:
@@ -3207,7 +3251,12 @@ class Panel:
         ]
         index = self.category_index(self.layers)
         name = "y" if horizontal else "x"
-        user_set = any(layer.user_set_ticks(name) for layer in self.layers)
+        user_set = any(
+            value is not None
+            for layer in self.layers
+            for key, value in self._layer_ticks(layer).items()
+            if key.startswith(name)
+        )
         if index and not user_set and not own_rows:
             category_axes.append(CategoryAxis(name, list(index), turns=True))
         return category_axes
