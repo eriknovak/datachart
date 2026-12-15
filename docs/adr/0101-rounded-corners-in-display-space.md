@@ -1,5 +1,6 @@
 ---
 status: accepted
+amended-by: [0106]
 ---
 
 # Rounded corners are built in display space, and a rounded heatmap draws tiles

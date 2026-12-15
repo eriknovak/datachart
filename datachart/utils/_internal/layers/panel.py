@@ -40,6 +40,7 @@ from ..validate import (
     validate_axis_kinds,
     validate_shared_x,
     validate_bracket_endpoint,
+    validate_stack_group_mode,
     validate_ticks_format,
     validate_overprint,
 )
@@ -2146,6 +2147,9 @@ class Panel:
         # machinery — their slots are sector fractions, scaled at draw time
         bar_layers = [l for l in self.layers if isinstance(l, BarSlotMixin)]
         bar_mode = s.get("bar_mode") or BAR_MODE.DEFAULT
+        # a composed panel may set a mode the bar front rejects
+        if any(l.stack_group is not None for l in bar_layers):
+            validate_stack_group_mode(bar_mode)
         # every category layer shares one category axis (ADR 0020, ADR 0079)
         category_index = self.category_index(self.layers)
 
@@ -2158,9 +2162,13 @@ class Panel:
                 slots = _bar_slot_groups(bar_layers, layer_axes)
                 slot_width = bar_width / len(slots)
                 if s.get("warn_thin_bars") and len(slots) > 1 and slot_width < 0.15:
+                    # bars with a stack group take no other bar mode
+                    advice = "Grid"
+                    if all(l.stack_group is None for l in bar_layers):
+                        advice = "bar_mode='stack', bar_mode='overlay', or Grid"
                     warnings.warn(
                         f"Bar width ({slot_width:.2f}) is very small with {len(slots)} bars side by side. "
-                        "Consider using bar_mode='stack', bar_mode='overlay', or Grid for better readability."
+                        f"Consider using {advice} for better readability."
                     )
                 # the group centers on the category position, so numeric-x
                 # layers and ticks line up with group centers

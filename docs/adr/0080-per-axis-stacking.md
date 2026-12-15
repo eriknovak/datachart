@@ -1,5 +1,6 @@
 ---
 status: accepted
+amended-by: [0106]
 ---
 
 # Each value axis of a Panel stacks only its own layers
