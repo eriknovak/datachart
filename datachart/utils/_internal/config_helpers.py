@@ -2189,14 +2189,16 @@ def configure_axis_ticks_position(
     for attrs in tick_attrs:
         ticks = chart.get(attrs[0], None)
         labels = chart.get(attrs[1], None)
-        rotation = chart.get(attrs[2]) or 0
+        given_rotation = chart.get(attrs[2])
+        rotation = given_rotation or 0
 
         # labels grow away from the axes box, so a twin's side mirrors them
         side = getattr(ax, attrs[3]).get_ticks_position()
         outward = "left" if side in ("top", "right") else "right"
         if attrs[3] == "xaxis":
-            ha = "center" if rotation == 0 else outward
-            va = "center" if rotation else "bottom" if side == "top" else "top"
+            ha = outward if rotation else "center"
+            va = "bottom" if side == "top" else "top"
+            va = "center" if rotation else va
         if attrs[3] == "yaxis":
             ha = outward
             va = "center"
@@ -2204,14 +2206,16 @@ def configure_axis_ticks_position(
         set_ticks = getattr(ax, attrs[3]).set_ticks
         labeler = labelers.get(attrs[3], list)
 
-        if ticks is None and labels is None:
+        if ticks is None:
+            if labels is not None:
+                warnings.warn(
+                    f"Please provide the `{attrs[0]}` values. Ignoring `{attrs[1]}` values..."
+                )
+            # the axis keeps its own ticks, turned as asked
+            if given_rotation is not None:
+                getattr(ax, attrs[3]).set_tick_params(labelrotation=rotation)
             continue
-        if ticks is None and labels is not None:
-            warnings.warn(
-                f"Please provide the `{attrs[0]}` values. Ignoring `{attrs[1]}` values..."
-            )
-            continue
-        elif ticks is not None and labels is None:
+        if labels is None:
             set_ticks(
                 ticks,
                 labels=labeler(ticks),
@@ -2220,7 +2224,7 @@ def configure_axis_ticks_position(
                 ha=ha,
                 va=va,
             )
-        elif ticks is not None and labels is not None:
+        else:
             if len(ticks) != len(labels):
                 warnings.warn(
                     f"The values of `{attrs[0]}` and `{attrs[1]}` are of different lengths. "

@@ -236,6 +236,10 @@ class TestTickLabelRotation(unittest.TestCase):
         figure = BarChart(data=BAR, xtickrotate=10)
         self.assertEqual(self.rotations(figure)[0], {10.0})
 
+    def test_chart_rotation_turns_a_numeric_axis_without_ticks(self):
+        figure = LineChart(data=LINE, xtickrotate=45)
+        self.assertEqual(self.rotations(figure), ({45.0}, {0.0}))
+
 
 class TestHatchCycle(unittest.TestCase):
     def tearDown(self):
