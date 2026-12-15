@@ -33,10 +33,12 @@ from .base import (
     TEXT_LINE_HEIGHT,
     UnclippedMarksMixin,
     _apply_cycle_hatch,
+    _interval_texts,
     _oriented,
     _point_resolver,
     _present_range,
     _scalar,
+    _value_errors,
     _vertex_coordinate,
     axis_kind,
     get_chart_data,
@@ -92,7 +94,8 @@ class LineLayer(
     def _resolve_style(self):
         self.line_style = get_line_style(self.style)
         self.area_style = get_area_style(self.style)
-        self.show_yerr = self.settings.get("show_yerr")
+        show_yerr = self.settings.get("show_yerr")
+        self.errors = _value_errors(self.chart) if show_yerr else None
         self.show_area = self.settings.get("show_area")
         self._resolve_value_labels()
         self._init_point_labels()
@@ -121,7 +124,6 @@ class LineLayer(
     def draw(self, ax, ctx):
         x = get_chart_data("x", self.chart)
         y = get_chart_data("y", self.chart)
-        yerr = get_chart_data("yerr", self.chart)
 
         if x is None or y is None:
             return
@@ -133,20 +135,26 @@ class LineLayer(
         self._apply_emphasis(line_style, ctx.emphasis)
         self._stroke_halo(line_style)
 
-        draw_yerr = (
-            self.show_yerr and isinstance(yerr, np.ndarray) and len(yerr) == len(y)
-        )
-
         plot, fill, _ = _oriented(ax, ctx.transpose)
 
-        if draw_yerr:
-            band = fill(x, y - yerr, y + yerr, **self._resolved_area_style(ctx))
+        if self.errors is not None:
+            low, high = self.errors
+            band = fill(x, y - low, y + high, **self._resolved_area_style(ctx))
             self._etch([band], wash=False)
             self._overprint(ctx, [band])
 
         (line,) = plot(x, y, **line_style, label=self.label(ctx))
         self._lines.setdefault(id(ax), []).append(line)
-        self.register_hover(line, _point_resolver(self.label(ctx), x, y, ctx.transpose))
+        self.register_hover(
+            line,
+            _point_resolver(
+                self.label(ctx),
+                x,
+                y,
+                ctx.transpose,
+                intervals=_interval_texts(y, self.errors),
+            ),
+        )
 
         if self.show_labels:
             axis = ax.yaxis if ctx.transpose else ax.xaxis
@@ -340,7 +348,7 @@ class BumpLayer(LineLayer):
             style.pop("marker", None)
         self.line_style = style
         self.area_style = get_area_style(self.style)
-        self.show_yerr = False
+        self.errors = None
         self.show_area = False
         self.line_curve = validate_line_curve(self.settings.get("line_curve"))
         self._resolve_value_labels()

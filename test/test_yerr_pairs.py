@@ -9,7 +9,7 @@ import matplotlib.pyplot as plt
 import numpy as np
 from matplotlib.container import ErrorbarContainer
 
-from datachart.charts import BarChart, PyramidChart
+from datachart.charts import BarChart, LineChart, PyramidChart
 
 VALUES = {"A": 5.0, "B": 9.0, "C": 7.0}
 
@@ -33,6 +33,27 @@ def error_spans(ax, along: int = 1) -> list:
         for segment in container.lines[2][0].get_segments()
         if np.size(segment)
     ]
+
+
+def points(*errors) -> list:
+    """One line record per error, at x = 0, 1, ...; "absent" leaves the key out."""
+
+    return [
+        {"x": x, **{k: v for k, v in record.items() if k != "label"}}
+        for x, record in enumerate(bars(*errors))
+    ]
+
+
+def band_spans(ax) -> dict:
+    """The error band's two ends on the value axis at each x it covers."""
+
+    (band,) = ax.collections
+    vertices = np.concatenate([path.vertices for path in band.get_paths()])
+    spans = {}
+    for x in np.unique(vertices[:, 0]):
+        ends = vertices[vertices[:, 0] == x][:, 1]
+        spans[float(x)] = (float(ends.min()), float(ends.max()))
+    return spans
 
 
 class ChartTestCase(unittest.TestCase):
@@ -136,6 +157,34 @@ class TestPyramidPairs(ChartTestCase):
         right = [{"label": "A", "y": 5}]
         ax = PyramidChart([left, right], show_yerr=True).axes[0]
         self.assertEqual(error_spans(ax, along=0), [(-3, 0)])
+
+
+class TestLinePairs(ChartTestCase):
+    def test_the_band_runs_from_low_below_to_high_above(self):
+        figure = LineChart(points([1, 3], 2, (0, 20)), show_yerr=True)
+        ax = figure.axes[0]
+        self.assertEqual(band_spans(ax), {0: (4, 8), 1: (7, 11), 2: (7, 27)})
+        self.assertGreaterEqual(ax.get_ylim()[1], 27)
+
+    def test_the_band_breaks_at_a_record_without_an_error(self):
+        for missing in ("absent", None, float("nan")):
+            with self.subTest(missing=missing):
+                ax = LineChart(points([1, 3], missing, [0, 4]), show_yerr=True).axes[0]
+                self.assertEqual(band_spans(ax), {0: (4, 8), 2: (7, 11)})
+
+    def test_a_negative_distance_names_the_point_and_the_value(self):
+        for error in (-1, [1, -2]):
+            with self.subTest(error=error):
+                with self.assertRaises(ValueError) as caught:
+                    LineChart(points(1, error, 1), show_yerr=True)
+                self.assertIn("point 1", str(caught.exception))
+                self.assertIn(repr(error), str(caught.exception))
+
+    def test_hover_reports_the_two_ends(self):
+        figure = LineChart(points([1, 3], "absent", 2), show_yerr=True)
+        ((_, resolve),) = figure._hover_targets
+        self.assertEqual(resolve(0)["interval"], "[4, 8]")
+        self.assertNotIn("interval", resolve(1))
 
 
 if __name__ == "__main__":
