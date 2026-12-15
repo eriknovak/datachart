@@ -212,9 +212,9 @@ def DumbbellChart(
             [`SHOW_GRID`][datachart.constants.SHOW_GRID].
         show_values: Whether to print the value labels `value_kind` names.
         value_kind: The value labels `show_values` prints: `"endpoints"`
-            (default, each endpoint's value past its dot, away from the
-            connector) or `"delta"` (`end - start` at the connector midpoint).
-            Ignored while `show_values` is off. See
+            (default, each endpoint's value past its dot and any error bar,
+            away from the connector) or `"delta"` (`end - start` at the
+            connector midpoint). Ignored while `show_values` is off. See
             [`DUMBBELL_VALUE`][datachart.constants.DUMBBELL_VALUE].
         show_direction: Whether to draw a thin arrow beside each connector,
             pointing from `start` to `end`: above a horizontal dumbbell, right

@@ -1753,8 +1753,8 @@ class DUMBBELL_VALUE(Domain):
     Attributes:
         DEFAULT (str): The default label. Same as `DUMBBELL_VALUE.ENDPOINTS`.
         NONE (None): Equals to `None`, which `value_kind` reads as `DEFAULT`.
-        ENDPOINTS (str): Each endpoint's value, past its dot, away from the
-            connector. Equals to `"endpoints"`.
+        ENDPOINTS (str): Each endpoint's value, past its dot and any error
+            bar, away from the connector. Equals to `"endpoints"`.
         DELTA (str): The record's `end - start`, at the connector midpoint.
             Equals to `"delta"`.
 

@@ -1,5 +1,6 @@
 ---
 status: accepted
+amended-by: [0105]
 ---
 
 # A dumbbell chart is a group layer on the category index, not a bar

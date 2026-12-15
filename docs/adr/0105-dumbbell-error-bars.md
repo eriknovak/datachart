@@ -18,6 +18,9 @@ scatter chart; this record widens them to the dumbbell.
   share that line, and the coloured caps say where each one stops.
 - **Coincident endpoints keep both bars.** They draw one dot, but each error
   is its own fact about the data.
+- **Endpoint labels clear both bars.** A label sits past the farthest bar end
+  on its side, not just past its dot as ADR 0050 had it. It returns to the dot
+  when that bar is shorter than the marker or ends outside the axes.
 - **Own style keys.** `plot_dumbbell_error_*` starts from the scatter values,
   as the rest of the dumbbell family stands apart from scatter.
 

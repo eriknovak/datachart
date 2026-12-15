@@ -504,6 +504,43 @@ class TestDumbbellErrorBars(unittest.TestCase):
                 self.assertIn("'Dedup'", str(caught.exception))
                 self.assertIn(repr(value), str(caught.exception))
 
+    def test_endpoint_labels_move_past_the_bars(self):
+        for along, orientation in enumerate(("horizontal", "vertical")):
+            with self.subTest(orientation=orientation):
+                ax = DumbbellChart(
+                    self.ERRORS, show_values=True, orientation=orientation
+                ).axes[0]
+                ax.figure.canvas.draw()
+                anchors = {t.get_text(): t.xy[along] for t in ax.texts}
+                self.assertEqual(anchors, {"3": 2, "7": 9, "5": 5, "4": 4})
+
+    def test_a_label_clears_the_other_endpoints_bar(self):
+        data = [{"label": "A", "start": 3, "end": 4, "end_err": 5}]
+        ax = DumbbellChart(data, show_values=True).axes[0]
+        ax.figure.canvas.draw()
+        self.assertEqual({t.get_text(): t.xy[0] for t in ax.texts}, {"3": -1, "4": 9})
+
+    def test_a_label_stays_by_its_dot_when_the_bar_end_cannot_hold_it(self):
+        short = {"label": "A", "start": 3, "end": 7, "end_err": 0.001}
+        cut = {"label": "A", "start": 3, "end": 7, "end_err": 50}
+        for record, limits in ((short, {}), (cut, {"xmin": 0, "xmax": 10})):
+            with self.subTest(record=record):
+                ax = DumbbellChart([record], show_values=True, **limits).axes[0]
+                ax.figure.canvas.draw()
+                label = next(t for t in ax.texts if t.get_text() == "7")
+                self.assertEqual(label.xy[0], 7)
+                radius = np.sqrt(config["plot_dumbbell_size"]) / 2
+                self.assertGreater(label.xyann[0], radius)
+
+    def test_hover_adds_the_distances(self):
+        for orientation, key in (("horizontal", "xerr"), ("vertical", "yerr")):
+            with self.subTest(orientation=orientation):
+                figure = DumbbellChart(self.ERRORS, orientation=orientation)
+                start, end = [resolve for _, resolve in figure._hover_targets]
+                self.assertEqual(start(0)[key], 1)
+                self.assertEqual(end(0)[key], "-0.5/+2")
+                self.assertNotIn(key, start(1))
+
 
 class TestDumbbellEmphasis(unittest.TestCase):
     def tearDown(self):
