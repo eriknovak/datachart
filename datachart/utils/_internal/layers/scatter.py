@@ -11,17 +11,19 @@ from ..validate import is_missing, validate_error_distances, validate_size_value
 from ..config_helpers import (
     get_attr_value,
     get_colorbar_setting,
+    get_dline_style,
     get_scatter_style,
     get_scatter_error_style,
     get_regression_style,
     get_plot_text_style,
     get_plot_text_box_style,
 )
-from ....constants import AXIS_SCALE, REGRESSION_MODE
+from ....constants import AXIS_SCALE, REGRESSION_MODE, SCATTER_PARETO_FRONT
 from ....config import config
 from .base import (
     EMPHASIS_BACKGROUND,
     EMPHASIS_HIGHLIGHT,
+    EMPHASIS_Z_OFFSET,
     Layer,
     MARKER_ROLE_ORDER,
     MarkerCycleMixin,
@@ -37,6 +39,7 @@ from .base import (
     _oriented,
     _point_resolver,
     _present_range,
+    _reference_color,
     _text_size,
     _validated_record_roles,
     get_chart_data,
@@ -79,6 +82,25 @@ MIN_CI_POINTS = 3
 ERROR_BAR_Z_STEP = 0.1
 
 
+# the Pareto front's legend entry, and how far it sits under the markers: past
+# the muted ones and the error bars
+PARETO_LABEL = "Pareto front"
+PARETO_Z_STEP = 2 * ERROR_BAR_Z_STEP - EMPHASIS_Z_OFFSET[EMPHASIS_BACKGROUND]
+
+
+# a line's samples keep point labels off it as markers this many line widths wide
+LINE_OBSTACLE_WIDTHS = 2
+
+
+# the samples on each step that keep point labels off the front
+PARETO_STEP_SAMPLES = 40
+
+
+# the directions in which a lower value is better, per axis
+LOWER_X_BETTER = (SCATTER_PARETO_FRONT.MIN_X_MAX_Y, SCATTER_PARETO_FRONT.MIN_X_MIN_Y)
+LOWER_Y_BETTER = (SCATTER_PARETO_FRONT.MIN_X_MIN_Y, SCATTER_PARETO_FRONT.MAX_X_MIN_Y)
+
+
 # the bar's cap, as a flat bracket at its far end; the width is in points
 ERROR_CAP_STYLE = "-[,widthB={width},lengthB=0"
 
@@ -116,6 +138,45 @@ def _axis_numbers(ax, transpose: bool, x) -> np.ndarray:
 
     axis = ax.yaxis if transpose else ax.xaxis
     return np.asarray(axis.convert_units(x), dtype=float)
+
+
+def _pareto_steps(x: np.ndarray, y: np.ndarray, direction: str) -> tuple:
+    """The step line through the Pareto front of finite points, in x order.
+
+    A point is on the front when no other is at least as good on both axes
+    and strictly better on one. Between two front points the line keeps to
+    the side the front dominates, so the area behind it is what it beats.
+    """
+
+    # costs: lower is better on both
+    lower_x = direction in LOWER_X_BETTER
+    cost_x = x if lower_x else -x
+    cost_y = y if direction in LOWER_Y_BETTER else -y
+
+    # from the best x on, a point is on the front when it improves y
+    front, best = [], np.inf
+    for index in np.lexsort((cost_y, cost_x)):
+        if cost_y[index] < best:
+            front.append(index)
+            best = cost_y[index]
+    if not lower_x:
+        front.reverse()
+
+    # a lower-is-better x holds its y until the next point; the other drops first
+    steps_x, steps_y = np.repeat(x[front], 2), np.repeat(y[front], 2)
+    if lower_x:
+        return steps_x[1:], steps_y[:-1]
+    return steps_x[:-1], steps_y[1:]
+
+
+def _sampled(vertices: np.ndarray, at: np.ndarray, scale: Optional[str]) -> np.ndarray:
+    """One coordinate of a polyline at the vertex positions `at`, even on `scale`."""
+
+    log = scale == AXIS_SCALE.LOG
+    values = np.interp(
+        at, np.arange(len(vertices)), np.log10(vertices) if log else vertices
+    )
+    return np.power(10.0, values) if log else values
 
 
 def _point_colors(color, points):
@@ -180,6 +241,8 @@ class ScatterLayer(
         self.regression_mode = (
             self.settings.get("regression_mode") or REGRESSION_MODE.DEFAULT
         )
+        self.pareto_front = self.settings.get("pareto_front")
+        self.pareto_style = {"color": _reference_color(), **get_dline_style({})}
         self.default_size = config["plot_scatter_size"]
         # a highlight edge contrasts in the theme's own text color
         self.highlight_edge_color = config.get("font_general_color") or "#000000"
@@ -305,6 +368,48 @@ class ScatterLayer(
     def value_data(self):
         return get_chart_data("y", self.chart)
 
+    def pareto_front_points(self, z_order: Optional[float]) -> Optional[tuple]:
+        """The front's direction, the drawn points and their z-order, or None."""
+
+        x, y = self.x_values(), self.value_data()
+        if self.pareto_front is None or x is None or y is None:
+            return None
+        sizes = self.size_values()
+        # a point missing its size draws nothing, so it is on no front
+        drawn = slice(None) if sizes is None else ~np.isnan(sizes)
+        if z_order is None:
+            z_order = self.scatter_style.get("zorder", 0)
+        return self.pareto_front, x[drawn], y[drawn], z_order
+
+    def _draw_pareto_front(self, ax, ctx) -> None:
+        """One step line through the front of every series that shares it."""
+
+        # the finite points of every series, in axis units
+        xs, ys, z_orders = zip(*ctx.pareto_points)
+        x = np.concatenate([_axis_numbers(ax, ctx.transpose, x) for x in xs])
+        y = np.concatenate([np.asarray(y, dtype=float) for y in ys])
+        present = np.isfinite(x) & np.isfinite(y)
+        x, y = _pareto_steps(x[present], y[present], self.pareto_front)
+        # a lone front point has no line to draw or to key
+        if len(x) < 2:
+            return
+
+        # the line, under every marker
+        plot, _, _ = _oriented(ax, ctx.transpose)
+        plot(
+            x,
+            y,
+            label=PARETO_LABEL,
+            zorder=min(z_orders) - PARETO_Z_STEP,
+            **self.pareto_style,
+        )
+
+        # samples along the steps keep point labels off them
+        at = np.linspace(0, len(x) - 1, (len(x) - 1) * PARETO_STEP_SAMPLES + 1)
+        x = _sampled(x, at, ctx.category_scale)
+        y = _sampled(y, at, ctx.value_scale)
+        self._record_line(ax, ctx, x, y, self.pareto_style)
+
     def _sizes(self, size_data, extent: Optional[tuple] = None):
         if size_data is not None:
             return _bubble_areas(size_data, self.size_range, extent)
@@ -425,6 +530,12 @@ class ScatterLayer(
             )
         return labels, self.label_font, POINT_LABEL_PAD
 
+    def _record_line(self, ax, ctx, x, y, style: dict) -> None:
+        """Keep point labels off a line, its samples standing as small markers."""
+
+        diameter = LINE_OBSTACLE_WIDTHS * (style.get("linewidth") or 1.0)
+        self._record_points(ax, ctx, x, y, diameter**2, None)
+
     def _draw_regression(self, ax, ctx, x, y, color):
         from scipy import stats as scipy_stats
 
@@ -449,9 +560,7 @@ class ScatterLayer(
             reg_style["color"] = color
         self._stroke_halo(reg_style)
         plot(x_line, y_line, **reg_style)
-        # the line's samples keep point labels off it, as markers of its width
-        width = reg_style.get("linewidth") or 1.0
-        self._record_points(ax, ctx, x_line, y_line, (2 * width) ** 2, None)
+        self._record_line(ax, ctx, x_line, y_line, reg_style)
 
         if self.show_ci and len(x) >= MIN_CI_POINTS:
             n = len(x)
@@ -674,6 +783,8 @@ class ScatterLayer(
                 errors=_masked_errors(errors, mask),
                 is_series=self.hue_cmap is not None or hue_data is None,
             )
+        if ctx.pareto_points is not None:
+            self._draw_pareto_front(ax, ctx)
         if ctx.hue_colorbar and self.show_colorbar:
             centre = getattr(ctx.hue_scale.norm, "vcenter", None)
             _draw_colorbar(ax, ctx.hue_scale, self.colorbar, ctx.aspect_locked, centre)

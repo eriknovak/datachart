@@ -136,6 +136,7 @@ from ...constants import (
     REGRESSION_MODE,
     RIDGELINE_SCALE,
     SCATTER_MATRIX_DIAGONAL,
+    SCATTER_PARETO_FRONT,
     SHOW_GRID,
     SORT,
     STACKED_AREA_BASELINE,
@@ -1003,7 +1004,10 @@ _KINDS = (
         "scatterchart",
         "scatter chart",
         ScatterLayer,
-        domains={"regression_mode": REGRESSION_MODE},
+        domains={
+            "regression_mode": REGRESSION_MODE,
+            "pareto_front": SCATTER_PARETO_FRONT,
+        },
         chart_keys=frozenset({"colorbar", "norm", "vcenter", "vmax", "vmin"}),
         # a numeric hue keys its colors on a colorbar unless told otherwise
         defaults={"show_colorbar": True},

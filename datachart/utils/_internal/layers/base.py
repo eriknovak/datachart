@@ -641,6 +641,9 @@ class DrawContext:
     # whether this layer draws its one colorbar
     hue_scale: Optional[Any] = None
     hue_colorbar: bool = False
+    # the (x, y, z-order) of every series sharing the Pareto front this layer
+    # draws; None when it draws none
+    pareto_points: Optional[List[tuple]] = None
     # the xmin, xmax, ymin and ymax the user set on the axes, applied after draw
     axis_limits: Optional[dict] = None
     # the panel overprints the layer's fills (ADR 0102)
@@ -1063,6 +1066,14 @@ class Layer:
 
     def hue_scale_over(self, values: np.ndarray):
         """The layer's numeric hue scale, spanning `values`; None without one."""
+
+        return None
+
+    def pareto_front_points(self, z_order: Optional[float]) -> Optional[tuple]:
+        """The (direction, x, y, z-order) the layer adds to a Pareto front, or None.
+
+        `z_order` is the one the panel draws the layer at, None for its own.
+        """
 
         return None
 

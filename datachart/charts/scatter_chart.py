@@ -29,6 +29,7 @@ from ..constants import (
     VALUE_FORMAT,
     DATE_FORMAT,
     REGRESSION_MODE,
+    SCATTER_PARETO_FRONT,
 )
 
 # ================================================
@@ -63,6 +64,7 @@ def ScatterChart(
     ci_level: Optional[float] = None,
     show_correlation: Optional[bool] = None,
     regression_mode: Optional[Union[REGRESSION_MODE, str]] = None,
+    pareto_front: Optional[Union[SCATTER_PARETO_FRONT, str]] = None,
     show_values: Optional[bool] = None,
     value_format: Optional[Union[VALUE_FORMAT, str]] = None,
     value_step: Optional[int] = None,
@@ -220,6 +222,17 @@ def ScatterChart(
         ...     show_correlation=True
         ... )
         >>>
+        >>> # Quality against cost, with the Pareto front
+        >>> figure = ScatterChart(
+        ...     data=[
+        ...         {"x": 12, "y": 0.71},
+        ...         {"x": 40, "y": 0.69},
+        ...         {"x": 95, "y": 0.83}
+        ...     ],
+        ...     pareto_front="min_x_max_y",
+        ...     show_legend=True
+        ... )
+        >>>
         >>> # Scatter with an annotation beside each point
         >>> figure = ScatterChart(
         ...     data=[
@@ -290,6 +303,18 @@ def ScatterChart(
             holds a single value prints no readout. Without `hue`, or with a
             numeric one, "group" is "overall"; without `show_regression` or
             `show_correlation`, it has no effect.
+        pareto_front: Which direction is better on each axis, to draw the
+            Pareto front: the points no other point is at least as good as on
+            both axes and strictly better than on one. See
+            [`SCATTER_PARETO_FRONT`][datachart.constants.SCATTER_PARETO_FRONT],
+            e.g. "min_x_max_y" for quality against cost; `None` (default)
+            draws none. The front is a step line under the markers, in the
+            theme's diagonal reference line style, with the legend entry
+            "Pareto front". One front covers every `hue` group and every
+            series on the axes that asks for the same direction, muted points
+            included; with `subplots=True` each subplot draws its own. A point
+            with a missing or non-finite `x` or `y`, or a missing size, is
+            left out. A front of one point draws no line.
         show_values: Whether to print each point's y value beside it. Cannot be
             combined with `annotation`: a point carries its annotation or its
             value.
