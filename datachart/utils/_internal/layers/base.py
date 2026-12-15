@@ -1443,13 +1443,16 @@ def _error_columns(pairs: List[Optional[tuple]]) -> np.ndarray:
     return np.array(filled, dtype=float).reshape(-1, 2).T
 
 
-def _value_errors(chart: dict) -> Optional[np.ndarray]:
+def _yerr_distances(chart: dict, settings: dict) -> Optional[np.ndarray]:
     """The `(2, n)` low/high `yerr` distances of the chart's records (ADR 0057).
 
-    NaN where a record has none; None when no record has one. A bad distance
-    raises, naming its record by `label`, or by index without one.
+    NaN where a record has none; None when no record has one, or when
+    `show_yerr` is off. A bad distance raises, naming its record by `label`,
+    or by index without one.
     """
 
+    if not settings.get("show_yerr"):
+        return None
     records = _keyed_records(chart, "y")
     is_labelled = all("label" in record for record in records)
     labels = [record["label"] for record in records] if is_labelled else None
@@ -1463,7 +1466,8 @@ def _interval_texts(values, errors: Optional[np.ndarray]) -> Optional[list]:
 
     if errors is None:
         return None
-    lows, highs = np.asarray(values, dtype=float) + [[-1], [1]] * errors
+    values = np.asarray(values, dtype=float)
+    lows, highs = values - errors[0], values + errors[1]
     return [
         (
             f"[{_plain_value(low)}, {_plain_value(high)}]"

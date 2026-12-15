@@ -78,8 +78,8 @@ from .base import (
     _scalar,
     _span_text,
     _text_width,
-    _value_errors,
     _vertex_coordinate,
+    _yerr_distances,
     axis_kind,
     get_chart_data,
     get_chart_observations,
@@ -158,8 +158,7 @@ class BarLayer(LengthFromZeroMixin, BarSlotMixin, OverprintMixin, Layer):
         self.band_labels = None
         self.bar_style = get_bar_style(self.style, self.is_horizontal)
         self.corner_radius = get_corner_radius(self.style, "plot_bar_corner_radius")
-        show_yerr = self.settings.get("show_yerr")
-        self.errors = _value_errors(self.chart) if show_yerr else None
+        self.errors = _yerr_distances(self.chart, self.settings)
         self.record_roles = _record_emphasis(self.chart)
         self._resolve_value_labels()
 

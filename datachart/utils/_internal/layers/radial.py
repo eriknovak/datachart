@@ -25,11 +25,13 @@ from .base import (
     _apply_cycle_hatch,
     _category_positions,
     _hollow_marker,
+    _interval_texts,
     _marker_edge_widths,
     _present_range,
     _record_emphasis,
     _scalar,
     _span_text,
+    _yerr_distances,
     get_chart_data,
     get_chart_observations,
     resolve_bins,
@@ -62,20 +64,26 @@ def _radial_spokes(labels, index: Optional[dict]) -> tuple:
     return positions, _radial_theta(n)[positions], n
 
 
-def _radial_resolver(label, angles, radii) -> Callable[[int], dict]:
+def _radial_resolver(
+    label, angles, radii, intervals: Optional[list] = None
+) -> Callable[[int], dict]:
     """The hover resolver of radial marks: `angle` and `radius` under their own keys.
 
     Polar axes carry no axis labels to name the fields off. Indices wrap, for
-    a closed line's repeated first point.
+    a closed line's repeated first point. A mark's text in `intervals` follows
+    as `interval`.
     """
 
     def resolve(index: int) -> dict:
         i = int(index) % len(radii)
-        return {
+        datum = {
             "label": label,
             "angle": _scalar(angles[i]),
             "radius": _scalar(radii[i]),
         }
+        if intervals is not None and intervals[i] is not None:
+            datum["interval"] = intervals[i]
+        return datum
 
     return resolve
 
@@ -113,7 +121,7 @@ class RadialLineLayer(AreaFillMixin, LineStyleCycleMixin, OverprintMixin, Radial
     def _resolve_style(self):
         self.line_style = get_line_style(self.style)
         self.area_style = get_area_style(self.style)
-        self.show_yerr = self.settings.get("show_yerr")
+        self.errors = _yerr_distances(self.chart, self.settings)
         self.show_area = self.settings.get("show_area")
 
     def draw(self, ax, ctx):
@@ -143,23 +151,26 @@ class RadialLineLayer(AreaFillMixin, LineStyleCycleMixin, OverprintMixin, Radial
         self._apply_emphasis(line_style, ctx.emphasis)
         self._stroke_halo(line_style)
 
-        yerr = get_chart_data("yerr", self.chart)
-        if (
-            self.show_yerr
-            and isinstance(yerr, np.ndarray)
-            and len(yerr) == len(positions)
-        ):
-            yerr = _on_spokes(yerr, positions, n)
-            yerr = np.append(yerr, yerr[0])
+        errors = None
+        if self.errors is not None:
+            errors = np.array([_on_spokes(e, positions, n) for e in self.errors])
+            # the band closes as the line does
+            low, high = np.column_stack([errors, errors[:, 0]])
             band = ax.fill_between(
-                theta, y - yerr, y + yerr, **self._resolved_area_style(ctx)
+                theta, y - low, y + high, **self._resolved_area_style(ctx)
             )
             self._etch([band], wash=False)
             self._overprint(ctx, [band])
 
         (line,) = ax.plot(theta, y, **line_style, label=self.label(ctx))
         self.register_hover(
-            line, _radial_resolver(self.label(ctx), spoke_labels, y[:-1])
+            line,
+            _radial_resolver(
+                self.label(ctx),
+                spoke_labels,
+                y[:-1],
+                intervals=_interval_texts(y[:-1], errors),
+            ),
         )
 
         if self.show_area:
@@ -176,7 +187,7 @@ class RadialBarLayer(BarSlotMixin, OverprintMixin, RadialLayer):
 
     def _resolve_style(self):
         self.bar_style = get_bar_style(self.style)
-        self.show_yerr = self.settings.get("show_yerr")
+        self.errors = _yerr_distances(self.chart, self.settings)
         self.record_roles = _record_emphasis(self.chart)
 
     def labels(self) -> Optional[np.ndarray]:
@@ -207,7 +218,7 @@ class RadialBarLayer(BarSlotMixin, OverprintMixin, RadialLayer):
         _apply_cycle_hatch(bar_style, ctx)
         self._apply_emphasis(bar_style, ctx.emphasis, width_key="linewidth")
 
-        yerr = get_chart_data("yerr", self.chart) if self.show_yerr else None
+        errors = self.errors
 
         # panel bar slots are fractions of the category width; here a
         # category is one sector, so the slot scales to radians at draw time
@@ -219,7 +230,7 @@ class RadialBarLayer(BarSlotMixin, OverprintMixin, RadialLayer):
             if slot.bottom is not None:
                 bar_style["bottom"] = slot.bottom
             if not slot.show_yerr:
-                yerr = None
+                errors = None
         else:
             bar_style["width"] = self.bar_width * sector
 
@@ -238,13 +249,18 @@ class RadialBarLayer(BarSlotMixin, OverprintMixin, RadialLayer):
         ]
 
         bars = ax.bar(
-            theta + theta_offset, y, yerr=yerr, label=self.label(ctx), **bar_style
+            theta + theta_offset, y, yerr=errors, label=self.label(ctx), **bar_style
         )
         self._etch(bars.patches)
         self._overprint(ctx, bars.patches)
         self._apply_patch_emphasis(bars.patches, roles)
         self._name_legend_patch(bars, roles)
-        self.register_hover(bars, _radial_resolver(self.label(ctx), labels, y))
+        self.register_hover(
+            bars,
+            _radial_resolver(
+                self.label(ctx), labels, y, intervals=_interval_texts(y, errors)
+            ),
+        )
 
 
 class RadialScatterLayer(MarkerCycleMixin, OverprintMixin, RadialLayer):
