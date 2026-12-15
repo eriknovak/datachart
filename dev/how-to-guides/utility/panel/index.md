@@ -33,24 +33,25 @@ Panel(
 
 Every customization is either a keyword argument of `Panel` or a per-figure option of the dictionary wrapping a figure. The table maps common tasks to the one you need and links to the subsection that shows it.
 
-| I want to…                           | Use                                                                | See                                                                                                     |
-| ------------------------------------ | ------------------------------------------------------------------ | ------------------------------------------------------------------------------------------------------- |
-| add a title and axis labels          | `title`, `xlabel`, `ylabel_left`, `ylabel_right`                   | [Title and axis labels](#title-and-axis-labels)                                                         |
-| resize the figure                    | `figsize`                                                          | [Figure size and grid](#figure-size-and-grid)                                                           |
-| show the grid lines                  | `show_grid`                                                        | [Figure size and grid](#figure-size-and-grid)                                                           |
-| show which figure is which           | `show_legend`, the charts' `subtitle`, per-figure `"legend_label"` | [Legend](#legend)                                                                                       |
-| title and place the legend           | `legend`                                                           | [Legend](#legend)                                                                                       |
-| put a figure on the right value axis | per-figure `"y_axis"`                                              | [Axis assignment](#axis-assignment)                                                                     |
-| tune the automatic axis assignment   | `auto_secondary_axis`                                              | [Axis assignment](#axis-assignment)                                                                     |
-| bring a figure to the front          | per-figure `"z_order"`                                             | [Drawing order](#drawing-order)                                                                         |
-| highlight one figure, mute the rest  | per-figure `"emphasis"`                                            | [Emphasis](#emphasis)                                                                                   |
-| limit the axes                       | `xmin`, `xmax`, `ymin`, `ymax`, `ymin_right`, `ymax_right`         | [Axis limits](#axis-limits)                                                                             |
-| scale an axis (linear, log, …)       | `scalex`, `scaley`, `scaley_right`, or the charts' own `scaley`    | [Axis scales](#axis-scales)                                                                             |
-| overlay several bar charts           | `bar_mode`                                                         | [Bar mode](#bar-mode)                                                                                   |
-| add a figure to an existing panel    | nest `Panel` figures                                               | [Nesting panels](#nesting-panels)                                                                       |
-| overlay horizontal bars              | `orientation` on the bar charts, the same `Panel` parameters       | [Horizontal panels](#horizontal-panels)                                                                 |
-| change the defaults of every panel   | `config.update` with the `overlay_*` settings                      | [Panel configuration](#panel-configuration)                                                             |
-| save the panel to a file             | `save_figure`                                                      | [Saving Figures](https://eriknovak.github.io/datachart/dev/how-to-guides/utility/saving/index.md) guide |
+| I want to…                           | Use                                                                       | See                                                                                                     |
+| ------------------------------------ | ------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------- |
+| add a title and axis labels          | `title`, `xlabel`, `ylabel_left`, `ylabel_right`                          | [Title and axis labels](#title-and-axis-labels)                                                         |
+| resize the figure                    | `figsize`                                                                 | [Figure size and grid](#figure-size-and-grid)                                                           |
+| show the grid lines                  | `show_grid`                                                               | [Figure size and grid](#figure-size-and-grid)                                                           |
+| show which figure is which           | `show_legend`, the charts' `subtitle`, per-figure `"legend_label"`        | [Legend](#legend)                                                                                       |
+| title and place the legend           | `legend`                                                                  | [Legend](#legend)                                                                                       |
+| put a figure on the right value axis | per-figure `"y_axis"`                                                     | [Axis assignment](#axis-assignment)                                                                     |
+| tune the automatic axis assignment   | `auto_secondary_axis`                                                     | [Axis assignment](#axis-assignment)                                                                     |
+| bring a figure to the front          | per-figure `"z_order"`                                                    | [Drawing order](#drawing-order)                                                                         |
+| highlight one figure, mute the rest  | per-figure `"emphasis"`                                                   | [Emphasis](#emphasis)                                                                                   |
+| limit the axes                       | `xmin`, `xmax`, `ymin`, `ymax`, `ymin_right`, `ymax_right`                | [Axis limits](#axis-limits)                                                                             |
+| scale an axis (linear, log, …)       | `scalex`, `scaley`, `scaley_right`, or the charts' own `scaley`           | [Axis scales](#axis-scales)                                                                             |
+| place, name or format the ticks      | `xticks`, `xticklabels`, `xtickrotate`, `xticks_format`, and the `y` ones | [Axis ticks](#axis-ticks)                                                                               |
+| overlay several bar charts           | `bar_mode`                                                                | [Bar mode](#bar-mode)                                                                                   |
+| add a figure to an existing panel    | nest `Panel` figures                                                      | [Nesting panels](#nesting-panels)                                                                       |
+| overlay horizontal bars              | `orientation` on the bar charts, the same `Panel` parameters              | [Horizontal panels](#horizontal-panels)                                                                 |
+| change the defaults of every panel   | `config.update` with the `overlay_*` settings                             | [Panel configuration](#panel-configuration)                                                             |
+| save the panel to a file             | `save_figure`                                                             | [Saving Figures](https://eriknovak.github.io/datachart/dev/how-to-guides/utility/saving/index.md) guide |
 
 The full list of parameters and per-figure options is in the [datachart.utils.Panel](https://eriknovak.github.io/datachart/dev/references/utils/#datachart.utils.Panel) reference. The look of each figure (colors, line widths, markers) is set on the chart itself through its `style` attribute; see the guide of each chart in the [Charts](https://eriknovak.github.io/datachart/dev/how-to-guides/charts/index.md) section.
 
@@ -257,6 +258,34 @@ Panel(
 ).show()
 ```
 
+### Axis ticks
+
+The panel keeps the ticks its figures were built with, and an automatic tick is not always the number a reader looks for: a log axis counts in powers of ten. `yticks` places the ticks of the left value axis and `xticks` those of the shared axis; `yticklabels` and `xticklabels` name them, `ytickrotate` and `xtickrotate` turn the labels, and `yticks_format` and `xticks_format` take a [VALUE_FORMAT](https://eriknovak.github.io/datachart/dev/references/constants/#datachart.constants.VALUE_FORMAT) or [DATE_FORMAT](https://eriknovak.github.io/datachart/dev/references/constants/#datachart.constants.DATE_FORMAT) member. Each one overrides the figures' own setting on that axis, and the panel keeps it inside a [Grid](https://eriknovak.github.io/datachart/dev/how-to-guides/utility/grid/index.md). The right value axis keeps the ticks of its figures, so set those on the chart. Labeled bars place their own ticks: there `xticks` raises a `ValueError`, while `xticklabels` renames the bars.
+
+The pollen concentration again, now on a log left axis with plain round numbers:
+
+```
+Panel(
+    [
+        {"figure": pollen, "y_axis": "left"},
+        {"figure": temperature, "y_axis": "right"},
+    ],
+    scaley=AXIS_SCALE.LOG,
+    # plain round numbers instead of powers of ten
+    yticks=[3, 10, 30, 100, 300, 1000, 3000],
+    # the month of every second point
+    xticks=list(range(0, 12, 2)),
+    xticklabels=MONTHS[::2],
+    title="Climate of Ljubljana",
+    xlabel="Month",
+    ylabel_left="Pollen (grains/m³)",
+    ylabel_right="Temperature (°C)",
+    figsize=FIG_SIZE.FULL_SHORT,
+    show_grid=SHOW_GRID.Y,
+    show_legend=True,
+).show()
+```
+
 ### Bar mode
 
 Several bar charts in one panel have to share each category somehow, and `bar_mode` says how ([BAR_MODE](https://eriknovak.github.io/datachart/dev/references/constants/#datachart.constants.BAR_MODE)): `"group"` draws the bars side by side (the default), `"stack"` stacks them so each stack is the total, `"overlay"` draws them over each other with transparency. Left unset, the panel takes the `bar_mode` of the first chart that was built with one, and falls back on the configuration when no chart set any. The example splits the precipitation into the rain and the snow of each month (the split is illustrative) and stacks them, so the bars still add up to the monthly total while the temperature line stays on its own axis:
@@ -304,7 +333,7 @@ Panel(
 
 ### Nesting panels
 
-A panel built in one place often needs one more figure in another, and rebuilding it from its parts is a chore. Panel figures nest: `Panel([Panel([f1, f2]), f3])` is equivalent to `Panel([f1, f2, f3])`, to any depth. A nested panel contributes its figures with their per-figure options intact, while the panel-level settings (title, labels, limits) always come from the outermost call; the axis scales and the `bar_mode` travel with the figures, as above. The stacked precipitation panel from the previous section, extended with the temperature:
+A panel built in one place often needs one more figure in another, and rebuilding it from its parts is a chore. Panel figures nest: `Panel([Panel([f1, f2]), f3])` is equivalent to `Panel([f1, f2, f3])`, to any depth. A nested panel contributes its figures with their per-figure options intact, while the panel-level settings (title, labels, limits, ticks) always come from the outermost call; the axis scales and the `bar_mode` travel with the figures, as above. The stacked precipitation panel from the previous section, extended with the temperature:
 
 ```
 # an existing panel...
@@ -336,7 +365,7 @@ Panel(
 
 Long category names read best on horizontal bars, and a panel follows the bars. A panel takes its orientation from the figures it holds: it is horizontal when every bar chart (and histogram) in it is horizontal, vertical otherwise, and mixing the two raises a `ValueError`. Line and scatter figures have no orientation of their own and follow the panel: in a horizontal panel their `x` runs along the categories and their `y` along the values, so the same temperature line overlays vertical and horizontal bars.
 
-The parameters keep their names but address the axes by role. The *value axis* carries the quantities (x in a horizontal panel) and the *category axis* the labels (y): `ylabel_left`, `ylabel_right`, `ymin`, `ymax`, `ymin_right`, `ymax_right`, `scaley` and `scaley_right` refer to the value axes, `xlabel`, `xmin`, `xmax` and `scalex` to the category axis. The secondary value axis sits at the top, so `"y_axis": "right"` places a figure on the top axis and the legend marks the two with `(B)` and `(T)`. Only `show_grid` keeps its literal meaning; it names the gridlines you see.
+The parameters keep their names but address the axes by role. The *value axis* carries the quantities (x in a horizontal panel) and the *category axis* the labels (y): `ylabel_left`, `ylabel_right`, `ymin`, `ymax`, `ymin_right`, `ymax_right`, `scaley`, `scaley_right` and the `ytick…` parameters refer to the value axes, `xlabel`, `xmin`, `xmax`, `scalex` and the `xtick…` parameters to the category axis. The secondary value axis sits at the top, so `"y_axis": "right"` places a figure on the top axis and the legend marks the two with `(B)` and `(T)`. Only `show_grid` keeps its literal meaning; it names the gridlines you see.
 
 ```
 from datachart.constants import ORIENTATION
