@@ -92,6 +92,7 @@ from .base import (
     _category_positions,
     _chart_column,
     _defer_fit,
+    _drawn_numbers,
     _fit_outside_legend,
     _format_value,
     _halo_effects,
@@ -1061,7 +1062,7 @@ def _span_top(
         ys = mark_spans[id(layer)][1]
     inside = np.asarray(ys)[(np.asarray(xs) >= start) & (np.asarray(xs) <= end)]
     present = _present_range(inside)
-    return None if present is None else float(present[1])
+    return None if present is None else float(_drawn_numbers(present)[1])
 
 
 def _bracket_base(
@@ -3653,7 +3654,7 @@ class Panel:
             )
             for layer in layers
         ]
-        ranges = [r for r in ranges if r is not None]
+        ranges = [_drawn_numbers(r) for r in ranges if r is not None]
         if ranges:
             low, high = min(r[0] for r in ranges), max(r[1] for r in ranges)
         else:
@@ -3673,7 +3674,7 @@ class Panel:
                     overlaps = min(end, other_end) >= max(start, other_start)
                     if overlaps and value < other_value + step:
                         value = other_value + step
-            placed.append((start, end, float(value)))
+            placed.append((start, end, float(_drawn_numbers([value])[0])))
         return placed, step
 
     def _draw_brackets(

@@ -140,6 +140,16 @@ class TestErrorDrawing(unittest.TestCase):
         ax = ScatterChart(data=[{"x": 1, "y": 10, "yerr": 2}]).axes[0]
         self.assertEqual(_ends(ax), [(1.0, 8.0), (1.0, 12.0)])
 
+    def test_a_point_missing_a_coordinate_draws_no_error(self):
+        for missing in (None, float("nan")):
+            with self.subTest(missing=missing):
+                data = [
+                    {"x": 1, "y": 10, "yerr": [1, 4]},
+                    {"x": 2, "y": missing, "yerr": 1},
+                ]
+                ax = ScatterChart(data=data).axes[0]
+                self.assertEqual(len(_bars(ax)), 2)
+
     def test_errors_draw_on_a_date_value_axis(self):
         data = [{"x": i, "y": date(2024, 1, i + 1), "yerr": [1, 2]} for i in range(3)]
         self.assertEqual(len(ScatterChart(data=data).axes), 1)
