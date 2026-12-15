@@ -28,6 +28,7 @@ from matplotlib.transforms import (
     TransformedBbox,
     TransformedPath,
 )
+import matplotlib.dates as mdates
 import matplotlib.patheffects as patheffects
 from matplotlib.legend import Legend
 from ..validate import (
@@ -1469,15 +1470,20 @@ def _yerr_distances(chart: dict, settings: dict) -> Optional[np.ndarray]:
     return None if np.isnan(errors).all() else errors
 
 
+def _drawn_numbers(values) -> np.ndarray:
+    """The numbers an axis draws the values at: a date's date number, NaN where missing."""
+
+    if axis_kind(values) != AXIS_TEMPORAL:
+        return np.asarray(values, dtype=float)
+    return np.array([np.nan if is_missing(v) else mdates.date2num(v) for v in values])
+
+
 def _error_reach(values, errors: Optional[np.ndarray]) -> Optional[tuple]:
-    """The (lows, highs) the values reach with their errors; a value alone without one.
+    """The (lows, highs) the values reach with their errors; a value alone without one."""
 
-    None without errors, and for dates, which take no number added.
-    """
-
-    if errors is None or axis_kind(values) == AXIS_TEMPORAL:
+    if errors is None:
         return None
-    values = np.asarray(values, dtype=float)
+    values = _drawn_numbers(values)
     low, high = np.where(np.isfinite(errors), errors, 0)
     return values - low, values + high
 
@@ -1532,14 +1538,15 @@ def _draw_error_bars(
     px = np.asarray(ax.xaxis.convert_units(px), dtype=float)
     py = np.asarray(ax.yaxis.convert_units(py), dtype=float)
 
-    # one patch per side that reaches anywhere
+    # one patch per side that reaches anywhere, from a point that is drawn
+    is_drawn = np.isfinite(px) & np.isfinite(py)
     ends = []
     for axis, distances in errors.items():
         if distances is None:
             continue
         along_x = _drawn_error_axis(axis, transpose) == "xerr"
         step = np.array((1.0, 0.0) if along_x else (0.0, 1.0))
-        for index in np.flatnonzero(~np.isnan(distances[0])):
+        for index in np.flatnonzero(is_drawn & ~np.isnan(distances[0])):
             point = np.array([px[index], py[index]])
             for reach in (-distances[0][index], distances[1][index]):
                 if reach == 0:

@@ -1,12 +1,14 @@
 """Tests for pairwise comparison brackets (ADR 0059): `brackets` on the reference seam."""
 
 import unittest
+from datetime import date
 
 import matplotlib
 
 matplotlib.use("Agg")
 import matplotlib.pyplot as plt
 import pytest
+from matplotlib.dates import date2num
 
 from datachart import typings
 from datachart.charts import (
@@ -551,6 +553,26 @@ class TestEndpoints(unittest.TestCase):
                 figure = chart(points, brackets={"from": 0, "to": 2})
                 (line,) = bracket_lines(figure.axes[0])
                 self.assertGreater(value_of(line), 6)
+
+    def test_a_bracket_clears_dates_on_the_value_axis(self):
+        days = [{"x": i, "y": date(2024, 1, day)} for i, day in enumerate((1, 9, 5))]
+        for chart in (LineChart, ScatterChart):
+            with self.subTest(chart=chart.__name__):
+                figure = chart(days, brackets={"from": 0, "to": 2})
+                (line,) = bracket_lines(figure.axes[0])
+                self.assertGreater(value_of(line), date2num(date(2024, 1, 9)))
+
+    def test_a_bracket_clears_errors_in_days_on_a_date_axis(self):
+        days = [{"x": i, "y": date(2024, 1, i + 1), "yerr": [1, 4]} for i in range(3)]
+        figure = ScatterChart(days, brackets={"from": 0, "to": 2})
+        (line,) = bracket_lines(figure.axes[0])
+        self.assertGreater(value_of(line), date2num(date(2024, 1, 7)))
+
+    def test_a_bracket_sits_at_its_own_date(self):
+        days = [{"x": i, "y": date(2024, 1, i + 1)} for i in range(3)]
+        bracket = {"from": 0, "to": 2, "y": date(2024, 1, 8)}
+        (line,) = bracket_lines(LineChart(days, brackets=bracket).axes[0])
+        self.assertEqual(value_of(line), date2num(date(2024, 1, 8)))
 
     def test_a_swarm_plot_resolves_its_labels(self):
         figure = SwarmPlot(data=EVEN, brackets={"from": "B", "to": "D"})

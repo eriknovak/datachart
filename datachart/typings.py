@@ -1709,7 +1709,7 @@ BracketSettingAttrs = TypedDict(
         "from": Union[str, int, float],
         "to": Union[str, int, float],
         "text": Union[str, None],
-        "y": Union[int, float, None],
+        "y": Union[int, float, date, datetime, None],
         "style": Union[BracketStyleAttrs, None],
     },
     total=False,
@@ -1728,7 +1728,7 @@ Attributes:
     from (Union[str, int, float]): The category the bracket starts at: its label, or a position on the category axis.
     to (Union[str, int, float]): The category the bracket ends at: its label, or a position on the category axis.
     text (Union[str, None]): The text drawn beyond the span, such as a p-value.
-    y (Union[int, float, None]): The value-axis position of the bracket line; on a horizontal chart, the x position.
+    y (Union[int, float, date, datetime, None]): The value-axis position of the bracket line; on a horizontal chart, the x position.
     style (Union[BracketStyleAttrs, None]): The bracket style attributes.
 
 """
