@@ -166,8 +166,9 @@ def Histogram(
         subtitle: The subtitle(s) for individual charts. Used as legend labels.
         emphasis: The emphasis role(s) for individual charts, aligned like
             `style`: "background" mutes a chart (theme muted color, lowered
-            alpha, behind the others, no legend entry), "highlight" bolds
-            it and brings it to the front, None leaves it unchanged. When
+            alpha, behind the others, no legend entry unless `legend` sets
+            `show_muted`), "highlight" bolds it and brings it to the front,
+            None leaves it unchanged. When
             any chart carries a role, the histograms draw individually
             overlaid instead of stacked.
         emphasis_rule: A rule that highlights the histograms matching it and mutes the
@@ -183,8 +184,8 @@ def Histogram(
         ymin: The minimum y-axis value.
         ymax: The maximum y-axis value.
         show_legend: Whether to show the legend.
-        legend: The per-figure legend setting: title, location, column count
-            and alignment; each field falls back to the theme. See
+        legend: The per-figure legend setting: title, location, column count,
+            alignment and `show_muted`; each field falls back to the theme. See
             [`LegendSettingAttrs`][datachart.typings.LegendSettingAttrs].
         show_grid: Which grid lines to show (e.g., "both", "x", "y");
             `False` draws none.

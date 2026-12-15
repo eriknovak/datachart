@@ -129,8 +129,8 @@ def NetworkChart(
             [`VALUE_FORMAT.DEFAULT`][datachart.constants.VALUE_FORMAT]) or any
             `"{x:.1f}"`, `"{:.1f}%"`, or `"%g"` style string.
         show_legend: Whether to list the node groups in a legend.
-        legend: The per-figure legend setting: title, location, column count
-            and alignment; each field falls back to the theme. See
+        legend: The per-figure legend setting: title, location, column count,
+            alignment and `show_muted`; each field falls back to the theme. See
             [`LegendSettingAttrs`][datachart.typings.LegendSettingAttrs].
         title: The title of the chart.
         description: Quieter text under the title, for the measure and

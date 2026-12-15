@@ -160,8 +160,8 @@ def GanttChart(
         show_legend: Whether to show the legend of the task groups. Defaults
             to on when any task carries a `group` and the group headers are
             off.
-        legend: The per-figure legend setting: title, location, column count
-            and alignment; each field falls back to the theme. See
+        legend: The per-figure legend setting: title, location, column count,
+            alignment and `show_muted`; each field falls back to the theme. See
             [`LegendSettingAttrs`][datachart.typings.LegendSettingAttrs].
         show_grid: Which grid lines to show ("both", "x", "y"); `False`
             draws none. See [`SHOW_GRID`][datachart.constants.SHOW_GRID].

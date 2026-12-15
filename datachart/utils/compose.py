@@ -335,9 +335,10 @@ def Panel(
             - "legend_label": Custom legend label (overrides chart subtitle)
             - "emphasis": "background" or "highlight" role for every layer of
               this figure. Background layers are muted (theme muted color,
-              lowered alpha, behind the others) and excluded from the legend;
-              highlight layers are bolded and brought to the front among the
-              data layers. A nested panel's figures keep their own roles.
+              lowered alpha, behind the others) and left out of the legend
+              unless `legend` sets `show_muted`; highlight layers are bolded
+              and brought to the front among the data layers. A nested
+              panel's figures keep their own roles.
         title: Title for the combined chart.
         description: Quieter text under the title, for the measure and
             unit, wrapped to the width the layout gives the plot; it takes
@@ -349,8 +350,10 @@ def Panel(
         ylabel_right: Label for the secondary value axis (if using dual axes).
         figsize: Size of the figure (width, height) in inches.
         show_legend: Whether to show the legend.
-        legend: The per-figure legend setting: title, location, column count
-            and alignment; each field falls back to the theme. See
+        legend: The per-figure legend setting: title, location, column count,
+            alignment and `show_muted`; each field falls back to the theme.
+            Its `show_muted` decides for every composed figure, and lists
+            muted series last. See
             [`LegendSettingAttrs`][datachart.typings.LegendSettingAttrs].
         show_grid: Which grid lines to show ("x", "y", "both", or None);
             `False` draws none. These name the matplotlib axes literally.
@@ -913,11 +916,14 @@ def Grid(
         show_legend: Whether to show one legend for the whole grid. It
             gathers the entries of every top-level cell and lists each label
             once, in order of first appearance. A cell's own legend stays.
-        legend: The per-figure legend setting: title, location, column count
-            and alignment; each field falls back to the theme. The location
+        legend: The per-figure legend setting: title, location, column count,
+            alignment and `show_muted`; each field falls back to the theme. The location
             picks the grid edge the legend sits on: an outside location its
             edge, `"upper center"` the top, `"lower center"` the bottom,
-            `"center left"` the left, and any other the right. See
+            `"center left"` the left, and any other the right. A set
+            `show_muted` decides for every cell; unset, each cell keeps its
+            own. In the grid legend a label drawn unmuted in any cell keys in
+            its color, and labels muted in every cell come last. See
             [`LegendSettingAttrs`][datachart.typings.LegendSettingAttrs].
         show_grid: Which grid lines every cell shows (e.g., "both", "x", "y");
             `False` draws none. Default: each cell's own.
