@@ -157,7 +157,8 @@ def RadialChart(
             rings only, "both" both, `False` neither. Left unset, spokes and
             rings are both drawn and the theme's own choice is the one drawn
             in the faint grid color; the other stays a darker grey.
-        show_yerr: Whether to show the radial error band (line visual).
+        show_yerr: Whether to show the radial error: a band (line visual) or
+            error bars (bar visual).
         show_area: Whether to fill the area inside the line (line visual).
         show_values: Whether to write each mark's value at its tip, rotated
             along the spoke.
@@ -219,6 +220,9 @@ def RadialChart(
         x: The key name in data for the histogram observations (default: "x").
         y: The key name in data for radial values (default: "y").
         yerr: The key name in data for radial error values (default: "yerr").
+            The value is a distance from `y`: one number reaches the same
+            distance both ways, a `(low, high)` pair reaches `low` inwards and
+            `high` outwards. A record without the key draws none.
 
     Returns:
         The figure containing the radial chart.

@@ -1880,14 +1880,16 @@ class LineRecordAttrs(TypedDict):
     Attributes:
         x (Union[int, float]): The x-axis value.
         y (Union[int, float]): The y-axis value.
-        yerr (Optional[Union[int, float]]): The y-axis error value.
+        yerr (Optional[Union[float, Tuple[float, float]]]): The y-axis error, as a
+            distance from `y`: one number reaches the same distance both ways,
+            a `(low, high)` pair reaches `low` below and `high` above.
 
     """
 
     # the default attributes, could be anything
     x: Union[int, float]
     y: Union[int, float]
-    yerr: NotRequired[Optional[Union[int, float]]]
+    yerr: NotRequired[Optional[Union[float, Tuple[float, float]]]]
 
 
 # ================================================
@@ -2075,7 +2077,9 @@ class BarRecordAttrs(TypedDict):
     Attributes:
         label (str): The label.
         y (Union[int, float]): The y-axis value.
-        yerr (Optional[Union[int, float]]): The y-axis error value.
+        yerr (Optional[Union[float, Tuple[float, float]]]): The y-axis error, as a
+            distance from `y`: one number reaches the same distance both ways,
+            a `(low, high)` pair reaches `low` below and `high` above.
         emphasis (Optional[Union[EMPHASIS, str]]): The bar's own emphasis role
             ("background" or "highlight"); wins over the chart's `emphasis_rule`.
 
@@ -2084,7 +2088,7 @@ class BarRecordAttrs(TypedDict):
     # the default attributes, could be anything
     label: str
     y: Union[int, float]
-    yerr: NotRequired[Optional[Union[int, float]]]
+    yerr: NotRequired[Optional[Union[float, Tuple[float, float]]]]
     emphasis: NotRequired[Optional[Union[EMPHASIS, str]]]
 
 
@@ -2608,7 +2612,10 @@ class RadialRecordAttrs(TypedDict):
     Attributes:
         label (str): The category label (line, bar, and scatter visuals).
         y (Union[int, float]): The radial value (line, bar, and scatter visuals).
-        yerr (Optional[Union[int, float]]): The radial error value.
+        yerr (Optional[Union[float, Tuple[float, float]]]): The radial error, as a
+            distance from `y`: one number reaches the same distance both ways,
+            a `(low, high)` pair reaches `low` inwards and `high` outwards
+            (line and bar visuals).
         x (Optional[Union[int, float]]): The angular observation in degrees (histogram visual).
         emphasis (Optional[Union[EMPHASIS, str]]): The bar's own emphasis role
             ("background" or "highlight"); wins over the chart's `emphasis_rule`
@@ -2618,5 +2625,5 @@ class RadialRecordAttrs(TypedDict):
 
     label: str
     y: Union[int, float]
-    yerr: NotRequired[Optional[Union[int, float]]]
+    yerr: NotRequired[Optional[Union[float, Tuple[float, float]]]]
     x: NotRequired[Optional[Union[int, float]]]

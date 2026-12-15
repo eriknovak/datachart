@@ -255,6 +255,9 @@ def BarChart(
         label: The key name in data for label values (default: "label").
         y: The key name in data for y-axis values (default: "y").
         yerr: The key name in data for y-axis error values (default: "yerr").
+            The value is a distance from `y`: one number reaches the same
+            distance both ways, a `(low, high)` pair reaches `low` below and
+            `high` above. A record without the key draws no error bar.
 
     Returns:
         The figure containing the bar chart.
