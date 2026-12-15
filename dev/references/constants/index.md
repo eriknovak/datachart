@@ -97,6 +97,7 @@ Each class and what reads it: a chart parameter, a style attribute, or the confi
 | `NETWORK_LABEL_POSITION`   | label_position of NetworkChart; the chart_default_network_label_position config attribute.     |
 | `SCATTER_MATRIX_DIAGONAL`  | diagonal of ScatterMatrix.                                                                     |
 | `REGRESSION_MODE`          | regression_mode of ScatterChart.                                                               |
+| `SCATTER_PARETO_FRONT`     | pareto_front of ScatterChart.                                                                  |
 | `BASEMAP_FEATURE`          | data of BasemapChart; the feature of its geometry.                                             |
 | `BASEMAP_RESOLUTION`       | resolution of BasemapChart.                                                                    |
 
@@ -135,7 +136,7 @@ Which constants the parameters of each chart accept, by chart family. A constant
 
 | Chart                                                                                                                         | Chart-specific                                                                                                                   | Shared                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                   |
 | ----------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| [ScatterChart](https://eriknovak.github.io/datachart/dev/references/charts/scatterchart/#datachart.charts.ScatterChart)       | [`REGRESSION_MODE`](#datachart.constants.REGRESSION_MODE)                                                                        | [`FIG_SIZE`](#datachart.constants.FIG_SIZE), [`EMPHASIS`](#datachart.constants.EMPHASIS), [`LEGEND_ALIGN`](#datachart.constants.LEGEND_ALIGN), [`LEGEND_LOCATION`](#datachart.constants.LEGEND_LOCATION), [`COLOR_NORM`](#datachart.constants.COLOR_NORM), [`ORIENTATION`](#datachart.constants.ORIENTATION), [`VALUE_FORMAT`](#datachart.constants.VALUE_FORMAT), [`DATE_FORMAT`](#datachart.constants.DATE_FORMAT), [`SHOW_GRID`](#datachart.constants.SHOW_GRID), [`AXIS_SCALE`](#datachart.constants.AXIS_SCALE), [`ASPECT_RATIO`](#datachart.constants.ASPECT_RATIO), [`COLORBAR_LOCATION`](#datachart.constants.COLORBAR_LOCATION) |
+| [ScatterChart](https://eriknovak.github.io/datachart/dev/references/charts/scatterchart/#datachart.charts.ScatterChart)       | [`REGRESSION_MODE`](#datachart.constants.REGRESSION_MODE), [`SCATTER_PARETO_FRONT`](#datachart.constants.SCATTER_PARETO_FRONT)   | [`FIG_SIZE`](#datachart.constants.FIG_SIZE), [`EMPHASIS`](#datachart.constants.EMPHASIS), [`LEGEND_ALIGN`](#datachart.constants.LEGEND_ALIGN), [`LEGEND_LOCATION`](#datachart.constants.LEGEND_LOCATION), [`COLOR_NORM`](#datachart.constants.COLOR_NORM), [`ORIENTATION`](#datachart.constants.ORIENTATION), [`VALUE_FORMAT`](#datachart.constants.VALUE_FORMAT), [`DATE_FORMAT`](#datachart.constants.DATE_FORMAT), [`SHOW_GRID`](#datachart.constants.SHOW_GRID), [`AXIS_SCALE`](#datachart.constants.AXIS_SCALE), [`ASPECT_RATIO`](#datachart.constants.ASPECT_RATIO), [`COLORBAR_LOCATION`](#datachart.constants.COLORBAR_LOCATION) |
 | [Heatmap](https://eriknovak.github.io/datachart/dev/references/charts/heatmap/#datachart.charts.Heatmap)                      | [`HEATMAP_ORDER`](#datachart.constants.HEATMAP_ORDER)                                                                            | [`FIG_SIZE`](#datachart.constants.FIG_SIZE), [`LEGEND_ALIGN`](#datachart.constants.LEGEND_ALIGN), [`LEGEND_LOCATION`](#datachart.constants.LEGEND_LOCATION), [`COLOR_NORM`](#datachart.constants.COLOR_NORM), [`ORIENTATION`](#datachart.constants.ORIENTATION), [`VALUE_FORMAT`](#datachart.constants.VALUE_FORMAT), [`DATE_FORMAT`](#datachart.constants.DATE_FORMAT), [`SHOW_GRID`](#datachart.constants.SHOW_GRID), [`ASPECT_RATIO`](#datachart.constants.ASPECT_RATIO), [`COLORBAR_LOCATION`](#datachart.constants.COLORBAR_LOCATION)                                                                                               |
 | [ContourChart](https://eriknovak.github.io/datachart/dev/references/charts/contourchart/#datachart.charts.ContourChart)       | [`CONTOUR_LEVELS`](#datachart.constants.CONTOUR_LEVELS)                                                                          | [`FIG_SIZE`](#datachart.constants.FIG_SIZE), [`EMPHASIS`](#datachart.constants.EMPHASIS), [`LEGEND_ALIGN`](#datachart.constants.LEGEND_ALIGN), [`LEGEND_LOCATION`](#datachart.constants.LEGEND_LOCATION), [`COLOR_NORM`](#datachart.constants.COLOR_NORM), [`ORIENTATION`](#datachart.constants.ORIENTATION), [`VALUE_FORMAT`](#datachart.constants.VALUE_FORMAT), [`DATE_FORMAT`](#datachart.constants.DATE_FORMAT), [`SHOW_GRID`](#datachart.constants.SHOW_GRID), [`AXIS_SCALE`](#datachart.constants.AXIS_SCALE), [`ASPECT_RATIO`](#datachart.constants.ASPECT_RATIO), [`COLORBAR_LOCATION`](#datachart.constants.COLORBAR_LOCATION) |
 | [HexbinChart](https://eriknovak.github.io/datachart/dev/references/charts/hexbinchart/#datachart.charts.HexbinChart)          | [`HEXBIN_REDUCE`](#datachart.constants.HEXBIN_REDUCE)                                                                            | [`FIG_SIZE`](#datachart.constants.FIG_SIZE), [`LEGEND_ALIGN`](#datachart.constants.LEGEND_ALIGN), [`LEGEND_LOCATION`](#datachart.constants.LEGEND_LOCATION), [`COLOR_NORM`](#datachart.constants.COLOR_NORM), [`ORIENTATION`](#datachart.constants.ORIENTATION), [`VALUE_FORMAT`](#datachart.constants.VALUE_FORMAT), [`DATE_FORMAT`](#datachart.constants.DATE_FORMAT), [`SHOW_GRID`](#datachart.constants.SHOW_GRID), [`AXIS_SCALE`](#datachart.constants.AXIS_SCALE), [`ASPECT_RATIO`](#datachart.constants.ASPECT_RATIO), [`COLORBAR_LOCATION`](#datachart.constants.COLORBAR_LOCATION)                                              |
@@ -1487,6 +1488,31 @@ Examples:
 | `DEFAULT` | The default mode. Same as REGRESSION_MODE.OVERALL. **TYPE:** `str`                                                                                      |
 | `OVERALL` | One fit over every drawn point. Equals to "overall". **TYPE:** `str`                                                                                    |
 | `GROUP`   | One fit per hue group, drawn in the group's color; without a hue column, or with a numeric one, the same as OVERALL. Equals to "group". **TYPE:** `str` |
+
+### datachart.constants.SCATTER_PARETO_FRONT
+
+Bases: `Domain`
+
+The supported scatter chart Pareto front directions.
+
+Passed as the `pareto_front` setting of the scatter chart: which direction is better on each axis. The front joins the points no other point is at least as good as on both axes and strictly better than on one.
+
+Examples:
+
+```
+>>> from datachart.constants import SCATTER_PARETO_FRONT
+>>> SCATTER_PARETO_FRONT.MIN_X_MAX_Y
+"min_x_max_y"
+```
+
+| ATTRIBUTE     | DESCRIPTION                                                                                               |
+| ------------- | --------------------------------------------------------------------------------------------------------- |
+| `DEFAULT`     | The default front: none is drawn. Same as SCATTER_PARETO_FRONT.NONE. **TYPE:** `None`                     |
+| `NONE`        | No front. Equals to None. **TYPE:** `None`                                                                |
+| `MIN_X_MAX_Y` | Lower x and higher y are better, e.g. accuracy against latency. Equals to "min_x_max_y". **TYPE:** `str`  |
+| `MAX_X_MAX_Y` | Higher x and higher y are better, e.g. precision against recall. Equals to "max_x_max_y". **TYPE:** `str` |
+| `MIN_X_MIN_Y` | Lower x and lower y are better, e.g. error against cost. Equals to "min_x_min_y". **TYPE:** `str`         |
+| `MAX_X_MIN_Y` | Higher x and lower y are better, e.g. error against throughput. Equals to "max_x_min_y". **TYPE:** `str`  |
 
 ### datachart.constants.HEATMAP_ORDER
 

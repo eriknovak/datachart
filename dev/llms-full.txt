@@ -11660,6 +11660,7 @@ Every customization is either a keyword argument of `ScatterChart` or a `plot_sc
 | name some or all of the points                | `annotation`, the `"annotation"` key of a data point            | [Point annotations](#point-annotations)                                                                 |
 | print the value beside each point             | `show_values`, `value_format`, `value_step`                     | [Value labels](#value-labels)                                                                           |
 | show the uncertainty of each point            | `xerr`, `yerr`, `show_xerr`, `show_yerr`                        | [Error bars](#error-bars)                                                                               |
+| draw the Pareto front                         | `pareto_front`                                                  | [Pareto front](#pareto-front)                                                                           |
 | fit a trend line and measure the correlation  | `show_regression`, `show_ci`, `ci_level`, `show_correlation`    | [Regression line](#regression-line)                                                                     |
 | fit one trend line per hue group              | `regression_mode`                                               | [Regression per group](#regression-per-group)                                                           |
 | keep one unit the same length on both axes    | `aspect_ratio`                                                  | [Aspect ratio](#aspect-ratio)                                                                           |
@@ -11680,6 +11681,7 @@ The parameters that accept a constant, with the class in [datachart.constants](h
 | Parameter                                                       | Constant                                                                                                                                                                                                                                                                                                                                                           |
 | --------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
 | `regression_mode`                                               | [`REGRESSION_MODE`](https://eriknovak.github.io/datachart/dev/references/constants/#datachart.constants.REGRESSION_MODE)                                                                                                                                                                                                                                           |
+| `pareto_front`                                                  | [`SCATTER_PARETO_FRONT`](https://eriknovak.github.io/datachart/dev/references/constants/#datachart.constants.SCATTER_PARETO_FRONT)                                                                                                                                                                                                                                 |
 | `xticks_format`                                                 | [`VALUE_FORMAT`](https://eriknovak.github.io/datachart/dev/references/constants/#datachart.constants.VALUE_FORMAT), [`DATE_FORMAT`](https://eriknovak.github.io/datachart/dev/references/constants/#datachart.constants.DATE_FORMAT)                                                                                                                               |
 | `emphasis`                                                      | [`EMPHASIS`](https://eriknovak.github.io/datachart/dev/references/constants/#datachart.constants.EMPHASIS)                                                                                                                                                                                                                                                         |
 | `figsize`                                                       | [`FIG_SIZE`](https://eriknovak.github.io/datachart/dev/references/constants/#datachart.constants.FIG_SIZE)                                                                                                                                                                                                                                                         |
@@ -11957,6 +11959,35 @@ ScatterChart(
     show_grid=SHOW_GRID.BOTH,
 ).show()
 ```
+
+### Pareto front
+
+Which checkpoint should you deploy? None is best at everything: a slower one is usually more accurate. But some are never worth picking, because another checkpoint is both faster and more accurate. The ones left over form the Pareto front: the points no other point beats on both axes. `pareto_front` names the better direction of each axis, from [SCATTER_PARETO_FRONT](https://eriknovak.github.io/datachart/dev/references/constants/#datachart.constants.SCATTER_PARETO_FRONT), and the chart finds those points and joins them with a step line. Latency is better low and accuracy better high, so the direction here is `SCATTER_PARETO_FRONT.MIN_X_MAX_Y`.
+
+`candidates`, defined in a hidden cell, holds the eight checkpoints from above and five illustrative pruned ones, with the group of each under `family`. One front covers both families, so a checkpoint is on the line only when nothing in the whole chart beats it. Four full checkpoints fall below it: for each of them, another checkpoint is both faster and more accurate.
+
+```
+from datachart.constants import SCATTER_PARETO_FRONT
+
+ScatterChart(
+    # every point carries an "annotation" key
+    data=candidates,
+    hue="family",
+    # lower latency and higher accuracy are better
+    pareto_front=SCATTER_PARETO_FRONT.MIN_X_MAX_Y,
+    # room for the last step
+    xmax=80,
+    title="Accuracy and latency of thirteen checkpoints",
+    xlabel="Inference latency (ms)",
+    ylabel="Accuracy (%)",
+    figsize=FIG_SIZE.FULL_MEDIUM,
+    show_grid=SHOW_GRID.BOTH,
+    # name the families and the front
+    show_legend=True,
+).show()
+```
+
+The line runs under the markers in the theme's diagonal reference line style, and the area on its far side is what the front beats. It works the same on a log axis. The front does not change the points themselves: to make the ones on it stand out, give the others an `emphasis` of `"background"`; a muted point still counts toward the front.
 
 ### Regression line
 
@@ -12441,9 +12472,9 @@ ScatterChart(
 ).show()
 ```
 
-### Example 3: Did the Final Sweep Beat the Search? (Emphasis, a Frontier Line with Panel, and a Note)
+### Example 3: Did the Final Sweep Beat the Search? (Emphasis, a Best-So-Far Line with Panel, and a Note)
 
-`tuning_runs` holds two sets of illustrative hyperparameter tuning runs, each run a point of training time in minutes against validation accuracy in percent: 150 runs of a broad random search and the 12 runs of a final, narrowed-down sweep, both drawn from seeded random generators. The question is whether the sweep found anything the search had not. `emphasis` mutes the search into a background cloud and highlights the sweep. `search_frontier` holds the best accuracy the search reached within each training time, drawn as a dashed [LineChart](https://eriknovak.github.io/datachart/dev/how-to-guides/charts/linechart/index.md) that runs flat to the longest run, and [Panel](https://eriknovak.github.io/datachart/dev/how-to-guides/utility/panel/index.md) puts the frontier over the runs in one axes; a note points at the best run of the sweep, above the frontier.
+`tuning_runs` holds two sets of illustrative hyperparameter tuning runs, each run a point of training time in minutes against validation accuracy in percent: 150 runs of a broad random search and the 12 runs of a final, narrowed-down sweep, both drawn from seeded random generators. The question is whether the sweep found anything the search had not. `emphasis` mutes the search into a background cloud and highlights the sweep. `search_best` holds the best accuracy the search reached within each training time, drawn as a dashed [LineChart](https://eriknovak.github.io/datachart/dev/how-to-guides/charts/linechart/index.md) that runs flat to the longest run, and [Panel](https://eriknovak.github.io/datachart/dev/how-to-guides/utility/panel/index.md) puts the line over the runs in one axes; a note points at the best run of the sweep, above the line.
 
 ```
 from datachart.charts import LineChart
@@ -12463,14 +12494,14 @@ runs = ScatterChart(
         "target": (BEST_SWEEP["x"], BEST_SWEEP["y"]),
     },
 )
-frontier = LineChart(
-    data=search_frontier,
+search_line = LineChart(
+    data=search_best,
     subtitle="best of the search so far",
     style={"plot_line_color": "#6c757d", "plot_line_style": LINE_STYLE.DASHED},
 )
 
 Panel(
-    [runs, frontier],
+    [runs, search_line],
     title="Validation accuracy of the tuning runs",
     xlabel="Training time (minutes)",
     ylabel_left="Validation accuracy (%)",
@@ -28055,6 +28086,7 @@ ScatterChart(
     ci_level: float | None = None,
     show_correlation: bool | None = None,
     regression_mode: REGRESSION_MODE | str | None = None,
+    pareto_front: SCATTER_PARETO_FRONT | str | None = None,
     show_values: bool | None = None,
     value_format: VALUE_FORMAT | str | None = None,
     value_step: int | None = None,
@@ -28240,6 +28272,17 @@ Examples:
 ...     show_correlation=True
 ... )
 >>>
+>>> # Quality against cost, with the Pareto front
+>>> figure = ScatterChart(
+...     data=[
+...         {"x": 12, "y": 0.71},
+...         {"x": 40, "y": 0.69},
+...         {"x": 95, "y": 0.83}
+...     ],
+...     pareto_front="min_x_max_y",
+...     show_legend=True
+... )
+>>>
 >>> # Scatter with an annotation beside each point
 >>> figure = ScatterChart(
 ...     data=[
@@ -28277,6 +28320,7 @@ Examples:
 | `ci_level`         | The confidence interval level (default 0.95). **TYPE:** \`float                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                            |
 | `show_correlation` | Whether to print the Pearson correlation coefficient (r-value) as a correlation readout, in the corner of the axes with the fewest markers under it (the top left one on ties). **TYPE:** \`bool                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                           |
 | `regression_mode`  | Which points the regression line and the correlation readout are computed over. See REGRESSION_MODE: "overall" (default) fits every point at once; "group" fits each hue group on its own, drawing its line, band and correlation readout in the group's color (the muted color for a group whose points are all muted), so a trend the groups share is not hidden by the pooled one (Simpson's paradox). The readouts stack in the legend's order, each led by its group's name. A group with fewer than two points with finite x and y draws no fit, and one whose x or y holds a single value prints no readout. Without hue, or with a numeric one, "group" is "overall"; without show_regression or show_correlation, it has no effect. **TYPE:** \`REGRESSION_MODE                                                                   |
+| `pareto_front`     | Which direction is better on each axis, to draw the Pareto front: the points no other point is at least as good as on both axes and strictly better than on one. See SCATTER_PARETO_FRONT, e.g. "min_x_max_y" for quality against cost; None (default) draws none. The front is a step line under the markers, in the theme's diagonal reference line style, with the legend entry "Pareto front". One front covers every hue group and every series on the axes that asks for the same direction, muted points included; with subplots=True each subplot draws its own. A point with a missing or non-finite x or y, or a missing size, is left out. A front of one point draws no line. **TYPE:** \`SCATTER_PARETO_FRONT                                                                                                                 |
 | `show_values`      | Whether to print each point's y value beside it. Cannot be combined with annotation: a point carries its annotation or its value. **TYPE:** \`bool                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                         |
 | `value_format`     | Format string for the value labels: a VALUE_FORMAT constant or any "{x:.1f}", "{:.1f}%", or "%g" style string. **TYPE:** \`VALUE_FORMAT                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                    |
 | `value_step`       | Label every Nth point (1 labels all of them). Defaults to the smallest step that keeps neighbouring labels apart. **TYPE:** \`int                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                          |
@@ -28373,6 +28417,7 @@ The parameters that accept a constant, with the class in [datachart.constants](h
 | Parameter                                                       | Constant                                                                                                                                                                                                                                                                                                                                                           |
 | --------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
 | `regression_mode`                                               | [`REGRESSION_MODE`](https://eriknovak.github.io/datachart/dev/references/constants/#datachart.constants.REGRESSION_MODE)                                                                                                                                                                                                                                           |
+| `pareto_front`                                                  | [`SCATTER_PARETO_FRONT`](https://eriknovak.github.io/datachart/dev/references/constants/#datachart.constants.SCATTER_PARETO_FRONT)                                                                                                                                                                                                                                 |
 | `xticks_format`                                                 | [`VALUE_FORMAT`](https://eriknovak.github.io/datachart/dev/references/constants/#datachart.constants.VALUE_FORMAT), [`DATE_FORMAT`](https://eriknovak.github.io/datachart/dev/references/constants/#datachart.constants.DATE_FORMAT)                                                                                                                               |
 | `emphasis`                                                      | [`EMPHASIS`](https://eriknovak.github.io/datachart/dev/references/constants/#datachart.constants.EMPHASIS)                                                                                                                                                                                                                                                         |
 | `figsize`                                                       | [`FIG_SIZE`](https://eriknovak.github.io/datachart/dev/references/constants/#datachart.constants.FIG_SIZE)                                                                                                                                                                                                                                                         |
@@ -33031,6 +33076,7 @@ Each class and what reads it: a chart parameter, a style attribute, or the confi
 | `NETWORK_LABEL_POSITION`   | label_position of NetworkChart; the chart_default_network_label_position config attribute.     |
 | `SCATTER_MATRIX_DIAGONAL`  | diagonal of ScatterMatrix.                                                                     |
 | `REGRESSION_MODE`          | regression_mode of ScatterChart.                                                               |
+| `SCATTER_PARETO_FRONT`     | pareto_front of ScatterChart.                                                                  |
 | `BASEMAP_FEATURE`          | data of BasemapChart; the feature of its geometry.                                             |
 | `BASEMAP_RESOLUTION`       | resolution of BasemapChart.                                                                    |
 
@@ -33069,7 +33115,7 @@ Which constants the parameters of each chart accept, by chart family. A constant
 
 | Chart                                                                                                                         | Chart-specific                                                                                                                   | Shared                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                   |
 | ----------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| [ScatterChart](https://eriknovak.github.io/datachart/dev/references/charts/scatterchart/#datachart.charts.ScatterChart)       | [`REGRESSION_MODE`](#datachart.constants.REGRESSION_MODE)                                                                        | [`FIG_SIZE`](#datachart.constants.FIG_SIZE), [`EMPHASIS`](#datachart.constants.EMPHASIS), [`LEGEND_ALIGN`](#datachart.constants.LEGEND_ALIGN), [`LEGEND_LOCATION`](#datachart.constants.LEGEND_LOCATION), [`COLOR_NORM`](#datachart.constants.COLOR_NORM), [`ORIENTATION`](#datachart.constants.ORIENTATION), [`VALUE_FORMAT`](#datachart.constants.VALUE_FORMAT), [`DATE_FORMAT`](#datachart.constants.DATE_FORMAT), [`SHOW_GRID`](#datachart.constants.SHOW_GRID), [`AXIS_SCALE`](#datachart.constants.AXIS_SCALE), [`ASPECT_RATIO`](#datachart.constants.ASPECT_RATIO), [`COLORBAR_LOCATION`](#datachart.constants.COLORBAR_LOCATION) |
+| [ScatterChart](https://eriknovak.github.io/datachart/dev/references/charts/scatterchart/#datachart.charts.ScatterChart)       | [`REGRESSION_MODE`](#datachart.constants.REGRESSION_MODE), [`SCATTER_PARETO_FRONT`](#datachart.constants.SCATTER_PARETO_FRONT)   | [`FIG_SIZE`](#datachart.constants.FIG_SIZE), [`EMPHASIS`](#datachart.constants.EMPHASIS), [`LEGEND_ALIGN`](#datachart.constants.LEGEND_ALIGN), [`LEGEND_LOCATION`](#datachart.constants.LEGEND_LOCATION), [`COLOR_NORM`](#datachart.constants.COLOR_NORM), [`ORIENTATION`](#datachart.constants.ORIENTATION), [`VALUE_FORMAT`](#datachart.constants.VALUE_FORMAT), [`DATE_FORMAT`](#datachart.constants.DATE_FORMAT), [`SHOW_GRID`](#datachart.constants.SHOW_GRID), [`AXIS_SCALE`](#datachart.constants.AXIS_SCALE), [`ASPECT_RATIO`](#datachart.constants.ASPECT_RATIO), [`COLORBAR_LOCATION`](#datachart.constants.COLORBAR_LOCATION) |
 | [Heatmap](https://eriknovak.github.io/datachart/dev/references/charts/heatmap/#datachart.charts.Heatmap)                      | [`HEATMAP_ORDER`](#datachart.constants.HEATMAP_ORDER)                                                                            | [`FIG_SIZE`](#datachart.constants.FIG_SIZE), [`LEGEND_ALIGN`](#datachart.constants.LEGEND_ALIGN), [`LEGEND_LOCATION`](#datachart.constants.LEGEND_LOCATION), [`COLOR_NORM`](#datachart.constants.COLOR_NORM), [`ORIENTATION`](#datachart.constants.ORIENTATION), [`VALUE_FORMAT`](#datachart.constants.VALUE_FORMAT), [`DATE_FORMAT`](#datachart.constants.DATE_FORMAT), [`SHOW_GRID`](#datachart.constants.SHOW_GRID), [`ASPECT_RATIO`](#datachart.constants.ASPECT_RATIO), [`COLORBAR_LOCATION`](#datachart.constants.COLORBAR_LOCATION)                                                                                               |
 | [ContourChart](https://eriknovak.github.io/datachart/dev/references/charts/contourchart/#datachart.charts.ContourChart)       | [`CONTOUR_LEVELS`](#datachart.constants.CONTOUR_LEVELS)                                                                          | [`FIG_SIZE`](#datachart.constants.FIG_SIZE), [`EMPHASIS`](#datachart.constants.EMPHASIS), [`LEGEND_ALIGN`](#datachart.constants.LEGEND_ALIGN), [`LEGEND_LOCATION`](#datachart.constants.LEGEND_LOCATION), [`COLOR_NORM`](#datachart.constants.COLOR_NORM), [`ORIENTATION`](#datachart.constants.ORIENTATION), [`VALUE_FORMAT`](#datachart.constants.VALUE_FORMAT), [`DATE_FORMAT`](#datachart.constants.DATE_FORMAT), [`SHOW_GRID`](#datachart.constants.SHOW_GRID), [`AXIS_SCALE`](#datachart.constants.AXIS_SCALE), [`ASPECT_RATIO`](#datachart.constants.ASPECT_RATIO), [`COLORBAR_LOCATION`](#datachart.constants.COLORBAR_LOCATION) |
 | [HexbinChart](https://eriknovak.github.io/datachart/dev/references/charts/hexbinchart/#datachart.charts.HexbinChart)          | [`HEXBIN_REDUCE`](#datachart.constants.HEXBIN_REDUCE)                                                                            | [`FIG_SIZE`](#datachart.constants.FIG_SIZE), [`LEGEND_ALIGN`](#datachart.constants.LEGEND_ALIGN), [`LEGEND_LOCATION`](#datachart.constants.LEGEND_LOCATION), [`COLOR_NORM`](#datachart.constants.COLOR_NORM), [`ORIENTATION`](#datachart.constants.ORIENTATION), [`VALUE_FORMAT`](#datachart.constants.VALUE_FORMAT), [`DATE_FORMAT`](#datachart.constants.DATE_FORMAT), [`SHOW_GRID`](#datachart.constants.SHOW_GRID), [`AXIS_SCALE`](#datachart.constants.AXIS_SCALE), [`ASPECT_RATIO`](#datachart.constants.ASPECT_RATIO), [`COLORBAR_LOCATION`](#datachart.constants.COLORBAR_LOCATION)                                              |
@@ -34421,6 +34467,31 @@ Examples:
 | `DEFAULT` | The default mode. Same as REGRESSION_MODE.OVERALL. **TYPE:** `str`                                                                                      |
 | `OVERALL` | One fit over every drawn point. Equals to "overall". **TYPE:** `str`                                                                                    |
 | `GROUP`   | One fit per hue group, drawn in the group's color; without a hue column, or with a numeric one, the same as OVERALL. Equals to "group". **TYPE:** `str` |
+
+### datachart.constants.SCATTER_PARETO_FRONT
+
+Bases: `Domain`
+
+The supported scatter chart Pareto front directions.
+
+Passed as the `pareto_front` setting of the scatter chart: which direction is better on each axis. The front joins the points no other point is at least as good as on both axes and strictly better than on one.
+
+Examples:
+
+```
+>>> from datachart.constants import SCATTER_PARETO_FRONT
+>>> SCATTER_PARETO_FRONT.MIN_X_MAX_Y
+"min_x_max_y"
+```
+
+| ATTRIBUTE     | DESCRIPTION                                                                                               |
+| ------------- | --------------------------------------------------------------------------------------------------------- |
+| `DEFAULT`     | The default front: none is drawn. Same as SCATTER_PARETO_FRONT.NONE. **TYPE:** `None`                     |
+| `NONE`        | No front. Equals to None. **TYPE:** `None`                                                                |
+| `MIN_X_MAX_Y` | Lower x and higher y are better, e.g. accuracy against latency. Equals to "min_x_max_y". **TYPE:** `str`  |
+| `MAX_X_MAX_Y` | Higher x and higher y are better, e.g. precision against recall. Equals to "max_x_max_y". **TYPE:** `str` |
+| `MIN_X_MIN_Y` | Lower x and lower y are better, e.g. error against cost. Equals to "min_x_min_y". **TYPE:** `str`         |
+| `MAX_X_MIN_Y` | Higher x and lower y are better, e.g. error against throughput. Equals to "max_x_min_y". **TYPE:** `str`  |
 
 ### datachart.constants.HEATMAP_ORDER
 

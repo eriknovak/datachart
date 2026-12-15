@@ -46,6 +46,7 @@ Every customization is either a keyword argument of `ScatterChart` or a `plot_sc
 | name some or all of the points                | `annotation`, the `"annotation"` key of a data point            | [Point annotations](#point-annotations)                                                                 |
 | print the value beside each point             | `show_values`, `value_format`, `value_step`                     | [Value labels](#value-labels)                                                                           |
 | show the uncertainty of each point            | `xerr`, `yerr`, `show_xerr`, `show_yerr`                        | [Error bars](#error-bars)                                                                               |
+| draw the Pareto front                         | `pareto_front`                                                  | [Pareto front](#pareto-front)                                                                           |
 | fit a trend line and measure the correlation  | `show_regression`, `show_ci`, `ci_level`, `show_correlation`    | [Regression line](#regression-line)                                                                     |
 | fit one trend line per hue group              | `regression_mode`                                               | [Regression per group](#regression-per-group)                                                           |
 | keep one unit the same length on both axes    | `aspect_ratio`                                                  | [Aspect ratio](#aspect-ratio)                                                                           |
@@ -66,6 +67,7 @@ The parameters that accept a constant, with the class in [datachart.constants](h
 | Parameter                                                       | Constant                                                                                                                                                                                                                                                                                                                                                           |
 | --------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
 | `regression_mode`                                               | [`REGRESSION_MODE`](https://eriknovak.github.io/datachart/dev/references/constants/#datachart.constants.REGRESSION_MODE)                                                                                                                                                                                                                                           |
+| `pareto_front`                                                  | [`SCATTER_PARETO_FRONT`](https://eriknovak.github.io/datachart/dev/references/constants/#datachart.constants.SCATTER_PARETO_FRONT)                                                                                                                                                                                                                                 |
 | `xticks_format`                                                 | [`VALUE_FORMAT`](https://eriknovak.github.io/datachart/dev/references/constants/#datachart.constants.VALUE_FORMAT), [`DATE_FORMAT`](https://eriknovak.github.io/datachart/dev/references/constants/#datachart.constants.DATE_FORMAT)                                                                                                                               |
 | `emphasis`                                                      | [`EMPHASIS`](https://eriknovak.github.io/datachart/dev/references/constants/#datachart.constants.EMPHASIS)                                                                                                                                                                                                                                                         |
 | `figsize`                                                       | [`FIG_SIZE`](https://eriknovak.github.io/datachart/dev/references/constants/#datachart.constants.FIG_SIZE)                                                                                                                                                                                                                                                         |
@@ -343,6 +345,35 @@ ScatterChart(
     show_grid=SHOW_GRID.BOTH,
 ).show()
 ```
+
+### Pareto front
+
+Which checkpoint should you deploy? None is best at everything: a slower one is usually more accurate. But some are never worth picking, because another checkpoint is both faster and more accurate. The ones left over form the Pareto front: the points no other point beats on both axes. `pareto_front` names the better direction of each axis, from [SCATTER_PARETO_FRONT](https://eriknovak.github.io/datachart/dev/references/constants/#datachart.constants.SCATTER_PARETO_FRONT), and the chart finds those points and joins them with a step line. Latency is better low and accuracy better high, so the direction here is `SCATTER_PARETO_FRONT.MIN_X_MAX_Y`.
+
+`candidates`, defined in a hidden cell, holds the eight checkpoints from above and five illustrative pruned ones, with the group of each under `family`. One front covers both families, so a checkpoint is on the line only when nothing in the whole chart beats it. Four full checkpoints fall below it: for each of them, another checkpoint is both faster and more accurate.
+
+```
+from datachart.constants import SCATTER_PARETO_FRONT
+
+ScatterChart(
+    # every point carries an "annotation" key
+    data=candidates,
+    hue="family",
+    # lower latency and higher accuracy are better
+    pareto_front=SCATTER_PARETO_FRONT.MIN_X_MAX_Y,
+    # room for the last step
+    xmax=80,
+    title="Accuracy and latency of thirteen checkpoints",
+    xlabel="Inference latency (ms)",
+    ylabel="Accuracy (%)",
+    figsize=FIG_SIZE.FULL_MEDIUM,
+    show_grid=SHOW_GRID.BOTH,
+    # name the families and the front
+    show_legend=True,
+).show()
+```
+
+The line runs under the markers in the theme's diagonal reference line style, and the area on its far side is what the front beats. It works the same on a log axis. The front does not change the points themselves: to make the ones on it stand out, give the others an `emphasis` of `"background"`; a muted point still counts toward the front.
 
 ### Regression line
 
@@ -827,9 +858,9 @@ ScatterChart(
 ).show()
 ```
 
-### Example 3: Did the Final Sweep Beat the Search? (Emphasis, a Frontier Line with Panel, and a Note)
+### Example 3: Did the Final Sweep Beat the Search? (Emphasis, a Best-So-Far Line with Panel, and a Note)
 
-`tuning_runs` holds two sets of illustrative hyperparameter tuning runs, each run a point of training time in minutes against validation accuracy in percent: 150 runs of a broad random search and the 12 runs of a final, narrowed-down sweep, both drawn from seeded random generators. The question is whether the sweep found anything the search had not. `emphasis` mutes the search into a background cloud and highlights the sweep. `search_frontier` holds the best accuracy the search reached within each training time, drawn as a dashed [LineChart](https://eriknovak.github.io/datachart/dev/how-to-guides/charts/linechart/index.md) that runs flat to the longest run, and [Panel](https://eriknovak.github.io/datachart/dev/how-to-guides/utility/panel/index.md) puts the frontier over the runs in one axes; a note points at the best run of the sweep, above the frontier.
+`tuning_runs` holds two sets of illustrative hyperparameter tuning runs, each run a point of training time in minutes against validation accuracy in percent: 150 runs of a broad random search and the 12 runs of a final, narrowed-down sweep, both drawn from seeded random generators. The question is whether the sweep found anything the search had not. `emphasis` mutes the search into a background cloud and highlights the sweep. `search_best` holds the best accuracy the search reached within each training time, drawn as a dashed [LineChart](https://eriknovak.github.io/datachart/dev/how-to-guides/charts/linechart/index.md) that runs flat to the longest run, and [Panel](https://eriknovak.github.io/datachart/dev/how-to-guides/utility/panel/index.md) puts the line over the runs in one axes; a note points at the best run of the sweep, above the line.
 
 ```
 from datachart.charts import LineChart
@@ -849,14 +880,14 @@ runs = ScatterChart(
         "target": (BEST_SWEEP["x"], BEST_SWEEP["y"]),
     },
 )
-frontier = LineChart(
-    data=search_frontier,
+search_line = LineChart(
+    data=search_best,
     subtitle="best of the search so far",
     style={"plot_line_color": "#6c757d", "plot_line_style": LINE_STYLE.DASHED},
 )
 
 Panel(
-    [runs, frontier],
+    [runs, search_line],
     title="Validation accuracy of the tuning runs",
     xlabel="Training time (minutes)",
     ylabel_left="Validation accuracy (%)",

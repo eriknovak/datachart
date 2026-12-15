@@ -4,8 +4,8 @@ and date formats, colorbars) are drawn with raw matplotlib; chart-setting
 constants (bar modes, histogram types, orientation, grid, scales, norms,
 emphasis, aspect ratios, annotation connectors, sort orders, label positions,
 gantt and dumbbell settings, the critical difference test, the scatter matrix
-diagonal, the scatter regression mode) render through the chart fronts
-(ADR 0013).
+diagonal, the scatter regression mode and Pareto front) render through the
+chart fronts (ADR 0013).
 
 Run from the repo root: python docs/assets/scripts/generate_constant_viz.py
 """
@@ -95,6 +95,7 @@ from datachart.constants import (
     STACKED_AREA_BASELINE,
     SWARM_MODE,
     REGRESSION_MODE,
+    SCATTER_PARETO_FRONT,
     TITLE_ALIGN,
     VALUE_FORMAT,
     VIOLIN_INNER,
@@ -1833,6 +1834,38 @@ def regression_mode():
     )
 
 
+def pareto_front():
+    members = [
+        ("MIN_X_MAX_Y", SCATTER_PARETO_FRONT.MIN_X_MAX_Y),
+        ("MAX_X_MAX_Y", SCATTER_PARETO_FRONT.MAX_X_MAX_Y),
+        ("MIN_X_MIN_Y", SCATTER_PARETO_FRONT.MIN_X_MIN_Y),
+        ("MAX_X_MIN_Y", SCATTER_PARETO_FRONT.MAX_X_MIN_Y),
+    ]
+    # points spread over a disc, so every direction has a front of its own
+    rng = np.random.default_rng(0)
+    radius, angle = 4 * np.sqrt(rng.uniform(size=60)), rng.uniform(0, 2 * np.pi, 60)
+    data = [
+        {"x": x, "y": y}
+        for x, y in zip(5 + radius * np.cos(angle), 5 + radius * np.sin(angle))
+    ]
+    figs = [
+        ScatterChart(
+            data=data,
+            pareto_front=value,
+            title=f"SCATTER_PARETO_FRONT.{label}",
+        )
+        for label, value in members
+    ]
+    chart_grid(
+        figs,
+        "const-pareto-front.svg",
+        4.8,
+        cols=2,
+        footnote="The same points; the front runs along the side the two "
+        "directions call better.",
+    )
+
+
 def main():
     font_style()
     font_weight()
@@ -1885,6 +1918,7 @@ def main():
     critical_difference_test()
     diagonal()
     regression_mode()
+    pareto_front()
 
 
 if __name__ == "__main__":
