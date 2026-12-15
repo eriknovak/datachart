@@ -33,6 +33,7 @@ from .base import (
     TEXT_LINE_HEIGHT,
     UnclippedMarksMixin,
     _apply_cycle_hatch,
+    _axis_values,
     _error_reach,
     _interval_texts,
     _oriented,
@@ -139,14 +140,16 @@ class LineLayer(
         self._stroke_halo(line_style)
 
         plot, fill, _ = _oriented(ax, ctx.transpose)
+        # the hover below keeps the dates
+        drawn = _axis_values(ax.xaxis if ctx.transpose else ax.yaxis, y)
 
         if self.errors is not None:
             low, high = self.errors
-            band = fill(x, y - low, y + high, **self._resolved_area_style(ctx))
+            band = fill(x, drawn - low, drawn + high, **self._resolved_area_style(ctx))
             self._etch([band], wash=False)
             self._overprint(ctx, [band])
 
-        (line,) = plot(x, y, **line_style, label=self.label(ctx))
+        (line,) = plot(x, drawn, **line_style, label=self.label(ctx))
         self._lines.setdefault(id(ax), []).append(line)
         self.register_hover(
             line,
@@ -165,7 +168,7 @@ class LineLayer(
                 ax,
                 ctx,
                 np.asarray(axis.convert_units(x), dtype=float),
-                np.asarray(y, dtype=float),
+                np.asarray(drawn, dtype=float),
                 _mark_radius(line_style),
             )
 
@@ -174,7 +177,7 @@ class LineLayer(
                 ax,
                 ctx,
                 x,
-                y,
+                drawn,
                 (2 * _mark_radius(line_style)) ** 2,
                 self._value_texts(ax, y, ctx.transpose),
                 self.value_font,
@@ -185,7 +188,7 @@ class LineLayer(
             drawstyle = line_style.get("drawstyle", "")
             step = drawstyle.split("-")[1] if "steps-" in drawstyle else None
             area = self._fill_to_floor(
-                fill, ax, x, y, step, self._resolved_area_style(ctx)
+                fill, ax, x, drawn, step, self._resolved_area_style(ctx)
             )
             self._etch([area], wash=False)
             self._overprint(ctx, [area])
