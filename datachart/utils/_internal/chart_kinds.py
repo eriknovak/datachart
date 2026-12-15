@@ -656,7 +656,7 @@ def _pyramid_sides(charts: List[dict], settings: dict) -> Tuple[List[dict], dict
         {**record, "y": -record["y"]} if isinstance(record, dict) else record
         for record in left["data"]
     ]
-    return [{**left, "data": records}, right], settings
+    return [{**left, "data": records, "is_left_side": True}, right], settings
 
 
 def _basemap_chart(charts: List[dict], settings: dict) -> Tuple[List[dict], dict]:

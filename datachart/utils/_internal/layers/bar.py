@@ -68,6 +68,7 @@ from .base import (
     _category_positions,
     _fill_role,
     _format_value,
+    _interval_texts,
     _is_bar_record,
     _point_resolver,
     _present_range,
@@ -77,6 +78,7 @@ from .base import (
     _scalar,
     _span_text,
     _text_width,
+    _value_errors,
     _vertex_coordinate,
     axis_kind,
     get_chart_data,
@@ -156,7 +158,8 @@ class BarLayer(LengthFromZeroMixin, BarSlotMixin, OverprintMixin, Layer):
         self.band_labels = None
         self.bar_style = get_bar_style(self.style, self.is_horizontal)
         self.corner_radius = get_corner_radius(self.style, "plot_bar_corner_radius")
-        self.show_yerr = self.settings.get("show_yerr")
+        show_yerr = self.settings.get("show_yerr")
+        self.errors = _value_errors(self.chart) if show_yerr else None
         self.record_roles = _record_emphasis(self.chart)
         self._resolve_value_labels()
 
@@ -220,7 +223,7 @@ class BarLayer(LengthFromZeroMixin, BarSlotMixin, OverprintMixin, Layer):
         if y is None or labels is None:
             return
 
-        yerr = get_chart_data("yerr", self.chart) if self.show_yerr else None
+        errors = self.errors
         # each bar sits at its label's place on the panel's category axis
         x = _category_positions(labels, ctx.category_index)
         if self.is_pyramid:
@@ -242,9 +245,13 @@ class BarLayer(LengthFromZeroMixin, BarSlotMixin, OverprintMixin, Layer):
             if slot.bottom is not None:
                 bar_style["left" if self.is_horizontal else "bottom"] = slot.bottom
             if not slot.show_yerr:
-                yerr = None
+                errors = None
 
-        error_range = {("xerr" if self.is_horizontal else "yerr"): yerr}
+        # a pyramid's left side draws leftwards, so its high reaches left
+        drawn_errors = errors
+        if errors is not None and self.chart.get("is_left_side"):
+            drawn_errors = errors[::-1]
+        error_range = {("xerr" if self.is_horizontal else "yerr"): drawn_errors}
 
         draw_func = ax.barh if self.is_horizontal else ax.bar
         bars = draw_func(
@@ -268,13 +275,15 @@ class BarLayer(LengthFromZeroMixin, BarSlotMixin, OverprintMixin, Layer):
         # each bar reports its category position (the axis names it) and its
         # own value, never the stack total; a pyramid side draws negative
         # values, so they read as passed, like the labels
+        values = np.abs(y) if self.is_pyramid else y
         self.register_hover(
             bars,
             _point_resolver(
                 self.label(ctx),
                 x,
-                np.abs(y) if self.is_pyramid else y,
+                values,
                 self.is_horizontal,
+                intervals=_interval_texts(values, errors),
             ),
         )
 
@@ -415,8 +424,8 @@ class LollipopLayer(UnclippedMarksMixin, BarLayer):
         for i, (point, value) in enumerate(zip(ends, values)):
             # the error bar runs on past the value, away from zero in data
             reach = np.array(point, dtype=float)
-            if errors is not None and np.isfinite(errors[i]):
-                reach[along] += (-1 if value < 0 else 1) * errors[i]
+            if errors is not None and np.isfinite(errors[0][i]):
+                reach[along] += -errors[0][i] if value < 0 else errors[1][i]
             base = np.array(point, dtype=float)
             base[along] = 0
             label = _add_value_label(
@@ -456,15 +465,11 @@ class LollipopLayer(UnclippedMarksMixin, BarLayer):
         positions = x + offset * LOLLIPOP_GROUP_SQUEEZE
 
         # error bars ride on the dots, which then draw hollow (ADR 0097)
-        yerr = get_chart_data("yerr", self.chart) if self.show_yerr else None
+        errors = self.errors
         if slot is not None and not slot.show_yerr:
-            yerr = None
-        if yerr is not None and len(yerr) != len(y):
-            raise ValueError(
-                f"`show_yerr` needs a `yerr` value on every record: {len(y)} "
-                f"records carry `y`, but {len(yerr)} carry `yerr`."
-            )
-        face = self.ground if yerr is not None else None
+            errors = None
+        face = self.ground if errors is not None else None
+        intervals = _interval_texts(y, errors)
 
         # a layer role covers every mark; else each record keeps its own
         roles = self._record_roles(ctx.emphasis, len(y))
@@ -495,7 +500,7 @@ class LollipopLayer(UnclippedMarksMixin, BarLayer):
             dots = self._draw_lollipops(
                 ax,
                 np.column_stack([positions[index], y[index]]),
-                None if yerr is None else yerr[index],
+                None if errors is None else errors[:, index],
                 color=self._mark_color(ctx, role),
                 face=face,
                 z=z,
@@ -508,7 +513,11 @@ class LollipopLayer(UnclippedMarksMixin, BarLayer):
             self.register_hover(
                 dots,
                 _point_resolver(
-                    self.label(ctx), x[index], y[index], self.is_horizontal
+                    self.label(ctx),
+                    x[index],
+                    y[index],
+                    self.is_horizontal,
+                    intervals=intervals and [intervals[i] for i in index],
                 ),
             )
 
@@ -719,7 +728,7 @@ class GanttLayer(BarLayer):
     def _resolve_style(self):
         self.is_horizontal = True
         self.is_pyramid = False
-        self.show_yerr = False
+        self.errors = None
         self.gantt_style = get_gantt_style(self.style)
         bar_keys = ("color", "alpha", "hatch", "linewidth", "edgecolor", "zorder")
         self.bar_style = {k: v for k, v in self.gantt_style.items() if k in bar_keys}

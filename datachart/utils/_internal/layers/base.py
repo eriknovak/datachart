@@ -38,9 +38,11 @@ from ..validate import (
     validate_emphasis,
     validate_axis_kinds,
     validate_bracket_ends,
+    validate_error_distances,
     validate_span_bounds,
     validate_value_step,
 )
+from ..figures import _plain_value
 from ..config_helpers import (
     resolve_font_family,
     get_etch,
@@ -1441,6 +1443,37 @@ def _error_columns(pairs: List[Optional[tuple]]) -> np.ndarray:
     return np.array(filled, dtype=float).reshape(-1, 2).T
 
 
+def _value_errors(chart: dict) -> Optional[np.ndarray]:
+    """The `(2, n)` low/high `yerr` distances of the chart's records (ADR 0057).
+
+    NaN where a record has none; None when no record has one. A bad distance
+    raises, naming its record by `label`, or by index without one.
+    """
+
+    records = _keyed_records(chart, "y")
+    is_labelled = all("label" in record for record in records)
+    labels = [record["label"] for record in records] if is_labelled else None
+    values = [record.get("yerr") for record in records]
+    errors = _error_columns(validate_error_distances(values, "yerr", labels))
+    return None if np.isnan(errors).all() else errors
+
+
+def _interval_texts(values, errors: Optional[np.ndarray]) -> Optional[list]:
+    """Each value's `[low end, high end]` as hover text, None where it has no error."""
+
+    if errors is None:
+        return None
+    lows, highs = np.asarray(values, dtype=float) + [[-1], [1]] * errors
+    return [
+        (
+            f"[{_plain_value(low)}, {_plain_value(high)}]"
+            if np.isfinite([low, high]).all()
+            else None
+        )
+        for low, high in zip(lows, highs)
+    ]
+
+
 def _draw_error_bars(
     ax,
     x,
@@ -1508,13 +1541,16 @@ def _draw_error_bars(
         ax.update_datalim(ends)
 
 
-def _point_resolver(label, x, y, transpose: bool, errors=None) -> Callable[[int], dict]:
+def _point_resolver(
+    label, x, y, transpose: bool, errors=None, intervals: Optional[list] = None
+) -> Callable[[int], dict]:
     """The hover resolver of a point series drawn from `x` and `y` arrays.
 
     The datum names the *drawn* axes: a transposed series (horizontal panel
     or bars) reports its `x` values under `y` and vice versa, so the axis
     labels on the artist's axes always describe the values. A point's error
-    distances follow its values, under the axis they are drawn along.
+    distances follow its values, under the axis they are drawn along; its
+    text in `intervals` follows as `interval`.
     """
 
     def resolve(index: int) -> dict:
@@ -1528,6 +1564,8 @@ def _point_resolver(label, x, y, transpose: bool, errors=None) -> Callable[[int]
             low, high = float(distances[0][index]), float(distances[1][index])
             key = _drawn_error_axis(axis, transpose)
             datum[key] = low if low == high else f"-{low:g}/+{high:g}"
+        if intervals is not None and intervals[index] is not None:
+            datum["interval"] = intervals[index]
         return datum
 
     return resolve

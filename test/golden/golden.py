@@ -440,6 +440,8 @@ EXPECTED_CHANGES = {
     "scatter_pareto_front",
     # new stack group case (#401)
     "bar_stack_group",
+    # new uneven bar error case (#404)
+    "bar_yerr_pairs",
 }
 
 
@@ -696,6 +698,13 @@ def bar_rule_top3():
 def bar_yerr_limits():
     data = [{"label": c, "y": v, "yerr": 2} for c, v in zip("ABC", [5, 9, 7])]
     return BarChart(data=data, show_yerr=True, ymin=0, ymax=12)
+
+
+@case
+def bar_yerr_pairs():
+    errors = [[1, 3], 2, [2.5, 0.5]]
+    data = [{"label": c, "y": v, "yerr": e} for c, v, e in zip("ABC", [5, 9, 7], errors)]
+    return BarChart(data=data, show_yerr=True, show_values=True)
 
 
 @case
