@@ -1,6 +1,6 @@
 ---
 status: accepted
-amended-by: [0105]
+amended-by: [0105, 0107]
 ---
 
 # Scatter error bars are distances drawn in the point's colour

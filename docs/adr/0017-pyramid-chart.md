@@ -1,5 +1,6 @@
 ---
 status: accepted
+amended-by: [0107]
 ---
 
 # PyramidChart is a mirrored two-series bar front speaking spatial axes

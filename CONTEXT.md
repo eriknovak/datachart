@@ -351,20 +351,28 @@ direction, muted points included. It looks like a reference line but is
 computed from the data.
 _Avoid_: frontier, skyline, efficient front, non-dominated set (for the line)
 
+**Error value**:
+How far a value's uncertainty reaches, read from a record's `yerr`, a scatter
+point's `xerr`, or a dumbbell endpoint's `start_err` and `end_err`. It is a
+distance from the value: one number reaches the same distance both ways, a
+`[low, high]` pair reaches `low` below and `high` above. Line and radial line
+charts draw it as an error band, the other charts as an error bar. A record
+without one draws none, and a band breaks there. Hover on a bar, line or radial
+mark reports the two ends as `interval`.
+_Avoid_: bounds, interval (for the distances)
+
 **Error bar**:
-A scatter point's uncertainty in either variable, read from the data keys the
-`xerr` and `yerr` parameters name, or a dumbbell endpoint's, read from
-`start_err` and `end_err`. A value is a distance from the point: one
-number reaches the same distance both ways, a `[low, high]` pair reaches
-`low` below and `high` above. A point without one draws none. Each side runs
-from the edge of its marker outward, in the point's own colour — so a hue
-group's bars match its markers — and dims with it under emphasis; hover
+The drawn error value of a scatter point, in either variable, or of a dumbbell
+endpoint; bars, lollipops, pyramids and radial bars carry one on the value axis,
+in a fixed colour. On scatter and dumbbell charts each side runs from the edge of its
+marker outward, in the point's own colour — so a hue group's bars match its
+markers — and dims with it under emphasis; hover
 reports the distances beside the point's values. A bubble's size widens the
 gap the bar starts at, never the bar. A dumbbell's two bars share the row's
 line, and both draw when its endpoints coincide. Scatter matrices, hexbins,
 and contours have no error bars.
-_Avoid_: error band (that is a line chart's `yerr`), confidence interval (for
-the value), whisker, uncertainty range
+_Avoid_: error band (that is a line or radial line chart's `yerr`), confidence
+interval (for the value), whisker, uncertainty range
 
 **Bump chart**:
 Rank over time (`BumpChart`: an `{x, y}` point list per series, one line

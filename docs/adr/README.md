@@ -130,7 +130,7 @@ theme faces out of the wheel.
 
 - [0014](0014-histogram-stacking-and-step-defaults.md) — Histogram stacking moves to bar_mode; step edges follow the series (amended by [0080](0080-per-axis-stacking.md))
 - [0015](0015-radial-chart.md) — RadialChart is one front with a visual switch, on a projection-aware Panel (amended by [0052](0052-chart-prefixed-constants.md))
-- [0017](0017-pyramid-chart.md) — PyramidChart is a mirrored two-series bar front speaking spatial axes
+- [0017](0017-pyramid-chart.md) — PyramidChart is a mirrored two-series bar front speaking spatial axes (amended by [0107](0107-uneven-error-values.md))
 - [0019](0019-violin-plot.md) — ViolinPlot mirrors BoxPlot and draws its inner marks itself (amended by [0081](0081-violin-and-ridge-theme-defaults.md))
 - [0020](0020-swarm-plot-category-index.md) — SwarmPlot aligns with boxes through a panel category index, not bar slots (amended by [0079](0079-one-category-index-per-panel.md))
 - [0021](0021-raincloud-plot.md) — RaincloudPlot assembles the violin, swarm, and box layers with per-layer offsets (amended by [0081](0081-violin-and-ridge-theme-defaults.md))
@@ -151,12 +151,13 @@ theme faces out of the wheel.
 - [0105](0105-dumbbell-error-bars.md) — Dumbbell endpoints carry error bars on the row's own line
 - [0092](0092-forest-chart.md) — A forest chart is a group layer of bounded intervals with a value column outside the frame
 - [0051](0051-scatter-matrix.md) — A scatter matrix is a grid figure composed from scatter and histogram cells (amended by [0052](0052-chart-prefixed-constants.md), [0091](0091-readable-text-floor.md))
-- [0057](0057-scatter-error-bars.md) — Scatter error bars are distances drawn in the point's colour (amended by [0105](0105-dumbbell-error-bars.md))
+- [0057](0057-scatter-error-bars.md) — Scatter error bars are distances drawn in the point's colour (amended by [0105](0105-dumbbell-error-bars.md), [0107](0107-uneven-error-values.md))
 - [0060](0060-image-chart.md) — An image is a chart front anchored by an extent, not a setting on other charts (amended by [0062](0062-basemap.md))
 - [0062](0062-basemap.md) — The basemap draws unprojected outlines fetched into a cache (amended by [0063](0063-downloaded-theme-fonts.md))
 - [0076](0076-line-end-labels.md) — End labels are the line family's direct-label mode
 - [0089](0089-heatmap-missing-cells-drawn-as-no-data.md) — A missing heatmap cell is drawn as a hatched "No data" cell, named beside the colorbar (amended by [0101](0101-rounded-corners-in-display-space.md))
 - [0097](0097-lollipop-bar-mark.md) — A lollipop is a bar layer that draws a stem and a dot
+- [0107](0107-uneven-error-values.md) — An error value is one distance or two, and a record without one draws none
 - [0106](0106-bar-stack-groups.md) — A stack group stacks bar series in one slot, and every bar stack splits by sign
 - [0103](0103-critical-difference-diagram.md) — A critical difference diagram is a bare figure drawn from a public statistics result
 

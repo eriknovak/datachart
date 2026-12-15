@@ -194,7 +194,7 @@ def LineChart(
             [`LegendSettingAttrs`][datachart.typings.LegendSettingAttrs].
         show_grid: Which grid lines to show (e.g., "both", "x", "y");
             `False` draws none.
-        show_yerr: Whether to show y-axis error bars.
+        show_yerr: Whether to show the y-axis error band.
         show_area: Whether to show the area under the line.
         show_labels: Whether to print each series' subtitle beside its line
             end, in the text color. Labels that would overlap spread apart
@@ -240,6 +240,9 @@ def LineChart(
         x: The key name in data for x-axis values (default: "x").
         y: The key name in data for y-axis values (default: "y").
         yerr: The key name in data for y-axis error values (default: "yerr").
+            The value is a distance from `y`: one number reaches the same
+            distance both ways, a `(low, high)` pair reaches `low` below and
+            `high` above. The band breaks at a record without one.
 
     Returns:
         The figure containing the line chart.
