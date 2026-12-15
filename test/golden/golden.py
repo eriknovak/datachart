@@ -438,6 +438,8 @@ EXPECTED_CHANGES = {
     "scatter_regression_group",
     # new Pareto front case (#402)
     "scatter_pareto_front",
+    # new stack group case (#401)
+    "bar_stack_group",
 }
 
 
@@ -637,6 +639,18 @@ def bar_single():
 def bar_multi_grouped():
     return BarChart(
         data=[BAR1, BAR2], subtitle=["s1", "s2"], show_legend=True, title="Grouped"
+    )
+
+
+@case
+def bar_stack_group():
+    return BarChart(
+        data=[BAR1, BAR2, BAR1],
+        subtitle=["reused", "new", "other pool"],
+        stack_group=["pool", "pool", None],
+        show_legend=True,
+        show_values=True,
+        title="Grouped with one stacked bar",
     )
 
 
