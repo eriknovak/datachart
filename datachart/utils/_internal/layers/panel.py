@@ -885,23 +885,84 @@ def _sorted_category_order(layer: "Layer", labels: list) -> list:
     return [own.get(label, label) for label in order]
 
 
+def _bar_slot_groups(bar_layers: list, layer_axes: dict) -> List[list]:
+    """The bar layers of each slot of a grouped panel, in slot order.
+
+    Layers of one stack group and one value axis share a slot, placed where
+    the first of them comes; every other layer has a slot of its own.
+    """
+
+    slots = {}
+    for layer in bar_layers:
+        if layer.stack_group is None:
+            key = id(layer)
+        else:
+            key = (layer_axes[id(layer)], layer.stack_group)
+        slots.setdefault(key, []).append(layer)
+    return list(slots.values())
+
+
+def _bar_stack_slots(
+    stack: list, category_index: Optional[dict], offset: float = 0.0, n_slots: int = 1
+) -> dict:
+    """The `BarSlot` of each bar layer of one stack, by layer id.
+
+    Lengths accumulate per category, whatever the record order: positive bars
+    rise from zero and negative ones fall from it, so neither hides the other
+    (ADR 0106). A layer off the category axis is placed but never stacked.
+
+    Args:
+        stack: The bar layers, from the zero line outward.
+        category_index: The panel's category positions.
+        offset: The slot's offset from the category position.
+        n_slots: How many slots share the bar width.
+    """
+
+    tops = np.zeros(len(category_index or ()))
+    bottoms = np.zeros_like(tops)
+    outers = _stack_outer_segments(stack, category_index)
+    slots = {}
+    for idx, layer in enumerate(stack):
+        labels, y = layer.category_labels(), layer.y_values()
+        stacks = category_index is not None and labels is not None
+        base = None
+        if stacks and y is not None:
+            # a missing bar adds nothing to the stack
+            heights = np.nan_to_num(np.asarray(y, dtype=float))
+            positions = _category_positions(labels, category_index)
+            base = np.where(heights < 0, bottoms[positions], tops[positions])
+            np.add.at(tops, positions, np.maximum(heights, 0))
+            np.add.at(bottoms, positions, np.minimum(heights, 0))
+        slots[id(layer)] = BarSlot(
+            offset=offset,
+            width=layer.bar_width / n_slots,
+            bottom=base,
+            show_yerr=idx == len(stack) - 1,
+            outer=outers[idx],
+        )
+    return slots
+
+
 def _stack_outer_segments(stack: list, category_index: Optional[dict]) -> list:
     """Per bar layer of a stack, which of its bars end their stack.
 
-    A bar ends its stack when no later layer adds a length at its category;
-    a missing or zero bar adds none. A layer off the category axis gets None.
+    A bar ends its stack when no later layer adds a length on its side of
+    zero at its category; a missing or zero bar adds none. A layer off the
+    category axis gets None.
     """
 
-    covered = np.zeros(len(category_index or ()), dtype=bool)
+    # one row per side of zero: negative, then positive
+    covered = np.zeros((2, len(category_index or ())), dtype=bool)
     outers = [None] * len(stack)
     for idx in reversed(range(len(stack))):
         labels, y = stack[idx].category_labels(), stack[idx].y_values()
-        if category_index is None or labels is None:
+        if category_index is None or labels is None or y is None:
             continue
         positions = _category_positions(labels, category_index)
-        outers[idx] = ~covered[positions]
-        if y is not None:
-            covered[positions] |= np.nan_to_num(np.asarray(y, dtype=float)) != 0
+        heights = np.nan_to_num(np.asarray(y, dtype=float))
+        sides = (heights >= 0).astype(int)
+        outers[idx] = ~covered[sides, positions]
+        covered[sides, positions] |= heights != 0
     return outers
 
 
@@ -2092,45 +2153,34 @@ class Panel:
         # the group spans the widest layer; each layer keeps its own
         # plot_bar_width inside its slot
         bar_width = max((l.bar_width for l in bar_layers), default=0.0)
-        slot_width = bar_width / len(bar_layers) if bar_layers else bar_width
         if bar_layers and s.get("bar_slotting", True):
             if bar_mode == "group":
-                if (
-                    s.get("warn_thin_bars")
-                    and len(bar_layers) > 1
-                    and slot_width < 0.15
-                ):
+                slots = _bar_slot_groups(bar_layers, layer_axes)
+                slot_width = bar_width / len(slots)
+                if s.get("warn_thin_bars") and len(slots) > 1 and slot_width < 0.15:
                     warnings.warn(
-                        f"Bar width ({slot_width:.2f}) is very small with {len(bar_layers)} bar charts. "
+                        f"Bar width ({slot_width:.2f}) is very small with {len(slots)} bars side by side. "
                         "Consider using bar_mode='stack', bar_mode='overlay', or Grid for better readability."
                     )
                 # the group centers on the category position, so numeric-x
                 # layers and ticks line up with group centers
-                for idx, layer in enumerate(bar_layers):
+                for idx, members in enumerate(slots):
+                    offset = (idx - (len(slots) - 1) / 2) * slot_width
+                    if len(members) > 1:
+                        bar_slots.update(
+                            _bar_stack_slots(
+                                members, category_index, offset, len(slots)
+                            )
+                        )
+                        continue
+                    # a bar alone in its slot is a plain bar
+                    layer = members[0]
                     bar_slots[id(layer)] = BarSlot(
-                        offset=(idx - (len(bar_layers) - 1) / 2) * slot_width,
-                        width=layer.bar_width / len(bar_layers),
+                        offset=offset, width=layer.bar_width / len(slots)
                     )
             elif bar_mode == "stack":
-                # bottoms accumulate per category slot, whatever the record order
                 for stack in by_axis(bar_layers):
-                    bottoms = np.zeros(len(category_index or ()))
-                    outers = _stack_outer_segments(stack, category_index)
-                    for idx, layer in enumerate(stack):
-                        labels, y = layer.category_labels(), layer.y_values()
-                        stacks = category_index is not None and labels is not None
-                        positions = _category_positions(labels or (), category_index)
-                        bar_slots[id(layer)] = BarSlot(
-                            offset=0.0,
-                            width=layer.bar_width,
-                            bottom=bottoms[positions] if stacks else None,
-                            show_yerr=idx == len(stack) - 1,
-                            outer=outers[idx] if stacks else None,
-                        )
-                        if stacks and y is not None:
-                            # a missing bar adds nothing to the stack
-                            heights = np.nan_to_num(np.asarray(y, dtype=float))
-                            np.add.at(bottoms, positions, heights)
+                    bar_slots.update(_bar_stack_slots(stack, category_index))
             else:  # overlay
                 for layer in bar_layers:
                     bar_slots[id(layer)] = BarSlot(offset=0.0, width=layer.bar_width)
