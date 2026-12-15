@@ -1535,6 +1535,10 @@ def _draw_error_bars(
 
     # the points, in drawn axis units
     px, py = (y, x) if transpose else (x, y)
+    for axis, values in ((ax.xaxis, px), (ax.yaxis, py)):
+        # converting alone would keep date ticks off an axis nothing drew on yet
+        if axis_kind(values) == AXIS_TEMPORAL:
+            axis.update_units(values)
     px = np.asarray(ax.xaxis.convert_units(px), dtype=float)
     py = np.asarray(ax.yaxis.convert_units(py), dtype=float)
 

@@ -182,6 +182,21 @@ class TestTemporalAxis(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, "temporal"):
             Panel([LineChart(data=LINE_DAYS), ScatterChart(data=LINE_NUMS)])
 
+    def test_scatter_labels_a_date_value_axis_as_a_line_does(self):
+        data = [{"x": i, "y": d} for i, d in enumerate(DAYS)]
+        expected = tick_labels(LineChart(data=data).axes[0].yaxis)
+        for error in ({}, {"yerr": 1}):
+            with self.subTest(error=error):
+                fig = ScatterChart(data=[{**record, **error} for record in data])
+                self.assertIn(expected[0], tick_labels(fig.axes[0].yaxis))
+
+    def test_one_date_on_the_value_axis_is_padded_by_days(self):
+        for front in (LineChart, ScatterChart):
+            with self.subTest(front=front.__name__):
+                fig = front(data=[{"x": i, "y": DAYS[0]} for i in range(3)])
+                low, high = fig.axes[0].get_ylim()
+                self.assertEqual((low, high), (19722, 19724))
+
     def test_horizontal_orientation_keeps_the_time_axis(self):
         ax = BarChart(data=BAR_MONTHS, orientation=ORIENTATION.HORIZONTAL).axes[0]
         self.assertEqual(tick_labels(ax.yaxis), [m.isoformat() for m in MONTHS])
@@ -364,6 +379,23 @@ class TestComposition(unittest.TestCase):
         self.assertEqual(
             ax.xaxis.get_major_formatter()(mdates.date2num(DAYS[0])), "01-01"
         )
+
+    def test_panel_takes_a_chart_holding_one_date(self):
+        many = LineChart(data=[{"x": i, "y": d} for i, d in enumerate(DAYS)])
+        one = ScatterChart(data=[{"x": i, "y": DAYS[0]} for i in range(3)])
+        # one date spans nothing, so it shares the other chart's axis
+        self.assertEqual(len(Panel([many, one]).axes), 1)
+
+    def test_panel_gives_dates_and_numbers_their_own_value_axis(self):
+        numbers = [{"x": i, "y": 1000.0 * i} for i in range(4)]
+        for name, days in {"one date": [DAYS[0]] * 4, "a range": DAYS[:4]}.items():
+            with self.subTest(dates=name):
+                dated = ScatterChart(
+                    data=[{"x": i, "y": d} for i, d in enumerate(days)]
+                )
+                left, right = Panel([LineChart(data=numbers), dated]).axes
+                self.assertEqual(left.get_ylim(), (0, 3000))
+                self.assertIsNotNone(right.yaxis.get_converter())
 
     def test_grid_keeps_the_axis_kind(self):
         fig = Grid([LineChart(data=LINE_DAYS), BarChart(data=BAR_MONTHS)])

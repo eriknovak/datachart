@@ -12,6 +12,7 @@ import numpy as np
 from matplotlib.collections import PathCollection
 from matplotlib.colors import to_rgba
 from matplotlib.patches import FancyArrowPatch
+from matplotlib.units import ConversionError
 
 from datachart.charts import BarChart, ScatterChart
 from datachart.config import config
@@ -139,6 +140,12 @@ class TestErrorDrawing(unittest.TestCase):
     def test_a_symmetric_error_reaches_the_same_distance_both_ways(self):
         ax = ScatterChart(data=[{"x": 1, "y": 10, "yerr": 2}]).axes[0]
         self.assertEqual(_ends(ax), [(1.0, 8.0), (1.0, 12.0)])
+
+    def test_text_positions_never_land_on_another_bar(self):
+        bars = [{"label": c, "y": 10} for c in "cabd"]
+        points = [{"x": c, "y": 10, "hue": h} for c, h in zip("cabd", "zyzy")]
+        with self.assertRaises(ConversionError):
+            Panel([BarChart(data=bars), ScatterChart(data=points)])
 
     def test_a_point_missing_a_coordinate_draws_no_error(self):
         for missing in (None, float("nan")):
