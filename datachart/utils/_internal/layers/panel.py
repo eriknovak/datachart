@@ -309,6 +309,13 @@ def _single_value_limits(value: float, temporal: bool) -> Tuple[float, float]:
     return value - pad, value + pad
 
 
+def _holds_dates(layers: List["Layer"]) -> bool:
+    """Whether the layers' values are dates, read from the ranges they cover."""
+
+    ranges = [layer.y_range() for layer in layers]
+    return any(r is not None and is_temporal(r[0]) for r in ranges)
+
+
 def _pad_single_value(ax, axis_name: str, temporal: bool) -> None:
     """Pad an axis whose data is one value, so its view is never zero-wide."""
 
@@ -1694,11 +1701,14 @@ def group_from_chart(layers: List[Layer], settings: dict) -> LayerGroup:
 
 
 def _scale_compatible(range1: tuple, range2: tuple, threshold: float = 3.0) -> bool:
-    """Check whether two data ranges have similar spans."""
+    """Check whether two data ranges have similar spans; dates and numbers never do."""
 
+    if is_temporal(range1[0]) != is_temporal(range2[0]):
+        return False
     span1 = range1[1] - range1[0]
     span2 = range2[1] - range2[0]
-    if span1 == 0 or span2 == 0:
+    # falsy rather than equal to 0, which a zero span between dates is not
+    if not span1 or not span2:
         return True
     return max(span1, span2) / min(span1, span2) < threshold
 
@@ -3150,17 +3160,21 @@ class Panel:
         # the display axes whose ends sit on the data, per axes; a pinned
         # axis counts only while the user sets no limit on it
         ends_on_data = {ax: set()}
+        value_name = "x" if horizontal else "y"
         if not bare and not polar:
             for axis_name in ("x", "y"):
                 if axis_name in pinned or (rank_axis and axis_name == "y"):
                     continue
                 if all(s.get(f"{axis_name}{end}") is None for end in ("min", "max")):
-                    temporal = self.temporal_axis == axis_name
+                    temporal = self.temporal_axis == axis_name or (
+                        axis_name == value_name and _holds_dates(value_axes[ax])
+                    )
                     _pad_single_value(ax, axis_name, temporal)
             if ax_right is not None and all(
                 s.get(f"y{end}_right") is None for end in ("min", "max")
             ):
-                _pad_single_value(ax_right, "x" if horizontal else "y", False)
+                temporal = _holds_dates(value_axes.get(ax_right, []))
+                _pad_single_value(ax_right, value_name, temporal)
         for axis_name in pinned:
             if all(s.get(f"{axis_name}{end}") is None for end in ("min", "max")):
                 ends_on_data[ax].add(axis_name)
@@ -3659,7 +3673,9 @@ class Panel:
             low, high = min(r[0] for r in ranges), max(r[1] for r in ranges)
         else:
             low, high = _value_limits(ax, horizontal)
-        extent = (high - low) or abs(high) or 1.0
+        # one date has no range to scale by, and its number means nothing: a day
+        single = 1.0 if _holds_dates(layers) else abs(high) or 1.0
+        extent = (high - low) or single
         gap, step = extent * BRACKET_GAP, extent * BRACKET_STEP
 
         placed = []

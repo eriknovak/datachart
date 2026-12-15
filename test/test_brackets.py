@@ -568,6 +568,15 @@ class TestEndpoints(unittest.TestCase):
         (line,) = bracket_lines(figure.axes[0])
         self.assertGreater(value_of(line), date2num(date(2024, 1, 7)))
 
+    def test_a_bracket_over_one_date_stays_within_a_day_of_it(self):
+        day = date(2024, 1, 1)
+        points = [{"x": i, "y": day} for i in range(3)]
+        for chart in (LineChart, ScatterChart):
+            with self.subTest(chart=chart.__name__):
+                figure = chart(points, brackets={"from": 0, "to": 2})
+                (line,) = bracket_lines(figure.axes[0])
+                self.assertAlmostEqual(value_of(line), date2num(day) + BRACKET_GAP)
+
     def test_a_bracket_sits_at_its_own_date(self):
         days = [{"x": i, "y": date(2024, 1, i + 1)} for i in range(3)]
         bracket = {"from": 0, "to": 2, "y": date(2024, 1, 8)}
