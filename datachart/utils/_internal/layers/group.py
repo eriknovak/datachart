@@ -12,6 +12,7 @@ from matplotlib.colors import to_rgba
 from matplotlib.mlab import GaussianKDE
 from matplotlib.patches import Patch
 from matplotlib.font_manager import FontProperties
+from matplotlib.text import Annotation
 from matplotlib.transforms import (
     Affine2D,
     ScaledTranslation,
@@ -1091,6 +1092,7 @@ class DumbbellLayer(UnclippedMarksMixin, GroupLayer):
                         positions[mask],
                         values[mask],
                         self.is_horizontal,
+                        {"yerr": errors[:, mask]},
                     ),
                 )
                 # the category axis spans every row edge to edge, like boxes
@@ -1172,8 +1174,9 @@ class DumbbellLayer(UnclippedMarksMixin, GroupLayer):
     def _label_values(self, ax, positions, roles, radius: float) -> None:
         """Print each unmuted record's endpoints past its dots, or its delta.
 
-        An endpoint label sits away from the connector; the delta sits at the
-        connector midpoint, above it (or beside it when vertical).
+        An endpoint label sits away from the connector, past any error bar
+        there; the delta sits at the connector midpoint, above it (or beside
+        it when vertical).
         """
 
         pad = radius + self.value_padding
@@ -1185,7 +1188,8 @@ class DumbbellLayer(UnclippedMarksMixin, GroupLayer):
             + self.dumbbell_style.get("arrow_width", 0)
             + self.value_padding
         )
-        for position, start, end, role in zip(positions, self.starts, self.ends, roles):
+        rows = zip(positions, self.starts, self.ends, roles)
+        for index, (position, start, end, role) in enumerate(rows):
             if role == EMPHASIS_BACKGROUND:
                 continue
             if self.value_mode == DUMBBELL_VALUE.DELTA:
@@ -1204,9 +1208,59 @@ class DumbbellLayer(UnclippedMarksMixin, GroupLayer):
                 ]
             )
             for value, side in marks:
-                self._annotate(ax, value, position, value, pad, int(side))
+                side = int(side)
+                reach = self._bar_reach(index, value, side)
+                if reach == value:
+                    self._annotate(ax, value, position, value, pad, side)
+                    continue
+                label = self._annotate(
+                    ax, reach, position, value, self.value_padding, side
+                )
+                self._keep_label_clear(ax, label, value, side, radius)
 
-    def _annotate(self, ax, value, position, number, pad, side: int) -> None:
+    def _bar_reach(self, index: int, value: float, side: int) -> float:
+        """The farthest error bar end of a record past `value`, on one side.
+
+        Both bars share the row's line, so either one may be in the way;
+        `value` itself when none reaches past it.
+        """
+
+        distances = 0 if side < 0 else 1
+        ends = (
+            self.starts[index] + side * self.start_errors[distances][index],
+            self.ends[index] + side * self.end_errors[distances][index],
+        )
+        return side * np.nanmax([side * reach for reach in (value, *ends)])
+
+    def _keep_label_clear(self, ax, label, value, side: int, radius: float) -> None:
+        """Move `label` back beside its dot when its bar end is no place for it.
+
+        That is a bar shorter than the marker, or one ending outside the
+        axes, where the label would not draw. Both need the final limits, so
+        the check runs at the first draw.
+        """
+
+        along = 0 if self.is_horizontal else 1
+
+        def fit(_):
+            # the bar's end, in the view and in points from the dot
+            axis = ax.xaxis if self.is_horizontal else ax.yaxis
+            lo, hi = sorted(axis.get_view_interval())
+            in_view = lo <= label.xy[along] <= hi
+            dot = [value if k == along else label.xy[k] for k in (0, 1)]
+            ends = ax.transData.transform([dot, label.xy])
+            length = _px_to_points(ax, abs(ends[1][along] - ends[0][along]))
+            if in_view and length > radius:
+                return
+
+            # beside the dot, as without a bar
+            pad = side * (radius + self.value_padding)
+            label.xy = tuple(dot)
+            label.xyann = (pad, 0) if self.is_horizontal else (0, pad)
+
+        _defer_fit(ax, fit)
+
+    def _annotate(self, ax, value, position, number, pad, side: int) -> Annotation:
         """Print `number` at a record's `value`, `pad` points away from it.
 
         A `side` of -1 or +1 moves it down or up the value axis; 0 moves it
@@ -1233,7 +1287,7 @@ class DumbbellLayer(UnclippedMarksMixin, GroupLayer):
                 )
             else:
                 offset, ha, va = (pad, 0), "left", "center"
-        ax.annotate(
+        return ax.annotate(
             _format_value(self.value_format, number),
             xy=xy,
             xytext=offset,
