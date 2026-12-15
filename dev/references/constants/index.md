@@ -1370,12 +1370,12 @@ Examples:
 "delta"
 ```
 
-| ATTRIBUTE   | DESCRIPTION                                                                                          |
-| ----------- | ---------------------------------------------------------------------------------------------------- |
-| `DEFAULT`   | The default label. Same as DUMBBELL_VALUE.ENDPOINTS. **TYPE:** `str`                                 |
-| `NONE`      | Equals to None, which value_kind reads as DEFAULT. **TYPE:** `None`                                  |
-| `ENDPOINTS` | Each endpoint's value, past its dot, away from the connector. Equals to "endpoints". **TYPE:** `str` |
-| `DELTA`     | The record's end - start, at the connector midpoint. Equals to "delta". **TYPE:** `str`              |
+| ATTRIBUTE   | DESCRIPTION                                                                                                            |
+| ----------- | ---------------------------------------------------------------------------------------------------------------------- |
+| `DEFAULT`   | The default label. Same as DUMBBELL_VALUE.ENDPOINTS. **TYPE:** `str`                                                   |
+| `NONE`      | Equals to None, which value_kind reads as DEFAULT. **TYPE:** `None`                                                    |
+| `ENDPOINTS` | Each endpoint's value, past its dot and any error bar, away from the connector. Equals to "endpoints". **TYPE:** `str` |
+| `DELTA`     | The record's end - start, at the connector midpoint. Equals to "delta". **TYPE:** `str`                                |
 
 ### datachart.constants.DUMBBELL_SORT_KEY
 

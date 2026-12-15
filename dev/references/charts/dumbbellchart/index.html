@@ -4706,8 +4706,10 @@
 <a id="__codelineno-0-117" name="__codelineno-0-117" href="#__codelineno-0-117"></a>    <span class="p">)</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
 <a id="__codelineno-0-118" name="__codelineno-0-118" href="#__codelineno-0-118"></a>    <span class="n">label</span><span class="p">:</span> <span class="n"><span title="str">str</span></span> <span class="o">|</span> <span class="n"><span title="list">list</span></span><span class="p">[</span><span class="n"><span title="str">str</span></span> <span class="o">|</span> <span class="kc">None</span><span class="p">]</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
 <a id="__codelineno-0-119" name="__codelineno-0-119" href="#__codelineno-0-119"></a>    <span class="n">start</span><span class="p">:</span> <span class="n"><span title="str">str</span></span> <span class="o">|</span> <span class="n"><span title="list">list</span></span><span class="p">[</span><span class="n"><span title="str">str</span></span> <span class="o">|</span> <span class="kc">None</span><span class="p">]</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
-<a id="__codelineno-0-120" name="__codelineno-0-120" href="#__codelineno-0-120"></a>    <span class="n">end</span><span class="p">:</span> <span class="n"><span title="str">str</span></span> <span class="o">|</span> <span class="n"><span title="list">list</span></span><span class="p">[</span><span class="n"><span title="str">str</span></span> <span class="o">|</span> <span class="kc">None</span><span class="p">]</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span>
-<a id="__codelineno-0-121" name="__codelineno-0-121" href="#__codelineno-0-121"></a><span class="p">)</span> <span class="o">-&gt;</span> <span class="n"><a class="autorefs autorefs-internal" title="&lt;code class=&quot;doc-symbol doc-symbol-heading doc-symbol-class&quot;&gt;&lt;/code&gt;            &lt;span class=&quot;doc doc-object-name doc-class-name&quot;&gt;datachart.utils.DatachartFigure&lt;/span&gt; (&lt;code&gt;datachart.utils._internal.figures.DatachartFigure&lt;/code&gt;)" href="../../utils/#datachart.utils.DatachartFigure">DatachartFigure</a></span>
+<a id="__codelineno-0-120" name="__codelineno-0-120" href="#__codelineno-0-120"></a>    <span class="n">end</span><span class="p">:</span> <span class="n"><span title="str">str</span></span> <span class="o">|</span> <span class="n"><span title="list">list</span></span><span class="p">[</span><span class="n"><span title="str">str</span></span> <span class="o">|</span> <span class="kc">None</span><span class="p">]</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
+<a id="__codelineno-0-121" name="__codelineno-0-121" href="#__codelineno-0-121"></a>    <span class="n">start_err</span><span class="p">:</span> <span class="n"><span title="str">str</span></span> <span class="o">|</span> <span class="n"><span title="list">list</span></span><span class="p">[</span><span class="n"><span title="str">str</span></span> <span class="o">|</span> <span class="kc">None</span><span class="p">]</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
+<a id="__codelineno-0-122" name="__codelineno-0-122" href="#__codelineno-0-122"></a>    <span class="n">end_err</span><span class="p">:</span> <span class="n"><span title="str">str</span></span> <span class="o">|</span> <span class="n"><span title="list">list</span></span><span class="p">[</span><span class="n"><span title="str">str</span></span> <span class="o">|</span> <span class="kc">None</span><span class="p">]</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span>
+<a id="__codelineno-0-123" name="__codelineno-0-123" href="#__codelineno-0-123"></a><span class="p">)</span> <span class="o">-&gt;</span> <span class="n"><a class="autorefs autorefs-internal" title="&lt;code class=&quot;doc-symbol doc-symbol-heading doc-symbol-class&quot;&gt;&lt;/code&gt;            &lt;span class=&quot;doc doc-object-name doc-class-name&quot;&gt;datachart.utils.DatachartFigure&lt;/span&gt; (&lt;code&gt;datachart.utils._internal.figures.DatachartFigure&lt;/code&gt;)" href="../../utils/#datachart.utils.DatachartFigure">DatachartFigure</a></span>
 </code></pre></div>
 
     <div class="doc doc-contents first">
@@ -4720,7 +4722,8 @@ minimum and a maximum), when the gap matters as much as either value.
 Rows read top to bottom in input order, or sorted by start, end, or the
 delta <code>end - start</code>; the endpoints print their values, or the delta
 prints at the connector midpoint, and an optional thin arrow shows
-which way each value moved.</p>
+which way each value moved. When the values are estimates, an error on
+either one draws as an error bar, so the change reads against the noise.</p>
 <p>The rows sit on the category index the box, violin and swarm plots
 share, so the chart composes with them and with other dumbbell charts in
 <code>Panel</code>, and in <code>Grid</code>. Several data lists overlay in distinct colors,
@@ -4759,7 +4762,7 @@ each start dot a lighter shade of its end dot.</p>
             <td class="doc-param-details">
               <div class="doc-md-description">
                 <p>The records of the chart: a list of <code>{label, start, end}</code> dicts with an
-optional <code>emphasis</code> key. <code>label</code> names the category and is unique within the
+optional <code>start_err</code>, <code>end_err</code> and <code>emphasis</code> key. <code>label</code> names the category and is unique within the
 list; <code>start</code> and <code>end</code> are finite numbers. A list of such lists overlays
 several charts, or draws one per subplot with <code>subplots</code>. See
 <a class="autorefs autorefs-internal" title="&lt;code class=&quot;doc-symbol doc-symbol-heading doc-symbol-class&quot;&gt;&lt;/code&gt;            &lt;span class=&quot;doc doc-object-name doc-class-name&quot;&gt;datachart.typings.DumbbellRecordAttrs&lt;/span&gt;" href="#datachart.typings.DumbbellRecordAttrs"><code>DumbbellRecordAttrs</code></a>.</p>
@@ -5254,9 +5257,9 @@ whichever way it points. See
             <td class="doc-param-details">
               <div class="doc-md-description">
                 <p>The value labels <code>show_values</code> prints: <code>"endpoints"</code>
-(default, each endpoint's value past its dot, away from the
-connector) or <code>"delta"</code> (<code>end - start</code> at the connector midpoint).
-Ignored while <code>show_values</code> is off. See
+(default, each endpoint's value past its dot and any error bar,
+away from the connector) or <code>"delta"</code> (<code>end - start</code> at the
+connector midpoint). Ignored while <code>show_values</code> is off. See
 <a class="autorefs autorefs-internal" title="&lt;code class=&quot;doc-symbol doc-symbol-heading doc-symbol-class&quot;&gt;&lt;/code&gt;            &lt;span class=&quot;doc doc-object-name doc-class-name&quot;&gt;datachart.constants.DUMBBELL_VALUE&lt;/span&gt;" href="../../constants/#datachart.constants.DUMBBELL_VALUE"><code>DUMBBELL_VALUE</code></a>.</p>
               </div>
               <p>
@@ -5708,6 +5711,52 @@ categories, with an optional text such as a p-value.</p>
               </p>
             </td>
           </tr>
+          <tr class="doc-section-item">
+            <td>
+                <code>start_err</code>
+            </td>
+            <td class="doc-param-details">
+              <div class="doc-md-description">
+                <p>The key name in data for the errors of the start values
+(default: "start_err"). An error is a distance from the value: one
+number reaches the same distance both ways, a <code>[low, high]</code> pair
+reaches <code>low</code> below and <code>high</code> above. It draws as an error bar in
+the dot's color, which <code>plot_dumbbell_error_color</code> overrides; a
+record without one draws none.</p>
+              </div>
+              <p>
+                  <span class="doc-param-annotation">
+                    <b>TYPE:</b>
+                      <code><span title="str">str</span> | <span title="list">list</span>[<span title="str">str</span> | None] | None</code>
+                  </span>
+                  <span class="doc-param-default">
+                    <b>DEFAULT:</b>
+                      <code>None</code>
+                  </span>
+              </p>
+            </td>
+          </tr>
+          <tr class="doc-section-item">
+            <td>
+                <code>end_err</code>
+            </td>
+            <td class="doc-param-details">
+              <div class="doc-md-description">
+                <p>The key name in data for the errors of the end values
+(default: "end_err"), read like <code>start_err</code>.</p>
+              </div>
+              <p>
+                  <span class="doc-param-annotation">
+                    <b>TYPE:</b>
+                      <code><span title="str">str</span> | <span title="list">list</span>[<span title="str">str</span> | None] | None</code>
+                  </span>
+                  <span class="doc-param-default">
+                    <b>DEFAULT:</b>
+                      <code>None</code>
+                  </span>
+              </p>
+            </td>
+          </tr>
       </tbody>
     </table>
 
@@ -5739,7 +5788,7 @@ categories, with an optional text such as a p-value.</p>
     </div>
 
 </div><h2 id="data">Data</h2>
-<p>Each record in <code>data</code> is a <a href="#datachart.typings.DumbbellRecordAttrs"><code>DumbbellRecordAttrs</code></a>; the <code>emphasis</code>, <code>label</code>, <code>start</code> and <code>end</code> parameters rename its keys.</p>
+<p>Each record in <code>data</code> is a <a href="#datachart.typings.DumbbellRecordAttrs"><code>DumbbellRecordAttrs</code></a>; the <code>emphasis</code>, <code>label</code>, <code>start</code>, <code>end</code>, <code>start_err</code> and <code>end_err</code> parameters rename its keys.</p>
 
 
 <div class="doc doc-object doc-class">
@@ -5808,6 +5857,34 @@ categories, with an optional text such as a p-value.</p>
                   <span class="doc-attribute-annotation">
                     <b>TYPE:</b>
                       <code><span title="int">int</span> | <span title="float">float</span></code>
+                  </span>
+              </p>
+            </td>
+          </tr>
+          <tr class="doc-section-item">
+            <td><code><span title="datachart.typings.DumbbellRecordAttrs.start_err">start_err</span></code></td>
+            <td class="doc-attribute-details">
+              <div class="doc-md-description">
+                <p>The error of the start value, as a distance from it: one number reaches the same distance both ways, a <code>(low, high)</code> pair reaches <code>low</code> below and <code>high</code> above.</p>
+              </div>
+              <p>
+                  <span class="doc-attribute-annotation">
+                    <b>TYPE:</b>
+                      <code><span title="float">float</span> | <span title="tuple">tuple</span>[<span title="float">float</span>, <span title="float">float</span>] | None</code>
+                  </span>
+              </p>
+            </td>
+          </tr>
+          <tr class="doc-section-item">
+            <td><code><span title="datachart.typings.DumbbellRecordAttrs.end_err">end_err</span></code></td>
+            <td class="doc-attribute-details">
+              <div class="doc-md-description">
+                <p>The error of the end value, read like <code>start_err</code>.</p>
+              </div>
+              <p>
+                  <span class="doc-attribute-annotation">
+                    <b>TYPE:</b>
+                      <code><span title="float">float</span> | <span title="tuple">tuple</span>[<span title="float">float</span>, <span title="float">float</span>] | None</code>
                   </span>
               </p>
             </td>
@@ -6137,6 +6214,48 @@ categories, with an optional text such as a p-value.</p>
                   <span class="doc-attribute-annotation">
                     <b>TYPE:</b>
                       <code><span title="int">int</span> | None</code>
+                  </span>
+              </p>
+            </td>
+          </tr>
+          <tr class="doc-section-item">
+            <td><code><span title="datachart.typings.DumbbellStyleAttrs.plot_dumbbell_error_color">plot_dumbbell_error_color</span></code></td>
+            <td class="doc-attribute-details">
+              <div class="doc-md-description">
+                <p>The color of the error bars; <code>None</code> follows the endpoint's color.</p>
+              </div>
+              <p>
+                  <span class="doc-attribute-annotation">
+                    <b>TYPE:</b>
+                      <code><span title="str">str</span> | None</code>
+                  </span>
+              </p>
+            </td>
+          </tr>
+          <tr class="doc-section-item">
+            <td><code><span title="datachart.typings.DumbbellStyleAttrs.plot_dumbbell_error_width">plot_dumbbell_error_width</span></code></td>
+            <td class="doc-attribute-details">
+              <div class="doc-md-description">
+                <p>The line width of the error bars.</p>
+              </div>
+              <p>
+                  <span class="doc-attribute-annotation">
+                    <b>TYPE:</b>
+                      <code><span title="int">int</span> | <span title="float">float</span> | None</code>
+                  </span>
+              </p>
+            </td>
+          </tr>
+          <tr class="doc-section-item">
+            <td><code><span title="datachart.typings.DumbbellStyleAttrs.plot_dumbbell_error_capsize">plot_dumbbell_error_capsize</span></code></td>
+            <td class="doc-attribute-details">
+              <div class="doc-md-description">
+                <p>The half-width of the error bar caps, in points; 0 draws none.</p>
+              </div>
+              <p>
+                  <span class="doc-attribute-annotation">
+                    <b>TYPE:</b>
+                      <code><span title="int">int</span> | <span title="float">float</span> | None</code>
                   </span>
               </p>
             </td>

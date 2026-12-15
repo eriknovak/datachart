@@ -1080,6 +1080,17 @@
 </li>
         
           <li class="md-nav__item">
+  <a href="#error-bars" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Error bars
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
   <a href="#rises-and-falls" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -4723,6 +4734,17 @@
 </li>
         
           <li class="md-nav__item">
+  <a href="#error-bars" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Error bars
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
   <a href="#rises-and-falls" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -5893,6 +5915,11 @@ span.linenos.special { color: #000000; background-color: #ffffc0; padding-left: 
 <td style="text-align:left"><a href="#value-labels">Value labels</a></td>
 </tr>
 <tr>
+<td style="text-align:left">show how uncertain each value is</td>
+<td style="text-align:left"><code>start_err</code> and <code>end_err</code> in <code>data</code></td>
+<td style="text-align:left"><a href="#error-bars">Error bars</a></td>
+</tr>
+<tr>
 <td style="text-align:left">show whether each value rose or fell</td>
 <td style="text-align:left"><code>show_direction</code></td>
 <td style="text-align:left"><a href="#rises-and-falls">Rises and falls</a></td>
@@ -6552,6 +6579,150 @@ DumbbellChart(
 </div>
 <div class="jp-InputArea jp-Cell-inputArea"><div class="jp-InputPrompt jp-InputArea-prompt">
 </div><div class="jp-RenderedHTMLCommon jp-RenderedMarkdown jp-MarkdownOutput" data-mime-type="text/markdown">
+<h3 id="error-bars">Error bars<a class="anchor-link" href="#error-bars">¶</a></h3><p>A change between two estimates is only worth reporting when it is larger than their noise, and two dots alone cannot say that. A record can carry the error of each value under the <code>start_err</code> and <code>end_err</code> keys, and each dot then draws an error bar in its own color. An error is a distance from the value, not a bound: one number reaches the same distance both ways, and a <code>[low, high]</code> pair reaches <code>low</code> below the value and <code>high</code> above it. A record without one draws no bar.</p>
+<p>The data for this example is illustrative: the share of relevant documents in a text corpus before and after each of four filters, judged on a sample of 1,000 documents each time. The 95% interval of a share (the Wilson interval, which is wider on the side of 50%) becomes such a pair:</p>
+</div>
+</div>
+</div>
+</div><div class="jp-Cell jp-CodeCell jp-Notebook-cell jp-mod-noOutputs celltag_remove_input">
+<div class="jp-Cell jp-CodeCell jp-Notebook-cell jp-mod-noOutputs celltag_remove_input">
+</div>
+</div><div class="jp-Cell jp-CodeCell jp-Notebook-cell">
+<div class="jp-Cell jp-CodeCell jp-Notebook-cell">
+<div class="jp-Cell-inputWrapper" tabindex="0">
+<div class="jp-Collapser jp-InputCollapser jp-Cell-inputCollapser">
+</div>
+<div class="jp-InputArea jp-Cell-inputArea">
+<div class="jp-InputPrompt jp-InputArea-prompt">In [13]:</div><div class="jp-CodeMirrorEditor jp-Editor jp-InputArea-editor" data-type="inline">
+<div class="CodeMirror cm-s-jupyter">
+<div class="zeroclipboard-container">
+<clipboard-copy ,="" aria-label="Copy to Clipboard" for="cell-11">
+<div>
+<span class="notice" hidden="">Copied!</span>
+<svg aria-hidden="true" class="clipboard-copy-icon" data-view-component="true" height="20" version="1.1" viewbox="0 0 16 16" width="20">
+<path d="M0 6.75C0 5.784.784 5 1.75 5h1.5a.75.75 0 010 1.5h-1.5a.25.25 0 00-.25.25v7.5c0 .138.112.25.25.25h7.5a.25.25 0 00.25-.25v-1.5a.75.75 0 011.5 0v1.5A1.75 1.75 0 019.25 16h-7.5A1.75 1.75 0 010 14.25v-7.5z" fill="currentColor" fill-rule="evenodd"></path>
+<path d="M5 1.75C5 .784 5.784 0 6.75 0h7.5C15.216 0 16 .784 16 1.75v7.5A1.75 1.75 0 0114.25 11h-7.5A1.75 1.75 0 015 9.25v-7.5zm1.75-.25a.25.25 0 00-.25.25v7.5c0 .138.112.25.25.25h7.5a.25.25 0 00.25-.25v-7.5a.25.25 0 00-.25-.25h-7.5z" fill="currentColor" fill-rule="evenodd"></path>
+</svg>
+</div>
+</clipboard-copy>
+</div>
+<div class="highlight-ipynb hl-python"><pre><span></span><span class="n">filters</span><span class="p">[:</span><span class="mi">2</span><span class="p">]</span>
+</pre></div>
+<div class="clipboard-copy-txt" id="cell-11">filters[:2]</div>
+</div>
+</div>
+</div>
+</div>
+<div class="jp-Cell-outputWrapper">
+<div class="jp-Collapser jp-OutputCollapser jp-Cell-outputCollapser">
+</div>
+<div class="jp-OutputArea jp-Cell-outputArea">
+<div class="jp-OutputArea-child jp-OutputArea-executeResult">
+<div class="jp-OutputPrompt jp-OutputArea-prompt">Out[13]:</div>
+<div class="jp-RenderedText jp-OutputArea-output jp-OutputArea-executeResult" data-mime-type="text/plain" tabindex="0">
+<pre>[{'label': 'Language filter',
+  'start': 0.62,
+  'end': 0.71,
+  'start_err': [0.03, 0.03],
+  'end_err': [0.029, 0.027]},
+ {'label': 'Deduplication',
+  'start': 0.71,
+  'end': 0.725,
+  'start_err': [0.029, 0.027],
+  'end_err': [0.028, 0.027]}]</pre>
+</div>
+</div>
+</div>
+</div>
+</div>
+</div>
+<div class="jp-Cell jp-MarkdownCell jp-Notebook-cell">
+<div class="jp-Cell-inputWrapper" tabindex="0">
+<div class="jp-Collapser jp-InputCollapser jp-Cell-inputCollapser">
+</div>
+<div class="jp-InputArea jp-Cell-inputArea"><div class="jp-InputPrompt jp-InputArea-prompt">
+</div><div class="jp-RenderedHTMLCommon jp-RenderedMarkdown jp-MarkdownOutput" data-mime-type="text/markdown">
+<p>The language filter and the quality score moved the share well past both intervals. The intervals of deduplication and of the topic filter overlap, so these samples do not show that either filter helped. The value labels move out past the bars:</p>
+</div>
+</div>
+</div>
+</div><div class="jp-Cell jp-CodeCell jp-Notebook-cell">
+<div class="jp-Cell jp-CodeCell jp-Notebook-cell">
+<div class="jp-Cell-inputWrapper" tabindex="0">
+<div class="jp-Collapser jp-InputCollapser jp-Cell-inputCollapser">
+</div>
+<div class="jp-InputArea jp-Cell-inputArea">
+<div class="jp-InputPrompt jp-InputArea-prompt">In [14]:</div><div class="jp-CodeMirrorEditor jp-Editor jp-InputArea-editor" data-type="inline">
+<div class="CodeMirror cm-s-jupyter">
+<div class="zeroclipboard-container">
+<clipboard-copy ,="" aria-label="Copy to Clipboard" for="cell-12">
+<div>
+<span class="notice" hidden="">Copied!</span>
+<svg aria-hidden="true" class="clipboard-copy-icon" data-view-component="true" height="20" version="1.1" viewbox="0 0 16 16" width="20">
+<path d="M0 6.75C0 5.784.784 5 1.75 5h1.5a.75.75 0 010 1.5h-1.5a.25.25 0 00-.25.25v7.5c0 .138.112.25.25.25h7.5a.25.25 0 00.25-.25v-1.5a.75.75 0 011.5 0v1.5A1.75 1.75 0 019.25 16h-7.5A1.75 1.75 0 010 14.25v-7.5z" fill="currentColor" fill-rule="evenodd"></path>
+<path d="M5 1.75C5 .784 5.784 0 6.75 0h7.5C15.216 0 16 .784 16 1.75v7.5A1.75 1.75 0 0114.25 11h-7.5A1.75 1.75 0 015 9.25v-7.5zm1.75-.25a.25.25 0 00-.25.25v7.5c0 .138.112.25.25.25h7.5a.25.25 0 00.25-.25v-7.5a.25.25 0 00-.25-.25h-7.5z" fill="currentColor" fill-rule="evenodd"></path>
+</svg>
+</div>
+</clipboard-copy>
+</div>
+<div class="highlight-ipynb hl-python"><pre><span></span><span class="n">DumbbellChart</span><span class="p">(</span>
+    <span class="c1"># records with `start_err` and `end_err` draw error bars</span>
+    <span class="n">data</span><span class="o">=</span><span class="n">filters</span><span class="p">,</span>
+    <span class="n">title</span><span class="o">=</span><span class="s2">"Relevant documents before and after each filter"</span><span class="p">,</span>
+    <span class="n">xlabel</span><span class="o">=</span><span class="s2">"Share of relevant documents (95</span><span class="si">% i</span><span class="s2">nterval)"</span><span class="p">,</span>
+    <span class="n">start_name</span><span class="o">=</span><span class="s2">"Before"</span><span class="p">,</span>
+    <span class="n">end_name</span><span class="o">=</span><span class="s2">"After"</span><span class="p">,</span>
+    <span class="n">legend</span><span class="o">=</span><span class="p">{</span><span class="s2">"location"</span><span class="p">:</span> <span class="n">LEGEND_LOCATION</span><span class="o">.</span><span class="n">LOWER_LEFT</span><span class="p">},</span>
+    <span class="n">show_values</span><span class="o">=</span><span class="kc">True</span><span class="p">,</span>
+    <span class="n">value_format</span><span class="o">=</span><span class="s2">"</span><span class="si">{:.3f}</span><span class="s2">"</span><span class="p">,</span>
+<span class="p">)</span><span class="o">.</span><span class="n">show</span><span class="p">()</span>
+</pre></div>
+<div class="clipboard-copy-txt" id="cell-12">DumbbellChart(
+    # records with `start_err` and `end_err` draw error bars
+    data=filters,
+    title="Relevant documents before and after each filter",
+    xlabel="Share of relevant documents (95% interval)",
+    start_name="Before",
+    end_name="After",
+    legend={"location": LEGEND_LOCATION.LOWER_LEFT},
+    show_values=True,
+    value_format="{:.3f}",
+).show()</div>
+</div>
+</div>
+</div>
+</div>
+<div class="jp-Cell-outputWrapper">
+<div class="jp-Collapser jp-OutputCollapser jp-Cell-outputCollapser">
+</div>
+<div class="jp-OutputArea jp-Cell-outputArea">
+<div class="jp-OutputArea-child">
+<div class="jp-OutputPrompt jp-OutputArea-prompt"></div>
+<div class="jp-RenderedImage jp-OutputArea-output" tabindex="0">
+<img alt="No description has been provided for this image" class="" src="data:image/png;base64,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EcliskhEREREspgsEhEREZEsJotEREREJIvJIhERERHJYrJIRERERLKYLBIRERGRLCaLRERERCSLySIRERERyWKySERERESymCwSERERkSwmi0REREQki8kiEREREcliskhEREREspgsEhEREZEsJotEREREJIvJIhERERHJYrJIRERERLKYLBIRERGRLCaLRERERCSLySIRERERyWKySERERESymCwSERERkSwmi0REREQki8kiEREREcliskhEREREspgsEhEREZEsJotEREREJIvJIhERERHJYrJIRERERLKYLBIRERGRLCaLRERERCSLySIRERERyWKySERERESymCwSERERkSwmi0REREQki8kiEREREcliskhEREREspgsEhEREZEsJotEREREJIvJIhERERHJYrJIRERERLKYLBIRERGRLCaLRERERCSLySIRERERyWKySERERESymCwSERERkSwmi0REREQki8kiEREREcliskhEREREspgsEhEREZEsJotEREREJIvJIhERERHJYrJIRERERLKYLBIRERGRLCaLRERERCSLySIRERERyWKySERERESymCwSERERkSwmi0REREQki8kiEREREcliskhEREREspgsEhEREZEsJotEREREJIvJIhERERHJYrJIRERERLKYLBIRERGRLCaLRERERCSLySIRERERyWKySERERESymCwSERERkSwmi0REREQki8kiEREREcliskhEREREspgsElGZUqlUZd6mqalpmbdJJY/Hkah8mJV3B4joxZeZmYnff/8d165dQ61atTBkyBCo1WqjZQ8ePIhbt24ZXTdu3Djp/4UQ2L59OywtLdG5c2eDsmfPnsUff/wBtVqNoUOHomrVqkbrTErVwsZSWfignqLVaKC0tS12PWWtJOKXi/3MmTP4888/YW5ujqFDh6JKlSpGtw8PD8fOnTuNrmvXrh28vb0BANevX8dff/2F5ORk+Pr6ok+fPjAzy/kYO3r0KK5du2aw/eDBg2FjY1PU0IgIJXhlcfDgwahduzZq166NOnXqoFmzZhgzZgyOHz9eIvXXq1cP+/btK/G6ateuXWL1Pq006yZ6XsTHx8PPzw9LliyBWq3Gjz/+CF9fX8TFxRktHxwcjH379un9W7VqFaZOnSqVCQ8Px6uvvoqBAwfixx9/NKjjww8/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ERHJYrJIRERERLKYLBIRERGRLCaLRERERCSLySIRERERyWKySERERESymCwSERERkSwmi0REREQki8kiEREREcliskhEREREspgsEhEREZEsJotEREREJIvJIhERERHJYrJIRERERLKYLBIRERGRLCaLRERERCSLySIRERERyWKySERERESymCwSERERkSwmi0REREQki8kiEREREcliskhEREREspgsEhEREZEsJotEREREJIvJIhERERHJYrJIRERERLKYLBIRERGRLCaLRERERCSLySIRERERyWKySERERESymCwSERERkSwmi0REREQki8kiEREREcliskhEREREspgsEhEREZEsJotEREREJIvJIhERERHJYrJIRERERLKYLBIRERGRLCaLRERERCSLySIRERERyWKySERERESymCwSERERkSwmi0REREQki8kiEREREcliskhEREREspgsEhEREZEsJotEREREJIvJIhERERHJYrJIRERERLKYLBIRERGRLCaLRERERCSLySIRERERyWKySERERESymCwSERERkSwmi0REREQki8kiEREREcliskhEREREspgsEhEREZEsJotEREREJIvJIhERERHJYrJIRERERLKYLBIRERGRLCaLRERERCSLySIRERERyWKySERERESymCwSERERkSwmi0REREQki8kiEREREcliskhEREREspgsEhEREZEsJotEREREJIvJIhERERHJYrJIRERERLKYLBLRC8/MzKy8u0BE9Nx6rt9Bs7OzYWJiAoVCgaysLJiamkKhUJR3t4iolKSmpmLlypU4cOAA7O3tMWHCBDRt2tRo2dOnT+OXX34xuu7tt9+Gt7c3srKysG7dOuzfvx9arRYNGzbEhAkTYGNjAwBYvnw5rl69arD90qVLYWpqqrcsKVULG0tlMSMsumwdUF6tl3fsBGg1GihtbUu9HZ1WCxNl6RxrYzFkZ2dj27Zt+P333wEAQ4YMQa9evWBiYvxaV3Z2Nn755Rfs27cPaWlpCAgIwIQJE+Dg4CCViYuLw9dff42LFy+iVq1a+Pjjj2FnZyetv3HjBpYuXYr79++jYcOGmDx5MhwdHUsh4udHiV9ZjI+Px/vvv48aNWpAqVTC3t4erVu3xoYNG0q6KajVamzduhUAoFQqpf8XQkAIUeLtEVH5yc7ORvv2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"/>
+</div>
+</div>
+</div>
+</div>
+</div>
+</div>
+<div class="jp-Cell jp-MarkdownCell jp-Notebook-cell">
+<div class="jp-Cell-inputWrapper" tabindex="0">
+<div class="jp-Collapser jp-InputCollapser jp-Cell-inputCollapser">
+</div>
+<div class="jp-InputArea jp-Cell-inputArea"><div class="jp-InputPrompt jp-InputArea-prompt">
+</div><div class="jp-RenderedHTMLCommon jp-RenderedMarkdown jp-MarkdownOutput" data-mime-type="text/markdown">
+<p>When the keys have other names, the <code>start_err</code> and <code>end_err</code> parameters name them. The bars' look is styleable: <code>plot_dumbbell_error_width</code> sets their thickness, <code>plot_dumbbell_error_capsize</code> the half-width of the cap at each end (<code>0</code> draws none), and <code>plot_dumbbell_error_color</code> pins one color for all of them, where the default follows each dot.</p>
+</div>
+</div>
+</div>
+</div>
+<div class="jp-Cell jp-MarkdownCell jp-Notebook-cell">
+<div class="jp-Cell-inputWrapper" tabindex="0">
+<div class="jp-Collapser jp-InputCollapser jp-Cell-inputCollapser">
+</div>
+<div class="jp-InputArea jp-Cell-inputArea"><div class="jp-InputPrompt jp-InputArea-prompt">
+</div><div class="jp-RenderedHTMLCommon jp-RenderedMarkdown jp-MarkdownOutput" data-mime-type="text/markdown">
 <h3 id="rises-and-falls">Rises and falls<a class="anchor-link" href="#rises-and-falls">¶</a></h3><p>A value that fell has its end dot on the other side of its start dot, and when some rows rise while others fall, the color of the dots is a slow way to tell them apart. <code>show_direction=True</code> draws a thin arrow beside each connector from the start to the end: above a horizontal dumbbell, right of a vertical one, with the delta label moving out past it. The <code>plot_dumbbell_arrow_*</code> style attributes set its look. From 2019 to 2021, across the pandemic, life expectancy fell in most of these countries, by more than three years in Brazil, Russia, India and South Africa, rose a little in Norway, China and Nigeria, and held in Japan, whose record draws a single dot and no arrow.</p>
 </div>
 </div>
@@ -6562,10 +6733,10 @@ DumbbellChart(
 <div class="jp-Collapser jp-InputCollapser jp-Cell-inputCollapser">
 </div>
 <div class="jp-InputArea jp-Cell-inputArea">
-<div class="jp-InputPrompt jp-InputArea-prompt">In [12]:</div><div class="jp-CodeMirrorEditor jp-Editor jp-InputArea-editor" data-type="inline">
+<div class="jp-InputPrompt jp-InputArea-prompt">In [15]:</div><div class="jp-CodeMirrorEditor jp-Editor jp-InputArea-editor" data-type="inline">
 <div class="CodeMirror cm-s-jupyter">
 <div class="zeroclipboard-container">
-<clipboard-copy ,="" aria-label="Copy to Clipboard" for="cell-11">
+<clipboard-copy ,="" aria-label="Copy to Clipboard" for="cell-13">
 <div>
 <span class="notice" hidden="">Copied!</span>
 <svg aria-hidden="true" class="clipboard-copy-icon" data-view-component="true" height="20" version="1.1" viewbox="0 0 16 16" width="20">
@@ -6591,7 +6762,7 @@ DumbbellChart(
     <span class="n">xmax</span><span class="o">=</span><span class="mi">90</span><span class="p">,</span>
 <span class="p">)</span><span class="o">.</span><span class="n">show</span><span class="p">()</span>
 </pre></div>
-<div class="clipboard-copy-txt" id="cell-11">DumbbellChart(
+<div class="clipboard-copy-txt" id="cell-13">DumbbellChart(
     data=recent,
     title="Life expectancy at birth, 2019 to 2021",
     xlabel="Years",
@@ -6640,10 +6811,10 @@ DumbbellChart(
 <div class="jp-Collapser jp-InputCollapser jp-Cell-inputCollapser">
 </div>
 <div class="jp-InputArea jp-Cell-inputArea">
-<div class="jp-InputPrompt jp-InputArea-prompt">In [13]:</div><div class="jp-CodeMirrorEditor jp-Editor jp-InputArea-editor" data-type="inline">
+<div class="jp-InputPrompt jp-InputArea-prompt">In [16]:</div><div class="jp-CodeMirrorEditor jp-Editor jp-InputArea-editor" data-type="inline">
 <div class="CodeMirror cm-s-jupyter">
 <div class="zeroclipboard-container">
-<clipboard-copy ,="" aria-label="Copy to Clipboard" for="cell-12">
+<clipboard-copy ,="" aria-label="Copy to Clipboard" for="cell-14">
 <div>
 <span class="notice" hidden="">Copied!</span>
 <svg aria-hidden="true" class="clipboard-copy-icon" data-view-component="true" height="20" version="1.1" viewbox="0 0 16 16" width="20">
@@ -6669,7 +6840,7 @@ DumbbellChart(
     <span class="n">connector_style</span><span class="o">=</span><span class="n">LINE_STYLE</span><span class="o">.</span><span class="n">DOTTED</span><span class="p">,</span>
 <span class="p">)</span><span class="o">.</span><span class="n">show</span><span class="p">()</span>
 </pre></div>
-<div class="clipboard-copy-txt" id="cell-12">from datachart.constants import LINE_MARKER, LINE_STYLE
+<div class="clipboard-copy-txt" id="cell-14">from datachart.constants import LINE_MARKER, LINE_STYLE
 
 DumbbellChart(
     data=life,
@@ -6718,10 +6889,10 @@ DumbbellChart(
 <div class="jp-Collapser jp-InputCollapser jp-Cell-inputCollapser">
 </div>
 <div class="jp-InputArea jp-Cell-inputArea">
-<div class="jp-InputPrompt jp-InputArea-prompt">In [14]:</div><div class="jp-CodeMirrorEditor jp-Editor jp-InputArea-editor" data-type="inline">
+<div class="jp-InputPrompt jp-InputArea-prompt">In [17]:</div><div class="jp-CodeMirrorEditor jp-Editor jp-InputArea-editor" data-type="inline">
 <div class="CodeMirror cm-s-jupyter">
 <div class="zeroclipboard-container">
-<clipboard-copy ,="" aria-label="Copy to Clipboard" for="cell-13">
+<clipboard-copy ,="" aria-label="Copy to Clipboard" for="cell-15">
 <div>
 <span class="notice" hidden="">Copied!</span>
 <svg aria-hidden="true" class="clipboard-copy-icon" data-view-component="true" height="20" version="1.1" viewbox="0 0 16 16" width="20">
@@ -6750,7 +6921,7 @@ DumbbellChart(
     <span class="p">},</span>
 <span class="p">)</span><span class="o">.</span><span class="n">show</span><span class="p">()</span>
 </pre></div>
-<div class="clipboard-copy-txt" id="cell-13">DumbbellChart(
+<div class="clipboard-copy-txt" id="cell-15">DumbbellChart(
     data=life,
     title="Life expectancy at birth",
     xlabel="Years",
@@ -6802,10 +6973,10 @@ DumbbellChart(
 <div class="jp-Collapser jp-InputCollapser jp-Cell-inputCollapser">
 </div>
 <div class="jp-InputArea jp-Cell-inputArea">
-<div class="jp-InputPrompt jp-InputArea-prompt">In [15]:</div><div class="jp-CodeMirrorEditor jp-Editor jp-InputArea-editor" data-type="inline">
+<div class="jp-InputPrompt jp-InputArea-prompt">In [18]:</div><div class="jp-CodeMirrorEditor jp-Editor jp-InputArea-editor" data-type="inline">
 <div class="CodeMirror cm-s-jupyter">
 <div class="zeroclipboard-container">
-<clipboard-copy ,="" aria-label="Copy to Clipboard" for="cell-14">
+<clipboard-copy ,="" aria-label="Copy to Clipboard" for="cell-16">
 <div>
 <span class="notice" hidden="">Copied!</span>
 <svg aria-hidden="true" class="clipboard-copy-icon" data-view-component="true" height="20" version="1.1" viewbox="0 0 16 16" width="20">
@@ -6831,7 +7002,7 @@ DumbbellChart(
     <span class="n">legend</span><span class="o">=</span><span class="p">{</span><span class="s2">"title"</span><span class="p">:</span> <span class="s2">"Year"</span><span class="p">,</span> <span class="s2">"location"</span><span class="p">:</span> <span class="n">LEGEND_LOCATION</span><span class="o">.</span><span class="n">LOWER_RIGHT</span><span class="p">},</span>
 <span class="p">)</span><span class="o">.</span><span class="n">show</span><span class="p">()</span>
 </pre></div>
-<div class="clipboard-copy-txt" id="cell-14"># tag Slovenia, mute the rest
+<div class="clipboard-copy-txt" id="cell-16"># tag Slovenia, mute the rest
 slovenia_marked = [
     {**record, "emphasis": "highlight" if record["label"] == "Slovenia" else "background"}
     for record in life
@@ -6880,10 +7051,10 @@ DumbbellChart(
 <div class="jp-Collapser jp-InputCollapser jp-Cell-inputCollapser">
 </div>
 <div class="jp-InputArea jp-Cell-inputArea">
-<div class="jp-InputPrompt jp-InputArea-prompt">In [16]:</div><div class="jp-CodeMirrorEditor jp-Editor jp-InputArea-editor" data-type="inline">
+<div class="jp-InputPrompt jp-InputArea-prompt">In [19]:</div><div class="jp-CodeMirrorEditor jp-Editor jp-InputArea-editor" data-type="inline">
 <div class="CodeMirror cm-s-jupyter">
 <div class="zeroclipboard-container">
-<clipboard-copy ,="" aria-label="Copy to Clipboard" for="cell-15">
+<clipboard-copy ,="" aria-label="Copy to Clipboard" for="cell-17">
 <div>
 <span class="notice" hidden="">Copied!</span>
 <svg aria-hidden="true" class="clipboard-copy-icon" data-view-component="true" height="20" version="1.1" viewbox="0 0 16 16" width="20">
@@ -6907,7 +7078,7 @@ DumbbellChart(
     <span class="n">value_format</span><span class="o">=</span><span class="s2">"</span><span class="si">{:+.1f}</span><span class="s2">"</span><span class="p">,</span>
 <span class="p">)</span><span class="o">.</span><span class="n">show</span><span class="p">()</span>
 </pre></div>
-<div class="clipboard-copy-txt" id="cell-15">DumbbellChart(
+<div class="clipboard-copy-txt" id="cell-17">DumbbellChart(
     data=life,
     title="The three largest gains, 2000 to 2019",
     xlabel="Years",
@@ -6955,10 +7126,10 @@ DumbbellChart(
 <div class="jp-Collapser jp-InputCollapser jp-Cell-inputCollapser">
 </div>
 <div class="jp-InputArea jp-Cell-inputArea">
-<div class="jp-InputPrompt jp-InputArea-prompt">In [17]:</div><div class="jp-CodeMirrorEditor jp-Editor jp-InputArea-editor" data-type="inline">
+<div class="jp-InputPrompt jp-InputArea-prompt">In [20]:</div><div class="jp-CodeMirrorEditor jp-Editor jp-InputArea-editor" data-type="inline">
 <div class="CodeMirror cm-s-jupyter">
 <div class="zeroclipboard-container">
-<clipboard-copy ,="" aria-label="Copy to Clipboard" for="cell-16">
+<clipboard-copy ,="" aria-label="Copy to Clipboard" for="cell-18">
 <div>
 <span class="notice" hidden="">Copied!</span>
 <svg aria-hidden="true" class="clipboard-copy-icon" data-view-component="true" height="20" version="1.1" viewbox="0 0 16 16" width="20">
@@ -6988,7 +7159,7 @@ DumbbellChart(
     <span class="n">xmax</span><span class="o">=</span><span class="mi">90</span><span class="p">,</span>
 <span class="p">)</span><span class="o">.</span><span class="n">show</span><span class="p">()</span>
 </pre></div>
-<div class="clipboard-copy-txt" id="cell-16">DumbbellChart(
+<div class="clipboard-copy-txt" id="cell-18">DumbbellChart(
     data=life,
     # a dotted line at the global value of 2019
     vlines={
@@ -7030,10 +7201,10 @@ DumbbellChart(
 <div class="jp-Collapser jp-InputCollapser jp-Cell-inputCollapser">
 </div>
 <div class="jp-InputArea jp-Cell-inputArea">
-<div class="jp-InputPrompt jp-InputArea-prompt">In [18]:</div><div class="jp-CodeMirrorEditor jp-Editor jp-InputArea-editor" data-type="inline">
+<div class="jp-InputPrompt jp-InputArea-prompt">In [21]:</div><div class="jp-CodeMirrorEditor jp-Editor jp-InputArea-editor" data-type="inline">
 <div class="CodeMirror cm-s-jupyter">
 <div class="zeroclipboard-container">
-<clipboard-copy ,="" aria-label="Copy to Clipboard" for="cell-17">
+<clipboard-copy ,="" aria-label="Copy to Clipboard" for="cell-19">
 <div>
 <span class="notice" hidden="">Copied!</span>
 <svg aria-hidden="true" class="clipboard-copy-icon" data-view-component="true" height="20" version="1.1" viewbox="0 0 16 16" width="20">
@@ -7067,7 +7238,7 @@ DumbbellChart(
     <span class="n">xmax</span><span class="o">=</span><span class="mi">90</span><span class="p">,</span>
 <span class="p">)</span><span class="o">.</span><span class="n">show</span><span class="p">()</span>
 </pre></div>
-<div class="clipboard-copy-txt" id="cell-17">ends = [record["end"] for record in life]
+<div class="clipboard-copy-txt" id="cell-19">ends = [record["end"] for record in life]
 # an even decline down the ranking: rows per year of life expectancy
 rows_per_year = (len(ends) - 1) / (ends[-1] - ends[0])
 
@@ -7124,10 +7295,10 @@ DumbbellChart(
 <div class="jp-Collapser jp-InputCollapser jp-Cell-inputCollapser">
 </div>
 <div class="jp-InputArea jp-Cell-inputArea">
-<div class="jp-InputPrompt jp-InputArea-prompt">In [19]:</div><div class="jp-CodeMirrorEditor jp-Editor jp-InputArea-editor" data-type="inline">
+<div class="jp-InputPrompt jp-InputArea-prompt">In [22]:</div><div class="jp-CodeMirrorEditor jp-Editor jp-InputArea-editor" data-type="inline">
 <div class="CodeMirror cm-s-jupyter">
 <div class="zeroclipboard-container">
-<clipboard-copy ,="" aria-label="Copy to Clipboard" for="cell-18">
+<clipboard-copy ,="" aria-label="Copy to Clipboard" for="cell-20">
 <div>
 <span class="notice" hidden="">Copied!</span>
 <svg aria-hidden="true" class="clipboard-copy-icon" data-view-component="true" height="20" version="1.1" viewbox="0 0 16 16" width="20">
@@ -7160,7 +7331,7 @@ DumbbellChart(
     <span class="n">xmax</span><span class="o">=</span><span class="mi">90</span><span class="p">,</span>
 <span class="p">)</span><span class="o">.</span><span class="n">show</span><span class="p">()</span>
 </pre></div>
-<div class="clipboard-copy-txt" id="cell-18"># row positions start at 0
+<div class="clipboard-copy-txt" id="cell-20"># row positions start at 0
 RUSSIA = [record["label"] for record in life].index("Russia")
 
 DumbbellChart(
@@ -7216,10 +7387,10 @@ DumbbellChart(
 <div class="jp-Collapser jp-InputCollapser jp-Cell-inputCollapser">
 </div>
 <div class="jp-InputArea jp-Cell-inputArea">
-<div class="jp-InputPrompt jp-InputArea-prompt">In [20]:</div><div class="jp-CodeMirrorEditor jp-Editor jp-InputArea-editor" data-type="inline">
+<div class="jp-InputPrompt jp-InputArea-prompt">In [23]:</div><div class="jp-CodeMirrorEditor jp-Editor jp-InputArea-editor" data-type="inline">
 <div class="CodeMirror cm-s-jupyter">
 <div class="zeroclipboard-container">
-<clipboard-copy ,="" aria-label="Copy to Clipboard" for="cell-19">
+<clipboard-copy ,="" aria-label="Copy to Clipboard" for="cell-21">
 <div>
 <span class="notice" hidden="">Copied!</span>
 <svg aria-hidden="true" class="clipboard-copy-icon" data-view-component="true" height="20" version="1.1" viewbox="0 0 16 16" width="20">
@@ -7242,7 +7413,7 @@ DumbbellChart(
     <span class="n">legend</span><span class="o">=</span><span class="p">{</span><span class="s2">"location"</span><span class="p">:</span> <span class="n">LEGEND_LOCATION</span><span class="o">.</span><span class="n">OUTSIDE_RIGHT</span><span class="p">},</span>
 <span class="p">)</span><span class="o">.</span><span class="n">show</span><span class="p">()</span>
 </pre></div>
-<div class="clipboard-copy-txt" id="cell-19">DumbbellChart(
+<div class="clipboard-copy-txt" id="cell-21">DumbbellChart(
     # one chart per sex, overlaid on the same rows
     data=[women, men],
     # named for the legend
@@ -7288,10 +7459,10 @@ DumbbellChart(
 <div class="jp-Collapser jp-InputCollapser jp-Cell-inputCollapser">
 </div>
 <div class="jp-InputArea jp-Cell-inputArea">
-<div class="jp-InputPrompt jp-InputArea-prompt">In [21]:</div><div class="jp-CodeMirrorEditor jp-Editor jp-InputArea-editor" data-type="inline">
+<div class="jp-InputPrompt jp-InputArea-prompt">In [24]:</div><div class="jp-CodeMirrorEditor jp-Editor jp-InputArea-editor" data-type="inline">
 <div class="CodeMirror cm-s-jupyter">
 <div class="zeroclipboard-container">
-<clipboard-copy ,="" aria-label="Copy to Clipboard" for="cell-20">
+<clipboard-copy ,="" aria-label="Copy to Clipboard" for="cell-22">
 <div>
 <span class="notice" hidden="">Copied!</span>
 <svg aria-hidden="true" class="clipboard-copy-icon" data-view-component="true" height="20" version="1.1" viewbox="0 0 16 16" width="20">
@@ -7314,7 +7485,7 @@ DumbbellChart(
     <span class="n">legend</span><span class="o">=</span><span class="p">{</span><span class="s2">"location"</span><span class="p">:</span> <span class="n">LEGEND_LOCATION</span><span class="o">.</span><span class="n">OUTSIDE_RIGHT</span><span class="p">},</span>
 <span class="p">)</span><span class="o">.</span><span class="n">show</span><span class="p">()</span>
 </pre></div>
-<div class="clipboard-copy-txt" id="cell-20">DumbbellChart(
+<div class="clipboard-copy-txt" id="cell-22">DumbbellChart(
     data=[women, men],
     subtitle=["Women", "Men"],
     start_name="2000",
@@ -7360,10 +7531,10 @@ DumbbellChart(
 <div class="jp-Collapser jp-InputCollapser jp-Cell-inputCollapser">
 </div>
 <div class="jp-InputArea jp-Cell-inputArea">
-<div class="jp-InputPrompt jp-InputArea-prompt">In [22]:</div><div class="jp-CodeMirrorEditor jp-Editor jp-InputArea-editor" data-type="inline">
+<div class="jp-InputPrompt jp-InputArea-prompt">In [25]:</div><div class="jp-CodeMirrorEditor jp-Editor jp-InputArea-editor" data-type="inline">
 <div class="CodeMirror cm-s-jupyter">
 <div class="zeroclipboard-container">
-<clipboard-copy ,="" aria-label="Copy to Clipboard" for="cell-21">
+<clipboard-copy ,="" aria-label="Copy to Clipboard" for="cell-23">
 <div>
 <span class="notice" hidden="">Copied!</span>
 <svg aria-hidden="true" class="clipboard-copy-icon" data-view-component="true" height="20" version="1.1" viewbox="0 0 16 16" width="20">
@@ -7385,7 +7556,7 @@ DumbbellChart(
     <span class="n">sharey</span><span class="o">=</span><span class="kc">True</span><span class="p">,</span>
 <span class="p">)</span><span class="o">.</span><span class="n">show</span><span class="p">()</span>
 </pre></div>
-<div class="clipboard-copy-txt" id="cell-21">DumbbellChart(
+<div class="clipboard-copy-txt" id="cell-23">DumbbellChart(
     data=[women, men],
     subtitle=["Women", "Men"],
     title="Life expectancy at birth, 2000 to 2019",
@@ -7430,10 +7601,10 @@ DumbbellChart(
 <div class="jp-Collapser jp-InputCollapser jp-Cell-inputCollapser">
 </div>
 <div class="jp-InputArea jp-Cell-inputArea">
-<div class="jp-InputPrompt jp-InputArea-prompt">In [23]:</div><div class="jp-CodeMirrorEditor jp-Editor jp-InputArea-editor" data-type="inline">
+<div class="jp-InputPrompt jp-InputArea-prompt">In [26]:</div><div class="jp-CodeMirrorEditor jp-Editor jp-InputArea-editor" data-type="inline">
 <div class="CodeMirror cm-s-jupyter">
 <div class="zeroclipboard-container">
-<clipboard-copy ,="" aria-label="Copy to Clipboard" for="cell-22">
+<clipboard-copy ,="" aria-label="Copy to Clipboard" for="cell-24">
 <div>
 <span class="notice" hidden="">Copied!</span>
 <svg aria-hidden="true" class="clipboard-copy-icon" data-view-component="true" height="20" version="1.1" viewbox="0 0 16 16" width="20">
@@ -7468,7 +7639,7 @@ DumbbellChart(
     <span class="n">legend</span><span class="o">=</span><span class="p">{</span><span class="s2">"location"</span><span class="p">:</span> <span class="n">LEGEND_LOCATION</span><span class="o">.</span><span class="n">OUTSIDE_RIGHT</span><span class="p">},</span>
 <span class="p">)</span><span class="o">.</span><span class="n">show</span><span class="p">()</span>
 </pre></div>
-<div class="clipboard-copy-txt" id="cell-22">from datachart.utils import Panel
+<div class="clipboard-copy-txt" id="cell-24">from datachart.utils import Panel
 
 change = DumbbellChart(
     data=life,
@@ -7526,10 +7697,10 @@ Panel(
 <div class="jp-Collapser jp-InputCollapser jp-Cell-inputCollapser">
 </div>
 <div class="jp-InputArea jp-Cell-inputArea">
-<div class="jp-InputPrompt jp-InputArea-prompt">In [24]:</div><div class="jp-CodeMirrorEditor jp-Editor jp-InputArea-editor" data-type="inline">
+<div class="jp-InputPrompt jp-InputArea-prompt">In [27]:</div><div class="jp-CodeMirrorEditor jp-Editor jp-InputArea-editor" data-type="inline">
 <div class="CodeMirror cm-s-jupyter">
 <div class="zeroclipboard-container">
-<clipboard-copy ,="" aria-label="Copy to Clipboard" for="cell-23">
+<clipboard-copy ,="" aria-label="Copy to Clipboard" for="cell-25">
 <div>
 <span class="notice" hidden="">Copied!</span>
 <svg aria-hidden="true" class="clipboard-copy-icon" data-view-component="true" height="20" version="1.1" viewbox="0 0 16 16" width="20">
@@ -7547,7 +7718,7 @@ Panel(
     <span class="n">figsize</span><span class="o">=</span><span class="n">FIG_SIZE</span><span class="o">.</span><span class="n">FULL_MEDIUM</span><span class="p">,</span>
 <span class="p">)</span><span class="o">.</span><span class="n">show</span><span class="p">()</span>
 </pre></div>
-<div class="clipboard-copy-txt" id="cell-23">from datachart.utils import Grid
+<div class="clipboard-copy-txt" id="cell-25">from datachart.utils import Grid
 
 Grid(
     [[change, gap_2019]],
@@ -7602,10 +7773,10 @@ Grid(
 <div class="jp-Collapser jp-InputCollapser jp-Cell-inputCollapser">
 </div>
 <div class="jp-InputArea jp-Cell-inputArea">
-<div class="jp-InputPrompt jp-InputArea-prompt">In [26]:</div><div class="jp-CodeMirrorEditor jp-Editor jp-InputArea-editor" data-type="inline">
+<div class="jp-InputPrompt jp-InputArea-prompt">In [29]:</div><div class="jp-CodeMirrorEditor jp-Editor jp-InputArea-editor" data-type="inline">
 <div class="CodeMirror cm-s-jupyter">
 <div class="zeroclipboard-container">
-<clipboard-copy ,="" aria-label="Copy to Clipboard" for="cell-24">
+<clipboard-copy ,="" aria-label="Copy to Clipboard" for="cell-26">
 <div>
 <span class="notice" hidden="">Copied!</span>
 <svg aria-hidden="true" class="clipboard-copy-icon" data-view-component="true" height="20" version="1.1" viewbox="0 0 16 16" width="20">
@@ -7630,7 +7801,7 @@ Grid(
         <span class="n">scaley</span><span class="o">=</span><span class="n">scale</span><span class="p">,</span>
     <span class="p">)</span><span class="o">.</span><span class="n">show</span><span class="p">()</span>
 </pre></div>
-<div class="clipboard-copy-txt" id="cell-24">from datachart.constants import AXIS_SCALE
+<div class="clipboard-copy-txt" id="cell-26">from datachart.constants import AXIS_SCALE
 
 for scale in [AXIS_SCALE.LINEAR, AXIS_SCALE.LOG]:
     DumbbellChart(
@@ -7684,10 +7855,10 @@ for scale in [AXIS_SCALE.LINEAR, AXIS_SCALE.LOG]:
 <div class="jp-Collapser jp-InputCollapser jp-Cell-inputCollapser">
 </div>
 <div class="jp-InputArea jp-Cell-inputArea">
-<div class="jp-InputPrompt jp-InputArea-prompt">In [27]:</div><div class="jp-CodeMirrorEditor jp-Editor jp-InputArea-editor" data-type="inline">
+<div class="jp-InputPrompt jp-InputArea-prompt">In [30]:</div><div class="jp-CodeMirrorEditor jp-Editor jp-InputArea-editor" data-type="inline">
 <div class="CodeMirror cm-s-jupyter">
 <div class="zeroclipboard-container">
-<clipboard-copy ,="" aria-label="Copy to Clipboard" for="cell-25">
+<clipboard-copy ,="" aria-label="Copy to Clipboard" for="cell-27">
 <div>
 <span class="notice" hidden="">Copied!</span>
 <svg aria-hidden="true" class="clipboard-copy-icon" data-view-component="true" height="20" version="1.1" viewbox="0 0 16 16" width="20">
@@ -7713,7 +7884,7 @@ for scale in [AXIS_SCALE.LINEAR, AXIS_SCALE.LOG]:
 <span class="n">config</span><span class="o">.</span><span class="n">set_theme</span><span class="p">(</span><span class="n">THEME</span><span class="o">.</span><span class="n">DEFAULT</span><span class="p">)</span>
 <span class="n">figure</span><span class="o">.</span><span class="n">show</span><span class="p">()</span>
 </pre></div>
-<div class="clipboard-copy-txt" id="cell-25">from datachart.config import config
+<div class="clipboard-copy-txt" id="cell-27">from datachart.config import config
 from datachart.constants import THEME
 
 config.set_theme(THEME.QUILL)
@@ -7776,10 +7947,10 @@ figure.show()</div>
 <div class="jp-Collapser jp-InputCollapser jp-Cell-inputCollapser">
 </div>
 <div class="jp-InputArea jp-Cell-inputArea">
-<div class="jp-InputPrompt jp-InputArea-prompt">In [29]:</div><div class="jp-CodeMirrorEditor jp-Editor jp-InputArea-editor" data-type="inline">
+<div class="jp-InputPrompt jp-InputArea-prompt">In [32]:</div><div class="jp-CodeMirrorEditor jp-Editor jp-InputArea-editor" data-type="inline">
 <div class="CodeMirror cm-s-jupyter">
 <div class="zeroclipboard-container">
-<clipboard-copy ,="" aria-label="Copy to Clipboard" for="cell-26">
+<clipboard-copy ,="" aria-label="Copy to Clipboard" for="cell-28">
 <div>
 <span class="notice" hidden="">Copied!</span>
 <svg aria-hidden="true" class="clipboard-copy-icon" data-view-component="true" height="20" version="1.1" viewbox="0 0 16 16" width="20">
@@ -7808,7 +7979,7 @@ figure.show()</div>
     <span class="n">legend</span><span class="o">=</span><span class="p">{</span><span class="s2">"location"</span><span class="p">:</span> <span class="n">LEGEND_LOCATION</span><span class="o">.</span><span class="n">OUTSIDE_RIGHT</span><span class="p">},</span>
 <span class="p">)</span><span class="o">.</span><span class="n">show</span><span class="p">()</span>
 </pre></div>
-<div class="clipboard-copy-txt" id="cell-26">DumbbellChart(
+<div class="clipboard-copy-txt" id="cell-28">DumbbellChart(
     data=gender_gap,
     title="How much longer women live, 2019",
     xlabel="Life expectancy at birth (years)",
@@ -7863,10 +8034,10 @@ figure.show()</div>
 <div class="jp-Collapser jp-InputCollapser jp-Cell-inputCollapser">
 </div>
 <div class="jp-InputArea jp-Cell-inputArea">
-<div class="jp-InputPrompt jp-InputArea-prompt">In [31]:</div><div class="jp-CodeMirrorEditor jp-Editor jp-InputArea-editor" data-type="inline">
+<div class="jp-InputPrompt jp-InputArea-prompt">In [34]:</div><div class="jp-CodeMirrorEditor jp-Editor jp-InputArea-editor" data-type="inline">
 <div class="CodeMirror cm-s-jupyter">
 <div class="zeroclipboard-container">
-<clipboard-copy ,="" aria-label="Copy to Clipboard" for="cell-27">
+<clipboard-copy ,="" aria-label="Copy to Clipboard" for="cell-29">
 <div>
 <span class="notice" hidden="">Copied!</span>
 <svg aria-hidden="true" class="clipboard-copy-icon" data-view-component="true" height="20" version="1.1" viewbox="0 0 16 16" width="20">
@@ -7912,7 +8083,7 @@ figure.show()</div>
     <span class="n">xmax</span><span class="o">=</span><span class="mi">80</span><span class="p">,</span>
 <span class="p">)</span><span class="o">.</span><span class="n">show</span><span class="p">()</span>
 </pre></div>
-<div class="clipboard-copy-txt" id="cell-27"># the row of the one department whose wait got longer, once sorted by the change
+<div class="clipboard-copy-txt" id="cell-29"># the row of the one department whose wait got longer, once sorted by the change
 by_change = sorted(waits, key=lambda record: record["end"] - record["start"])
 worse = next(record for record in by_change if record["end"] &gt; record["start"])
 WORSE_ROW = by_change.index(worse)
@@ -7984,10 +8155,10 @@ DumbbellChart(
 <div class="jp-Collapser jp-InputCollapser jp-Cell-inputCollapser">
 </div>
 <div class="jp-InputArea jp-Cell-inputArea">
-<div class="jp-InputPrompt jp-InputArea-prompt">In [33]:</div><div class="jp-CodeMirrorEditor jp-Editor jp-InputArea-editor" data-type="inline">
+<div class="jp-InputPrompt jp-InputArea-prompt">In [36]:</div><div class="jp-CodeMirrorEditor jp-Editor jp-InputArea-editor" data-type="inline">
 <div class="CodeMirror cm-s-jupyter">
 <div class="zeroclipboard-container">
-<clipboard-copy ,="" aria-label="Copy to Clipboard" for="cell-28">
+<clipboard-copy ,="" aria-label="Copy to Clipboard" for="cell-30">
 <div>
 <span class="notice" hidden="">Copied!</span>
 <svg aria-hidden="true" class="clipboard-copy-icon" data-view-component="true" height="20" version="1.1" viewbox="0 0 16 16" width="20">
@@ -8036,7 +8207,7 @@ DumbbellChart(
     <span class="n">figsize</span><span class="o">=</span><span class="p">(</span><span class="mf">6.3</span><span class="p">,</span> <span class="mi">9</span><span class="p">),</span>
 <span class="p">)</span><span class="o">.</span><span class="n">show</span><span class="p">()</span>
 </pre></div>
-<div class="clipboard-copy-txt" id="cell-28">gap = DumbbellChart(
+<div class="clipboard-copy-txt" id="cell-30">gap = DumbbellChart(
     # widened gaps first, narrowed gaps after, each chart in its own colors
     data=[widened, narrowed],
     subtitle=["Widened", "Narrowed"],

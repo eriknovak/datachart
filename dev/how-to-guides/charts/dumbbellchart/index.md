@@ -42,6 +42,7 @@ Every customization is either a keyword argument of `DumbbellChart` or a `plot_d
 | order the categories by start, end, or change | `sort`, `sort_by`                                      | [Category order](#category-order)                                                                       |
 | name the two endpoints in a legend            | `start_name`, `end_name`, `show_legend`, `legend`      | [Endpoint names and legend](#endpoint-names-and-legend)                                                 |
 | print the endpoint values or the change       | `show_values`, `value_format`                          | [Value labels](#value-labels)                                                                           |
+| show how uncertain each value is              | `start_err` and `end_err` in `data`                    | [Error bars](#error-bars)                                                                               |
 | show whether each value rose or fell          | `show_direction`                                       | [Rises and falls](#rises-and-falls)                                                                     |
 | tell the endpoints apart by shape             | `marker`                                               | [Markers and connectors](#markers-and-connectors)                                                       |
 | dash the connectors                           | `connector_style`                                      | [Markers and connectors](#markers-and-connectors)                                                       |
@@ -213,6 +214,34 @@ DumbbellChart(
     value_format="{:+.1f}",
 ).show()
 ```
+
+### Error bars
+
+A change between two estimates is only worth reporting when it is larger than their noise, and two dots alone cannot say that. A record can carry the error of each value under the `start_err` and `end_err` keys, and each dot then draws an error bar in its own color. An error is a distance from the value, not a bound: one number reaches the same distance both ways, and a `[low, high]` pair reaches `low` below the value and `high` above it. A record without one draws no bar.
+
+The data for this example is illustrative: the share of relevant documents in a text corpus before and after each of four filters, judged on a sample of 1,000 documents each time. The 95% interval of a share (the Wilson interval, which is wider on the side of 50%) becomes such a pair:
+
+```
+filters[:2]
+```
+
+The language filter and the quality score moved the share well past both intervals. The intervals of deduplication and of the topic filter overlap, so these samples do not show that either filter helped. The value labels move out past the bars:
+
+```
+DumbbellChart(
+    # records with `start_err` and `end_err` draw error bars
+    data=filters,
+    title="Relevant documents before and after each filter",
+    xlabel="Share of relevant documents (95% interval)",
+    start_name="Before",
+    end_name="After",
+    legend={"location": LEGEND_LOCATION.LOWER_LEFT},
+    show_values=True,
+    value_format="{:.3f}",
+).show()
+```
+
+When the keys have other names, the `start_err` and `end_err` parameters name them. The bars' look is styleable: `plot_dumbbell_error_width` sets their thickness, `plot_dumbbell_error_capsize` the half-width of the cap at each end (`0` draws none), and `plot_dumbbell_error_color` pins one color for all of them, where the default follows each dot.
 
 ### Rises and falls
 
