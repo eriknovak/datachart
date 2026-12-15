@@ -160,6 +160,10 @@ class BarLayer(LengthFromZeroMixin, BarSlotMixin, OverprintMixin, Layer):
         self.record_roles = _record_emphasis(self.chart)
         self._resolve_value_labels()
 
+    @property
+    def stack_group(self) -> Optional[str]:
+        return self.chart.get("stack_group")
+
     def labels(self) -> Optional[np.ndarray]:
         return get_chart_data("label", self.chart)
 
@@ -325,6 +329,12 @@ LOLLIPOP_GROUP_SQUEEZE = 0.5
 LOLLIPOP_STACK_ERROR = (
     "`bar_mode='stack'` does not combine with `bar_mark='lollipop'`: stacked "
     "stems cannot be read. Use bar_mode='group' or 'overlay', or bar_mark='bar'."
+)
+
+
+LOLLIPOP_STACK_GROUP_ERROR = (
+    "`stack_group` does not combine with `bar_mark='lollipop'`: stacked stems "
+    "cannot be read. Leave `stack_group` unset, or use bar_mark='bar'."
 )
 
 

@@ -24,6 +24,7 @@ from PIL import Image
 from ...constants import (
     ARROW_STYLE,
     BANDWIDTH,
+    BAR_MODE,
     BASEMAP_FEATURE,
     BASEMAP_RESOLUTION,
     DATE_FORMAT,
@@ -1541,3 +1542,14 @@ def validate_geographic_latitudes(ylim) -> float:
             "y, or set `ymin` and `ymax` within it."
         )
     return (lo + hi) / 2
+
+
+def validate_stack_group_mode(bar_mode: str) -> None:
+    """Raise when bars with a stack group meet a bar mode that has no slots."""
+
+    if bar_mode != BAR_MODE.GROUP:
+        raise ValueError(
+            f"`stack_group` does not combine with `bar_mode={str(bar_mode)!r}`: it "
+            "stacks series inside grouped bars. Use bar_mode='group', or leave "
+            "`stack_group` unset."
+        )
