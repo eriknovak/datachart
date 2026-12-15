@@ -266,6 +266,9 @@ BASE_THEME: StyleAttrs = {
     "plot_dumbbell_arrow_style": "-|>,head_length=0.3,head_width=0.15",
     "plot_dumbbell_arrow_gap": 3,
     "plot_dumbbell_grid_minor": 2,
+    "plot_dumbbell_error_color": None,
+    "plot_dumbbell_error_width": 1.0,
+    "plot_dumbbell_error_capsize": 2,
     # plot forest style (ADR 0092); marks sit above the 3.5 reference lines,
     # and the interval keys copy the scatter error bars
     "plot_forest_color": None,

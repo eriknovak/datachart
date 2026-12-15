@@ -14,7 +14,7 @@ Two values per category, a dot at each and a connector between them. The [Dumbbe
 
 ## Data
 
-Each record in `data` is a [`DumbbellRecordAttrs`](#datachart.typings.DumbbellRecordAttrs); the `emphasis`, `label`, `start` and `end` parameters rename its keys.
+Each record in `data` is a [`DumbbellRecordAttrs`](#datachart.typings.DumbbellRecordAttrs); the `emphasis`, `label`, `start`, `end`, `start_err` and `end_err` parameters rename its keys.
 
 ::: datachart.typings.DumbbellRecordAttrs
     options:

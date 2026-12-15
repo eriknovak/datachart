@@ -345,14 +345,16 @@ _Avoid_: frontier, skyline, efficient front, non-dominated set (for the line)
 
 **Error bar**:
 A scatter point's uncertainty in either variable, read from the data keys the
-`xerr` and `yerr` parameters name. A value is a distance from the point: one
+`xerr` and `yerr` parameters name, or a dumbbell endpoint's, read from
+`start_err` and `end_err`. A value is a distance from the point: one
 number reaches the same distance both ways, a `[low, high]` pair reaches
 `low` below and `high` above. A point without one draws none. Each side runs
 from the edge of its marker outward, in the point's own colour — so a hue
 group's bars match its markers — and dims with it under emphasis; hover
 reports the distances beside the point's values. A bubble's size widens the
-gap the bar starts at, never the bar. Scatter matrices, hexbins, and contours
-have no error bars.
+gap the bar starts at, never the bar. A dumbbell's two bars share the row's
+line, and both draw when its endpoints coincide. Scatter matrices, hexbins,
+and contours have no error bars.
 _Avoid_: error band (that is a line chart's `yerr`), confidence interval (for
 the value), whisker, uncertainty range
 

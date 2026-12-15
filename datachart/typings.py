@@ -882,6 +882,9 @@ class DumbbellStyleAttrs(TypedDict):
         plot_dumbbell_arrow_style (Union[str, None]): The direction arrow head, as a matplotlib arrow style.
         plot_dumbbell_arrow_gap (Union[int, float, None]): The space between a dot's edge and its direction arrow, in points.
         plot_dumbbell_grid_minor (Union[int, None]): The parts each step between labelled values splits into with fainter gridlines, on a gridded linear value axis; 0 or `None` draws none.
+        plot_dumbbell_error_color (Union[str, None]): The color of the error bars; `None` follows the endpoint's color.
+        plot_dumbbell_error_width (Union[int, float, None]): The line width of the error bars.
+        plot_dumbbell_error_capsize (Union[int, float, None]): The half-width of the error bar caps, in points; 0 draws none.
 
     """
 
@@ -903,6 +906,9 @@ class DumbbellStyleAttrs(TypedDict):
     plot_dumbbell_arrow_style: Union[str, None]
     plot_dumbbell_arrow_gap: Union[int, float, None]
     plot_dumbbell_grid_minor: Union[int, None]
+    plot_dumbbell_error_color: Union[str, None]
+    plot_dumbbell_error_width: Union[int, float, None]
+    plot_dumbbell_error_capsize: Union[int, float, None]
 
 
 class ForestStyleAttrs(TypedDict):
@@ -2254,6 +2260,8 @@ class DumbbellRecordAttrs(TypedDict):
         label (str): The category, unique within the chart; the label of its row (or column).
         start (Union[int, float]): The value of the start endpoint.
         end (Union[int, float]): The value of the end endpoint.
+        start_err (Optional[Union[float, Tuple[float, float]]]): The error of the start value, as a distance from it: one number reaches the same distance both ways, a `(low, high)` pair reaches `low` below and `high` above.
+        end_err (Optional[Union[float, Tuple[float, float]]]): The error of the end value, read like `start_err`.
         emphasis (Optional[Union[EMPHASIS, str]]): The record's own emphasis role ("background" or "highlight"); wins over the chart's `emphasis_rule`.
 
     """
@@ -2261,6 +2269,8 @@ class DumbbellRecordAttrs(TypedDict):
     label: str
     start: Union[int, float]
     end: Union[int, float]
+    start_err: NotRequired[Optional[Union[float, Tuple[float, float]]]]
+    end_err: NotRequired[Optional[Union[float, Tuple[float, float]]]]
     emphasis: NotRequired[Optional[Union[EMPHASIS, str]]]
 
 

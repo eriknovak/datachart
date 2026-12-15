@@ -329,12 +329,15 @@ def validate_annotation(annotation, show_values) -> None:
         )
 
 
-def validate_error_distances(values: list, key: str) -> List[Optional[tuple]]:
+def validate_error_distances(
+    values: list, key: str, labels: Optional[List[str]] = None
+) -> List[Optional[tuple]]:
     """The `(low, high)` distances of each point's error, None where a point has none.
 
     A distance is a non-negative finite number; one number reaches the same
     distance both ways, a `[low, high]` pair reaches `low` below and `high`
-    above (ADR 0057).
+    above (ADR 0057). `labels` names the records in the message; without
+    it a point goes by its index.
     """
 
     distances = []
@@ -344,8 +347,9 @@ def validate_error_distances(values: list, key: str) -> List[Optional[tuple]]:
             continue
         pair = tuple(value) if isinstance(value, (list, tuple)) else (value, value)
         if len(pair) != 2 or not all(_is_distance(side) for side in pair):
+            where = f"point {index}" if labels is None else f"record {labels[index]!r}"
             raise ValueError(
-                f"Invalid `{key}` value {value!r} for point {index}. Must be a "
+                f"Invalid `{key}` value {value!r} for {where}. Must be a "
                 "non-negative number, or a `[low, high]` pair of them, measured "
                 "as distances from the point."
             )
@@ -1125,7 +1129,8 @@ def _labelled_records(records, front: str, shape: str, noun: str):
 def validate_dumbbell_records(records) -> None:
     """Raise unless `records` is a non-empty list of `{label, start, end}` records.
 
-    Each record names a unique string `label` and finite numeric endpoints.
+    Each record names a unique string `label` and finite numeric endpoints;
+    an endpoint's error is a distance, or absent.
     """
 
     shape = "{label, start, end}"
@@ -1137,6 +1142,8 @@ def validate_dumbbell_records(records) -> None:
                     f"Invalid `{key}` value {value!r} for record {label!r}. "
                     "Must be a finite number."
                 )
+        for key in ("start_err", "end_err"):
+            validate_error_distances([record.get(key)], key, [label])
 
 
 # the bounds of a forest record, in the order they must hold

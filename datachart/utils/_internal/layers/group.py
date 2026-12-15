@@ -22,12 +22,14 @@ from ..colors import create_color_cycle, get_discrete_colors
 from ..validate import (
     is_missing,
     validate_dumbbell_sort_by,
+    validate_error_distances,
     validate_marker_pair,
     validate_overlap,
     validate_ridge_marks,
 )
 from ..config_helpers import (
     resolve_font_family,
+    get_dumbbell_error_style,
     get_dumbbell_style,
     get_forest_style,
     get_box_style,
@@ -78,7 +80,9 @@ from .base import (
     _px_to_points,
     _aligned_roles,
     _annotate_value,
+    _draw_error_bars,
     _draw_scatter_marks,
+    _error_columns,
     _fill_role,
     _format_value,
     _keep_role,
@@ -924,8 +928,18 @@ class DumbbellLayer(UnclippedMarksMixin, GroupLayer):
         super()._resolve_style()
         self.starts = np.array([r["start"] for r in self.records], dtype=float)
         self.ends = np.array([r["end"] for r in self.records], dtype=float)
+        # each endpoint's (low, high) distances, NaN where a record has none
+        self.start_errors, self.end_errors = (
+            _error_columns(
+                validate_error_distances(
+                    [r.get(key) for r in self.records], key, self.labels()
+                )
+            )
+            for key in ("start_err", "end_err")
+        )
         self.record_roles = [r.get("emphasis") for r in self.records]
         self.dumbbell_style = get_dumbbell_style(self.style)
+        self.error_style = get_dumbbell_error_style(self.style)
         # a front's marker pair and connector style yield to the chart style
         overrides = zip(
             ("start_marker", "end_marker"),
@@ -1032,18 +1046,28 @@ class DumbbellLayer(UnclippedMarksMixin, GroupLayer):
             named = self.may_key_role(role, ctx) and not legend_taken
             legend_taken = legend_taken or named
             self._draw_connectors(ax, positions, members & distinct, line_style, role)
-            # coincident endpoints draw the end dot alone
+            # coincident endpoints draw the end dot alone, with both error bars
             endpoints = (
-                (self.starts, members & distinct, "start_marker", 0),
-                (self.ends, members, "end_marker", 1),
+                (self.starts, self.start_errors, members & distinct, "start_marker"),
+                (self.ends, self.end_errors, members, "end_marker"),
             )
-            for values, mask, marker_key, k in endpoints:
-                if not mask.any():
-                    continue
+            for k, (values, errors, mask, marker_key) in enumerate(endpoints):
                 marks = dict(dot_style, c=colors[k], marker=style.get(marker_key))
                 self._apply_emphasis(marks, role, width_key="linewidths", color_key="c")
                 if role == EMPHASIS_HIGHLIGHT:
                     marks["edgecolors"] = self.highlight_edge_color
+                _draw_error_bars(
+                    ax,
+                    positions[members],
+                    values[members],
+                    size,
+                    {"yerr": errors[:, members]},
+                    marks,
+                    self.error_style,
+                    self.is_horizontal,
+                )
+                if not mask.any():
+                    continue
                 x, y = values[mask], positions[mask]
                 if not self.is_horizontal:
                     x, y = y, x
