@@ -35,6 +35,7 @@ The parameters that accept a constant, with the class in [datachart.constants](.
 | Parameter | Constant |
 | :-- | :-- |
 | `regression_mode` | [`REGRESSION_MODE`](../constants.md#datachart.constants.REGRESSION_MODE) |
+| `pareto_front` | [`SCATTER_PARETO_FRONT`](../constants.md#datachart.constants.SCATTER_PARETO_FRONT) |
 | `xticks_format` | [`VALUE_FORMAT`](../constants.md#datachart.constants.VALUE_FORMAT), [`DATE_FORMAT`](../constants.md#datachart.constants.DATE_FORMAT) |
 | `emphasis` | [`EMPHASIS`](../constants.md#datachart.constants.EMPHASIS) |
 | `figsize` | [`FIG_SIZE`](../constants.md#datachart.constants.FIG_SIZE) |

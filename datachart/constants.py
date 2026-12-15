@@ -107,6 +107,7 @@ Classes:
                              attribute.
     SCATTER_MATRIX_DIAGONAL: `diagonal` of `ScatterMatrix`.
     REGRESSION_MODE:         `regression_mode` of `ScatterChart`.
+    SCATTER_PARETO_FRONT:    `pareto_front` of `ScatterChart`.
     BASEMAP_FEATURE:         `data` of `BasemapChart`; the `feature` of its
                              `geometry`.
     BASEMAP_RESOLUTION:      `resolution` of `BasemapChart`.
@@ -173,6 +174,7 @@ __all__ = [
     "NETWORK_LABEL_POSITION",
     "SCATTER_MATRIX_DIAGONAL",
     "REGRESSION_MODE",
+    "SCATTER_PARETO_FRONT",
     "BASEMAP_FEATURE",
     "BASEMAP_RESOLUTION",
 ]
@@ -1875,6 +1877,42 @@ class REGRESSION_MODE(Domain):
     DEFAULT = "overall"
     OVERALL = "overall"
     GROUP = "group"
+
+
+class SCATTER_PARETO_FRONT(Domain):
+    """The supported scatter chart Pareto front directions.
+
+    Passed as the `pareto_front` setting of the scatter chart: which direction
+    is better on each axis. The front joins the points no other point is at
+    least as good as on both axes and strictly better than on one.
+
+    ![SCATTER_PARETO_FRONT at a glance](../assets/imgs/const-pareto-front.svg){ width="100%" }
+
+    Examples:
+        >>> from datachart.constants import SCATTER_PARETO_FRONT
+        >>> SCATTER_PARETO_FRONT.MIN_X_MAX_Y
+        "min_x_max_y"
+
+    Attributes:
+        DEFAULT (None): The default front: none is drawn. Same as `SCATTER_PARETO_FRONT.NONE`.
+        NONE (None): No front. Equals to `None`.
+        MIN_X_MAX_Y (str): Lower x and higher y are better, e.g. accuracy
+            against latency. Equals to `"min_x_max_y"`.
+        MAX_X_MAX_Y (str): Higher x and higher y are better, e.g. precision
+            against recall. Equals to `"max_x_max_y"`.
+        MIN_X_MIN_Y (str): Lower x and lower y are better, e.g. error against
+            cost. Equals to `"min_x_min_y"`.
+        MAX_X_MIN_Y (str): Higher x and lower y are better, e.g. error against
+            throughput. Equals to `"max_x_min_y"`.
+
+    """
+
+    DEFAULT = None
+    NONE = None
+    MIN_X_MAX_Y = "min_x_max_y"
+    MAX_X_MAX_Y = "max_x_max_y"
+    MIN_X_MIN_Y = "min_x_min_y"
+    MAX_X_MIN_Y = "max_x_min_y"
 
 
 class GANTT_DATE_PERIOD(Domain):

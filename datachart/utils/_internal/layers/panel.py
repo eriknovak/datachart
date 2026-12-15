@@ -446,6 +446,29 @@ def _size_extents(layers_on_axes) -> dict:
     return extents
 
 
+def _pareto_points(layers_on_axes) -> dict:
+    """Layer id -> the (x, y, z-order) series of the Pareto front it draws.
+
+    The series on one axes asking for the same direction share one front, so
+    a point another series beats is never on it. The first of them draws it,
+    an unmuted one when there is one, so its legend entry is not a muted
+    series' own.
+    """
+
+    fronts = defaultdict(list)
+    for layer, owner_ax, z_order, muted in layers_on_axes:
+        entry = layer.pareto_front_points(z_order)
+        if entry is not None:
+            direction, *series = entry
+            fronts[(owner_ax, direction)].append((layer, muted, series))
+    return {
+        id(min(members, key=lambda member: member[1])[0]): [
+            series for *_, series in members
+        ]
+        for members in fronts.values()
+    }
+
+
 # the markers that tell numeric-hue series in one panel apart, when the theme
 # cycles none; the color is left to the value
 HUE_SERIES_MARKERS = ("o", "s", "^", "D", "v")
@@ -2237,6 +2260,22 @@ class Panel:
             for group, target_ax in zip(self.groups, group_axes)
             for layer in group.layers
         )
+
+        def layer_z_order(group, layer):
+            if group.z_order is not None:
+                return group.z_order
+            return zorder_defaults.get(layer.zorder_key)
+
+        pareto_points = _pareto_points(
+            (
+                layer,
+                target_ax,
+                layer_z_order(group, layer),
+                layer.draws_all_muted(group.layer_role(layer), group.emphasis),
+            )
+            for group, target_ax in zip(self.groups, group_axes)
+            for layer in group.layers
+        )
         hue = _hue_scale(self.layers)
         hue_markers = _hue_series_markers(hue)
         # scales resolve before drawing: a log axis rejects its data up front
@@ -2260,10 +2299,6 @@ class Panel:
                 bins = group.hist_bins()
 
             for layer in group.layers:
-                z_order = group.z_order
-                if z_order is None:
-                    z_order = zorder_defaults.get(layer.zorder_key)
-
                 role = group.layer_role(layer)
                 muted = layer.draws_all_muted(role, group.emphasis)
 
@@ -2281,7 +2316,7 @@ class Panel:
                         color = label_colors.get(series_label(group, layer), color)
                 ctx = DrawContext(
                     color=color,
-                    z_order=z_order,
+                    z_order=layer_z_order(group, layer),
                     legend_label=(
                         NO_LEGEND
                         if muted and not s.get("legend_show_muted")
@@ -2328,6 +2363,7 @@ class Panel:
                     size_extent=size_extents.get(target_ax),
                     hue_scale=None if hue is None else hue.scale,
                     hue_colorbar=hue is not None and layer is hue.owner,
+                    pareto_points=pareto_points.get(id(layer)),
                     axis_limits=user_limits if target_ax is ax else None,
                     overprint=overprints(layer),
                 )

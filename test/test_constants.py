@@ -192,6 +192,7 @@ CASES = [
     ("resolution", BasemapChart, "land"),
     ("diagonal", ScatterMatrix, COLUMNS),
     ("regression_mode", ScatterChart, POINTS),
+    ("pareto_front", ScatterChart, POINTS),
 ]
 
 SHAPE = r"^Invalid `{}` value 'bogus'\. Must be one of \("

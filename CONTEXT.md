@@ -334,6 +334,15 @@ least-overlap spot, never dropped; a background layer's labels take the muted
 color. `label` on every other front is a category key, never this.
 _Avoid_: point label, label (for the parameter), tag, name label, adjusted text
 
+**Pareto front**:
+The points of a scatter chart no other point beats: none is at least as good
+on both axes and strictly better on one, under the direction `pareto_front`
+names per axis. Drawn as one step line under the markers with one legend
+entry, over every hue group and every series on the axes asking for the same
+direction, muted points included. It looks like a reference line but is
+computed from the data.
+_Avoid_: frontier, skyline, efficient front, non-dominated set (for the line)
+
 **Error bar**:
 A scatter point's uncertainty in either variable, read from the data keys the
 `xerr` and `yerr` parameters name. A value is a distance from the point: one
