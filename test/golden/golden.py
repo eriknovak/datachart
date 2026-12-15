@@ -371,6 +371,8 @@ EXPECTED_CHANGES = {
     "dumbbell_panel_two",
     "dumbbell_grid_themes",
     "dumbbell_direction_mixed",
+    # dumbbell error bars (ADR 0105)
+    "dumbbell_error_bars",
     # new forest chart cases (ADR 0092)
     "forest_two_groups_band_values",
     "forest_hard_case",
@@ -2721,6 +2723,37 @@ def dumbbell_direction_mixed():
                     show_values=True,
                     value_kind="endpoints",
                     title="Vertical",
+                ),
+            ]
+        ]
+    )
+
+
+@case
+def dumbbell_error_bars():
+    # symmetric and paired errors, overlaps, a short bar, one dot, no error
+    rows = [
+        ("Language filter", 0.62, 0.71, 0.03, 0.03),
+        ("Deduplication", 0.71, 0.74, 0.035, [0.02, 0.04]),
+        ("Quality score", 0.74, 0.86, 0.002, 0.02),
+        ("Topic filter", 0.86, 0.875, 0.025, 0.04),
+        ("Manual check", 0.9, 0.9, 0.02, 0.03),
+        ("Final set", 0.8, 0.9, None, None),
+    ]
+    keys = ("label", "start", "end", "start_err", "end_err")
+    records = [dict(zip(keys, row)) for row in rows]
+    muted = [dict(records[0], emphasis="background"), *records[1:]]
+    names = {"start_name": "Before", "end_name": "After", "show_values": True}
+    return Grid(
+        [
+            [
+                DumbbellChart(records, title="Horizontal", **names),
+                DumbbellChart(
+                    muted,
+                    orientation="vertical",
+                    xtickrotate=45,
+                    title="Vertical, first record muted",
+                    **names,
                 ),
             ]
         ]
