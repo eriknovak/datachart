@@ -86,6 +86,7 @@ from .base import (
     PointLabelMixin,
     SPAN_SIDES,
     TEXT_ANNOTATION_ZORDER,
+    TICK_PARTS,
     UnclippedMarksMixin,
     _category_positions,
     _chart_column,
@@ -1020,10 +1021,8 @@ def _draw_ref_spans(
             (data_ax.set_xlim if along_x else data_ax.set_ylim)(limits)
 
 
-# the per-axis tick settings a chart carries
-TICK_KEYS = tuple(
-    f"{axis}{part}" for axis in "xy" for part in ("ticks", "ticklabels", "tickrotate")
-)
+# the tick settings a chart carries, for both axes
+TICK_KEYS = tuple(f"{axis}{part}" for axis in "xy" for part in TICK_PARTS)
 
 
 def _swap_tick_axes(ticks: dict) -> dict:
@@ -2427,6 +2426,57 @@ class Panel:
         configure_axis_ticks_position(ax, on_host, labelers)
         configure_axis_ticks_position(value_ax, on_twin)
 
+    def _apply_panel_ticks(self, ax, group_axes, labelers) -> None:
+        """Place the ticks given to the panel itself over its layers' ticks.
+
+        Each setting overrides the layers' one on that host axis: new positions
+        drop their labels, which name the old ones. On a category axis the
+        panel's index keeps the positions, so labels replace the names there.
+        """
+
+        value_axis, category_axis = ("x", "y") if self.horizontal else ("y", "x")
+        has_categories = bool(self.category_index(self.layers))
+        for name in ("x", "y"):
+            positions, labels, rotation = (f"{name}{part}" for part in TICK_PARTS)
+            given = {
+                key: self.settings[key]
+                for key in (positions, labels, rotation)
+                if self.settings.get(key) is not None
+            }
+            if not given:
+                continue
+
+            # new category names sit on the ticks already drawn, at their angle
+            if has_categories and name == category_axis:
+                if labels in given:
+                    axis = getattr(ax, f"{name}axis")
+                    drawn = axis.get_majorticklabels()
+                    names = [label.get_text() for label in drawn]
+                    given[positions] = list(axis.get_majorticklocs())
+                    given.setdefault(rotation, drawn[0].get_rotation() if drawn else 0)
+                    labelers = {
+                        **labelers,
+                        f"{name}axis": lambda ticks, names=names: names,
+                    }
+                configure_axis_ticks_position(ax, given, labelers)
+                continue
+
+            # the layers' settings on this axis; the last one set wins, as drawn
+            source = {}
+            for group, owner_ax in zip(self.groups, group_axes):
+                if name == value_axis and owner_ax is not ax:
+                    continue
+                for layer in group.layers:
+                    ticks = self._layer_ticks(layer)
+                    if ticks[positions] is not None:
+                        # a layer's positions are drawn with its own rotation
+                        source = {k: ticks[k] for k in (positions, labels, rotation)}
+                    elif ticks[rotation] is not None:
+                        source[rotation] = ticks[rotation]
+            if positions in given:
+                source.pop(labels, None)
+            configure_axis_ticks_position(ax, {**source, **given}, labelers)
+
     def _apply_category_ticks(self, ax, index, group_layers, horizontal) -> None:
         # the first group layer's rotation applies; user ticks override later
         chart = group_layers[0].chart
@@ -2833,6 +2883,7 @@ class Panel:
                 value_ax = ax if s.get("marks_on_twin") else owner_ax
                 for layer in group.layers:
                     self._apply_layer_ticks(ax, value_ax, layer, tick_labelers)
+            self._apply_panel_ticks(ax, group_axes, tick_labelers)
 
         # counts go under the final labels, the caller's own too (ADR 0094)
         if not polar:
@@ -2929,6 +2980,7 @@ class Panel:
             and all(l.rank_axis for l in layers)
             and self.temporal_axis is None
             and all(l.chart.get("xticks") is None for l in layers)
+            and s.get("yticks" if horizontal else "xticks") is None
         ):
             periods = np.concatenate(
                 [_axis_numbers(ax, horizontal, l.x_values()) for l in layers]
@@ -3252,9 +3304,9 @@ class Panel:
         index = self.category_index(self.layers)
         name = "y" if horizontal else "x"
         user_set = any(
-            value is not None
-            for layer in self.layers
-            for key, value in self._layer_ticks(layer).items()
+            ticks.get(key) is not None
+            for ticks in (self.settings, *map(self._layer_ticks, self.layers))
+            for key in TICK_KEYS
             if key.startswith(name)
         )
         if index and not user_set and not own_rows:

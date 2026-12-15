@@ -2,7 +2,8 @@ import ast
 import inspect
 import textwrap
 import unittest
-from typing import Optional
+from datetime import datetime
+from typing import List, Optional, Union
 from unittest import mock
 
 import datachart.charts
@@ -139,6 +140,21 @@ class TestSharedParameters(unittest.TestCase):
                 with self.subTest(front=front.__name__, parameter=name):
                     self.assertEqual(params[name].annotation, Optional[row.annotation])
                     self.assertEqual(params[name].default, row.default)
+
+    def test_panel_takes_the_fronts_tick_parameters(self):
+        panel = inspect.signature(Panel).parameters
+        line = inspect.signature(datachart.charts.LineChart).parameters
+        names = {name for name in line if name.startswith(("xtick", "ytick"))}
+        self.assertLessEqual(names, panel.keys())
+        # the x positions and format are outside the table (ADR 0067)
+        expected = {
+            "xticks": Optional[List[Union[int, float, datetime]]],
+            "xticks_format": line["xticks_format"].annotation,
+        }
+        for name, annotation in expected.items():
+            with self.subTest(parameter=name):
+                self.assertEqual(panel[name].annotation, annotation)
+                self.assertIsNone(panel[name].default)
 
     def test_every_front_takes_the_figure_text_lines(self):
         fronts = [getattr(datachart.charts, name) for name in datachart.charts.__all__]

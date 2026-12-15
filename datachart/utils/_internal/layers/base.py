@@ -82,6 +82,9 @@ MAX_RULE_BINS = 1000
 
 DEFAULT_ORIENTATION = ORIENTATION.VERTICAL
 
+# the tick settings a chart carries per axis, after the axis letter
+TICK_PARTS = ("ticks", "ticklabels", "tickrotate")
+
 
 # the default value label keeps this many significant figures (issue #351)
 VALUE_LABEL_SIGNIFICANT_FIGURES = 3
@@ -1021,10 +1024,7 @@ class Layer:
     def user_set_ticks(self, axis: str) -> bool:
         """Whether the chart sets the `axis` ticks, tick labels or rotation."""
 
-        return any(
-            self.chart.get(f"{axis}{key}") is not None
-            for key in ("ticks", "ticklabels", "tickrotate")
-        )
+        return any(self.chart.get(f"{axis}{key}") is not None for key in TICK_PARTS)
 
     def own_category_ticks(self) -> dict:
         """Per axis name, the category values the layer's own ticks label.

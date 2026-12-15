@@ -18,13 +18,22 @@ Methods:
 import copy
 import math
 import warnings
+from datetime import datetime
 from typing import List, Dict, Optional, Tuple, Union, Any
 
 import matplotlib.pyplot as plt
 from matplotlib.gridspec import GridSpec
 
 from ..config import config
-from ..constants import ASPECT_RATIO, BAR_MODE, FIG_SIZE, AXIS_SCALE, SHOW_GRID
+from ..constants import (
+    ASPECT_RATIO,
+    AXIS_SCALE,
+    BAR_MODE,
+    DATE_FORMAT,
+    FIG_SIZE,
+    SHOW_GRID,
+    VALUE_FORMAT,
+)
 from ..typings import (
     EmphasisRuleAttrs,
     GridItemSettingAttrs,
@@ -172,12 +181,14 @@ def _role_format(source: _PanelSeam, role: str) -> Any:
     """A source figure's tick format for the `"value"` or `"category"` axis.
 
     A source panel's tick-format keys are literal, so its own orientation
-    maps them back to roles, like `_source_scales`.
+    maps them back to roles, like `_source_scales`. A composed panel lends the
+    format of its own sources, never the one its caller gave it.
     """
 
     value_axis, category_axis = ("x", "y") if source.horizontal else ("y", "x")
     axis = value_axis if role == "value" else category_axis
-    return source.settings.get(f"{axis}ticks_format")
+    key = f"{axis}ticks_format"
+    return source.settings.get(f"source_{key}", source.settings.get(key))
 
 
 def _apply_emphasis_rule(groups: List[_LayerGroup], rule) -> List[_LayerGroup]:
@@ -234,6 +245,14 @@ def Panel(
     scalex: Optional[Union[AXIS_SCALE, str]] = None,
     scaley: Optional[Union[AXIS_SCALE, str]] = None,
     scaley_right: Optional[Union[AXIS_SCALE, str]] = None,
+    xticks: Optional[List[Union[int, float, datetime]]] = None,
+    xticklabels: Optional[List[str]] = None,
+    xtickrotate: Optional[int] = None,
+    yticks: Optional[List[Union[int, float]]] = None,
+    yticklabels: Optional[List[str]] = None,
+    ytickrotate: Optional[int] = None,
+    xticks_format: Optional[Union[VALUE_FORMAT, DATE_FORMAT, str]] = None,
+    yticks_format: Optional[Union[VALUE_FORMAT, DATE_FORMAT, str]] = None,
     bar_mode: Optional[Union[BAR_MODE, str]] = None,
     aspect_ratio: Optional[Union[ASPECT_RATIO, str]] = None,
     emphasis_rule: Optional[EmphasisRuleAttrs] = None,
@@ -269,10 +288,15 @@ def Panel(
     config). The two value axes scale independently, so linear bars on the
     primary axis against a log line on the secondary one is one panel.
 
+    Each axis keeps the ticks its figures were built with. The panel's own
+    tick parameters override them per setting: the ``x`` ones on the category
+    axis, the ``y`` ones on the primary value axis. The secondary value axis
+    keeps its figures' ticks.
+
     Panel figures nest: ``Panel([Panel([f1, f2]), f3])`` is equivalent to
     ``Panel([f1, f2, f3])``, to any depth. A nested panel contributes its
     figures with their per-figure options, axis scales and ``bar_mode``
-    intact, while the other panel-level settings (title, labels, limits, ...)
+    intact, while the other panel-level settings (title, labels, limits, ticks, ...)
     always come from the outermost call. Dict options on a nested panel
     override its per-figure options only when explicitly given.
 
@@ -307,6 +331,13 @@ def Panel(
         ...         {"figure": line_fig, "y_axis": "right"},
         ...     ],
         ...     scaley_right="log",
+        ... )
+        >>>
+        >>> # Round ticks on a log axis, over the figures' own
+        >>> combined = Panel(
+        ...     [LineChart(data=[{"x": 20, "y": 5}, {"x": 900, "y": 15}])],
+        ...     scalex="log",
+        ...     xticks=[20, 50, 100, 200, 500, 900],
         ... )
         >>>
         >>> # Horizontal bars make a horizontal panel: the line runs along the
@@ -373,6 +404,25 @@ def Panel(
         scaley_right: The secondary value-axis scale. Default: the scale of
             the first figure on that axis that was built with one. Inert on a
             polar panel, which has no secondary axis.
+        xticks: The category-axis tick positions. Default: the ticks of the
+            figures. New positions drop the figures' own tick labels. Bars,
+            boxes and other labelled categories place their own ticks, so
+            positions are rejected there.
+        xticklabels: The category-axis tick labels, one per tick. On labelled
+            categories they replace the names, in the order drawn.
+        xtickrotate: The rotation of the category-axis tick labels, in degrees.
+        yticks: The primary value-axis tick positions. Default: the ticks of
+            the figures on that axis.
+        yticklabels: The primary value-axis tick labels, one per tick.
+        ytickrotate: The rotation of the primary value-axis tick labels, in
+            degrees.
+        xticks_format: The category-axis tick format: a value format, or a
+            date format on a date axis. Default: the format of the first figure
+            that was built with one. See
+            [`VALUE_FORMAT`][datachart.constants.VALUE_FORMAT] and
+            [`DATE_FORMAT`][datachart.constants.DATE_FORMAT].
+        yticks_format: The primary value-axis tick format. Default: the format
+            of the first figure that was built with one.
         bar_mode: How bar and histogram series share the axis: "group" (side-by-side
             bars; histograms overlay), "stack" (stacked), or "overlay" (overlapping).
             Default: the mode of the first figure that was built with one, then
@@ -399,8 +449,9 @@ def Panel(
             (an unknown key, a `y_axis` other than "left", "right" or "auto",
             a non-integer `z_order`), the legend location is unknown, a figure
             cannot be overlaid (missing metadata, Grid figure), the figures
-            mix horizontal and vertical orientations, or the panel stacks a
-            lollipop bar figure.
+            mix horizontal and vertical orientations, the panel stacks a
+            lollipop bar figure, or `xticks` is given where the figures have
+            labelled categories.
         TypeError: If `description` or `caption` is not a string.
     """
     _check_domains(locals(), {"scaley_right": AXIS_SCALE})
@@ -461,6 +512,11 @@ def Panel(
     # them, and the projection (also raising on a mix) picks the axes kind
     probe = _PanelSeam(groups)
     projection = probe.projection
+    if xticks is not None and probe.category_index(probe.layers):
+        raise ValueError(
+            "`xticks` sets positions on the category axis, but the figures' "
+            "categories place those ticks. Use `xticklabels` to rename them."
+        )
     if theme_grid and any(l.grid_on_value_axis for l in probe.layers):
         show_grid = _value_axis_grid(show_grid, probe.horizontal)
     if theme_grid and any(l.category_gridless for l in probe.layers):
@@ -469,6 +525,10 @@ def Panel(
         xlabel, ylabel_left = ylabel_left, xlabel
         xmin, xmax, ymin, ymax = ymin, ymax, xmin, xmax
         scalex, scaley = scaley, scalex
+        xticks, yticks = yticks, xticks
+        xticklabels, yticklabels = yticklabels, xticklabels
+        xtickrotate, ytickrotate = ytickrotate, xtickrotate
+        xticks_format, yticks_format = yticks_format, xticks_format
 
     # panel-level settings are resolved against the config here, at build time
     panel_settings = {
@@ -523,17 +583,30 @@ def Panel(
         "scalex": scalex,
         "scaley": scaley,
         "scaley_right": scaley_right,
+        "xticks": xticks,
+        "xticklabels": xticklabels,
+        "xtickrotate": xtickrotate,
+        "yticks": yticks,
+        "yticklabels": yticklabels,
+        "ytickrotate": ytickrotate,
         "aspect_ratio": aspect_ratio,
     }
 
     # the x-axis hugs the data only when every source figure hugs it too
     panel_settings["tighten_xlim"] = all(s.get("tighten_xlim") for s in source_settings)
-    # a role's first source tick format lands on the axis carrying that role
+    # a role's first source tick format lands on the axis carrying that role,
+    # kept apart from the caller's own so nesting lends on only the former
+    given_formats = {"x": xticks_format, "y": yticks_format}
     value_axis, category_axis = ("x", "y") if probe.horizontal else ("y", "x")
     for axis, role in ((value_axis, "value"), (category_axis, "category")):
-        panel_settings[f"{axis}ticks_format"] = next(
+        source_format = next(
             (f for f in (_role_format(src, role) for src in sources) if f is not None),
             None,
+        )
+        given = given_formats[axis]
+        panel_settings[f"source_{axis}ticks_format"] = source_format
+        panel_settings[f"{axis}ticks_format"] = (
+            source_format if given is None else given
         )
     # the first stacked source figure's baseline wins, like bar_mode (ADR 0025)
     panel_settings["baseline"] = next(
