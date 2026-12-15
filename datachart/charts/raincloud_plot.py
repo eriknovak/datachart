@@ -192,8 +192,8 @@ def RaincloudPlot(
         ymin: The minimum y-axis value.
         ymax: The maximum y-axis value.
         show_legend: Whether to show the legend; one entry per group.
-        legend: The per-figure legend setting: title, location, column count
-            and alignment; each field falls back to the theme. See
+        legend: The per-figure legend setting: title, location, column count,
+            alignment and `show_muted`; each field falls back to the theme. See
             [`LegendSettingAttrs`][datachart.typings.LegendSettingAttrs].
         show_grid: Which grid lines to show (e.g., "both", "x", "y");
             `False` draws none.

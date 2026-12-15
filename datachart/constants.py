@@ -2171,8 +2171,9 @@ class EMPHASIS(Domain):
     Attributes:
         DEFAULT (None): No emphasis role; the chart draws in its normal colors. Equals to `None`.
         BACKGROUND (str): Mute a series into context: theme muted color, lowered
-            alpha, thinner strokes, behind the others, no legend entry.
-            Equals to `"background"`.
+            alpha, thinner strokes, behind the others, no legend entry unless
+            the `legend` setting's `show_muted` asks for one. Equals to
+            `"background"`.
         HIGHLIGHT (str): Bold a series and bring it to the front of the data
             layers; it keeps its color and legend entry. Equals to `"highlight"`.
 

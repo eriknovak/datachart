@@ -192,8 +192,8 @@ def ForestChart(
         show_legend: Whether to show the legend. The rows share one color and
             the header rows name the groups, so it lists only labelled
             references and overlaid charts.
-        legend: The per-figure legend setting: title, location, column count
-            and alignment; each field falls back to the theme. See
+        legend: The per-figure legend setting: title, location, column count,
+            alignment and `show_muted`; each field falls back to the theme. See
             [`LegendSettingAttrs`][datachart.typings.LegendSettingAttrs].
         show_grid: Which grid lines to show ("both", "x", "y"); `False`
             draws none. Unset, the theme's grid runs along the value axis,

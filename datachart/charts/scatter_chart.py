@@ -244,9 +244,9 @@ def ScatterChart(
         subtitle: The subtitle(s) for individual charts. Used as legend labels.
         emphasis: The emphasis role(s) for individual charts, aligned like
             `style`: "background" mutes a chart (theme muted color, lowered
-            alpha, behind the others, no legend entry), "highlight" gives
-            it a contrasting edge and brings it to the front, None leaves
-            it unchanged.
+            alpha, behind the others, no legend entry unless `legend` sets
+            `show_muted`), "highlight" gives it a contrasting edge and
+            brings it to the front, None leaves it unchanged.
         emphasis_rule: A rule that highlights the series matching it and mutes the rest:
             `{"above": v}` or `{"below": v}` (strict), `{"between": (lo, hi)}`
             (inclusive), `{"top": n}` or `{"bottom": n}`, read against a summary of each
@@ -260,8 +260,8 @@ def ScatterChart(
         ymin: The minimum y-axis value.
         ymax: The maximum y-axis value.
         show_legend: Whether to show the legend.
-        legend: The per-figure legend setting: title, location, column count
-            and alignment; each field falls back to the theme. See
+        legend: The per-figure legend setting: title, location, column count,
+            alignment and `show_muted`; each field falls back to the theme. See
             [`LegendSettingAttrs`][datachart.typings.LegendSettingAttrs].
         show_grid: Which grid lines to show (e.g., "both", "x", "y");
             `False` draws none.
