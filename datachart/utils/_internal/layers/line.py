@@ -38,8 +38,8 @@ from .base import (
     _point_resolver,
     _present_range,
     _scalar,
-    _value_errors,
     _vertex_coordinate,
+    _yerr_distances,
     axis_kind,
     get_chart_data,
 )
@@ -94,8 +94,7 @@ class LineLayer(
     def _resolve_style(self):
         self.line_style = get_line_style(self.style)
         self.area_style = get_area_style(self.style)
-        show_yerr = self.settings.get("show_yerr")
-        self.errors = _value_errors(self.chart) if show_yerr else None
+        self.errors = _yerr_distances(self.chart, self.settings)
         self.show_area = self.settings.get("show_area")
         self._resolve_value_labels()
         self._init_point_labels()

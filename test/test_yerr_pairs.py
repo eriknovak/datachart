@@ -9,7 +9,7 @@ import matplotlib.pyplot as plt
 import numpy as np
 from matplotlib.container import ErrorbarContainer
 
-from datachart.charts import BarChart, LineChart, PyramidChart
+from datachart.charts import BarChart, LineChart, PyramidChart, RadialChart
 
 VALUES = {"A": 5.0, "B": 9.0, "C": 7.0}
 
@@ -91,21 +91,24 @@ class TestBarPairs(ChartTestCase):
         for mark in ("bar", "lollipop"):
             for missing in ("absent", None, float("nan")):
                 with self.subTest(mark=mark, missing=missing):
-                    figure = BarChart(
-                        bars([1, 3], missing, 2),
-                        show_yerr=True,
-                        show_values=True,
-                        bar_mark=mark,
-                    )
-                    figure.canvas.draw()
-                    ax = figure.axes[0]
+                    ax = BarChart(
+                        bars([1, 3], missing, 2), show_yerr=True, bar_mark=mark
+                    ).axes[0]
                     self.assertEqual(error_spans(ax), [(4, 8), (5, 9)])
-                    # the bar without an error keeps its value label
-                    texts = [t for t in ax.texts if t.get_text()]
-                    self.assertEqual(len(texts), 3)
-                    self.assertTrue(
-                        all(np.isfinite(t.get_window_extent().y0) for t in texts)
-                    )
+
+    def test_a_record_without_an_error_keeps_its_value_label(self):
+        for mark in ("bar", "lollipop"):
+            with self.subTest(mark=mark):
+                figure = BarChart(
+                    bars([1, 3], None, 2),
+                    show_yerr=True,
+                    show_values=True,
+                    bar_mark=mark,
+                )
+                figure.canvas.draw()
+                labels = [t for t in figure.axes[0].texts if t.get_text()]
+                bottoms = [label.get_window_extent().y0 for label in labels]
+                self.assertEqual(np.isfinite(bottoms).tolist(), [True] * 3)
 
     def test_a_value_label_clears_the_high_end(self):
         for mark in ("bar", "lollipop"):
@@ -149,8 +152,12 @@ class TestPyramidPairs(ChartTestCase):
         spans = error_spans(figure.axes[0], along=0)
         self.assertEqual(spans[0], (-8, -4))
         self.assertEqual(spans[3], (4, 8))
-        for _, resolve in figure._hover_targets:
-            self.assertEqual(resolve(0)["interval"], "[4, 8]")
+
+    def test_hover_reports_the_two_ends_on_both_sides(self):
+        side = bars([1, 3], [1, 3], [1, 3])
+        figure = PyramidChart([side, side], show_yerr=True)
+        texts = [resolve(0)["interval"] for _, resolve in figure._hover_targets]
+        self.assertEqual(texts, ["[4, 8]", "[4, 8]"])
 
     def test_a_zero_on_the_left_reaches_left(self):
         left = [{"label": "A", "y": 0, "yerr": [0, 3]}]
@@ -161,10 +168,12 @@ class TestPyramidPairs(ChartTestCase):
 
 class TestLinePairs(ChartTestCase):
     def test_the_band_runs_from_low_below_to_high_above(self):
-        figure = LineChart(points([1, 3], 2, (0, 20)), show_yerr=True)
-        ax = figure.axes[0]
-        self.assertEqual(band_spans(ax), {0: (4, 8), 1: (7, 11), 2: (7, 27)})
-        self.assertGreaterEqual(ax.get_ylim()[1], 27)
+        ax = LineChart(points([1, 3], 2, (0, 4)), show_yerr=True).axes[0]
+        self.assertEqual(band_spans(ax), {0: (4, 8), 1: (7, 11), 2: (7, 11)})
+
+    def test_the_value_axis_holds_every_end(self):
+        ax = LineChart(points([1, 3], [1, 20], [1, 1]), show_yerr=True).axes[0]
+        self.assertGreaterEqual(ax.get_ylim()[1], 29)
 
     def test_the_band_breaks_at_a_record_without_an_error(self):
         for missing in ("absent", None, float("nan")):
@@ -185,6 +194,39 @@ class TestLinePairs(ChartTestCase):
         ((_, resolve),) = figure._hover_targets
         self.assertEqual(resolve(0)["interval"], "[4, 8]")
         self.assertNotIn("interval", resolve(1))
+
+
+class TestRadialPairs(ChartTestCase):
+    def test_the_band_runs_from_low_below_to_high_above(self):
+        figure = RadialChart(bars([1, 3], 2, (0, 4)), show_yerr=True)
+        spans = band_spans(figure.axes[0])
+        # the closing point repeats the first one full turn later
+        self.assertEqual(list(spans.values()), [(4, 8), (7, 11), (7, 11), (4, 8)])
+
+    def test_the_band_breaks_at_a_record_without_an_error(self):
+        figure = RadialChart(bars([1, 3], "absent", (0, 4)), show_yerr=True)
+        spans = band_spans(figure.axes[0])
+        self.assertEqual(list(spans.values()), [(4, 8), (7, 11), (4, 8)])
+
+    def test_a_bar_reaches_low_below_and_high_above(self):
+        figure = RadialChart(bars([1, 3], "absent", 2), mark="bar", show_yerr=True)
+        self.assertEqual(error_spans(figure.axes[0]), [(4, 8), (5, 9)])
+
+    def test_a_negative_distance_names_the_record(self):
+        for mark in ("line", "bar"):
+            with self.subTest(mark=mark):
+                with self.assertRaisesRegex(ValueError, "record 'B'"):
+                    RadialChart(bars(1, [1, -2], 1), mark=mark, show_yerr=True)
+
+    def test_hover_reports_the_two_ends(self):
+        for mark in ("line", "bar"):
+            with self.subTest(mark=mark):
+                figure = RadialChart(
+                    bars([1, 3], "absent", 2), mark=mark, show_yerr=True
+                )
+                ((_, resolve),) = figure._hover_targets
+                self.assertEqual(resolve(0)["interval"], "[4, 8]")
+                self.assertNotIn("interval", resolve(1))
 
 
 if __name__ == "__main__":
