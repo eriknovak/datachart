@@ -5,7 +5,7 @@ from typing import Optional
 import numpy as np
 from matplotlib.colorizer import Colorizer, ColorizingArtist
 from matplotlib.colors import to_rgba
-from matplotlib.patches import BoxStyle, FancyArrowPatch
+from matplotlib.patches import BoxStyle
 from ..colors import create_color_cycle, get_colormap, numeric_hue_colormap
 from ..validate import is_missing, validate_error_distances, validate_size_values
 from ..config_helpers import (
@@ -24,6 +24,7 @@ from .base import (
     EMPHASIS_BACKGROUND,
     EMPHASIS_HIGHLIGHT,
     EMPHASIS_Z_OFFSET,
+    ERROR_BAR_Z_STEP,
     Layer,
     MARKER_ROLE_ORDER,
     MarkerCycleMixin,
@@ -33,10 +34,12 @@ from .base import (
     PointLabelMixin,
     TEXT_LINE_HEIGHT,
     UnclippedMarksMixin,
+    _draw_error_bars,
     _draw_scatter_marks,
-    _drawn_error_axis,
+    _error_columns,
     _keyed_records,
     _oriented,
+    _point_colors,
     _point_resolver,
     _present_range,
     _reference_color,
@@ -78,10 +81,6 @@ MIN_GROUP_FIT_POINTS = 2
 MIN_CI_POINTS = 3
 
 
-# an error bar sits this far under the markers it belongs to (ADR 0057)
-ERROR_BAR_Z_STEP = 0.1
-
-
 # the Pareto front's legend entry, and how far it sits under the markers: past
 # the muted ones and the error bars
 PARETO_LABEL = "Pareto front"
@@ -99,10 +98,6 @@ PARETO_STEP_SAMPLES = 40
 # the directions in which a lower value is better, per axis
 LOWER_X_BETTER = (SCATTER_PARETO_FRONT.MIN_X_MAX_Y, SCATTER_PARETO_FRONT.MIN_X_MIN_Y)
 LOWER_Y_BETTER = (SCATTER_PARETO_FRONT.MIN_X_MIN_Y, SCATTER_PARETO_FRONT.MAX_X_MIN_Y)
-
-
-# the bar's cap, as a flat bracket at its far end; the width is in points
-ERROR_CAP_STYLE = "-[,widthB={width},lengthB=0"
 
 
 # a numeric hue holding one value spans this fraction of it each side, or
@@ -177,15 +172,6 @@ def _sampled(vertices: np.ndarray, at: np.ndarray, scale: Optional[str]) -> np.n
         at, np.arange(len(vertices)), np.log10(vertices) if log else vertices
     )
     return np.power(10.0, values) if log else values
-
-
-def _point_colors(color, points):
-    """The colors of the picked points: one row each of a per-point array.
-
-    A single color, a name or an RGB(A) tuple, stands for every point.
-    """
-
-    return color[points] if np.ndim(color) == 2 else color
 
 
 def _masked_errors(errors: dict, points) -> dict:
@@ -449,65 +435,7 @@ class ScatterLayer(
         values = self._point_column(axis, n)
         if values is None:
             return None
-        pairs = validate_error_distances(values, axis)
-        return np.array(
-            [(np.nan, np.nan) if pair is None else pair for pair in pairs], dtype=float
-        ).T
-
-    def _draw_errors(self, ax, ctx, x, y, sizes, errors: dict, style: dict) -> None:
-        """One bar per point per side, each running from its marker's edge outward.
-
-        A translucent marker shows whatever is drawn under it, so the bar
-        stops at the marker rather than crossing it; the gap is the marker's
-        radius in points, which the patch resolves at draw time and so keeps
-        whatever the axes do afterwards. The bar wears the color the markers
-        took, so a hue group's bars match it and a muted role's bars dim with
-        it (ADR 0057).
-        """
-
-        color = self.error_style.get("ecolor") or style.get("c")
-        capsize = self.error_style.get("capsize") or 0
-        arrowstyle = ERROR_CAP_STYLE.format(width=2 * capsize) if capsize else "-"
-        radii = np.broadcast_to(
-            np.sqrt(np.asarray(sizes, dtype=float)) / 2, np.shape(x)
-        )
-        px, py = (y, x) if ctx.transpose else (x, y)
-        px = np.asarray(ax.xaxis.convert_units(px), dtype=float)
-        py = np.asarray(ax.yaxis.convert_units(py), dtype=float)
-        ends = []
-        for axis, distances in errors.items():
-            if distances is None:
-                continue
-            step = (
-                (1.0, 0.0)
-                if _drawn_error_axis(axis, ctx.transpose) == "xerr"
-                else (0.0, 1.0)
-            )
-            for index in np.flatnonzero(~np.isnan(distances[0])):
-                point = np.array([px[index], py[index]])
-                point_color = _point_colors(color, index)
-                for reach in (-distances[0][index], distances[1][index]):
-                    if reach == 0:
-                        continue
-                    end = point + reach * np.array(step)
-                    ends.append(end)
-                    ax.add_patch(
-                        FancyArrowPatch(
-                            point,
-                            end,
-                            arrowstyle=arrowstyle,
-                            mutation_scale=1,
-                            shrinkA=radii[index],
-                            shrinkB=0,
-                            color=point_color,
-                            linewidth=self.error_style.get("elinewidth"),
-                            alpha=style.get("alpha"),
-                            zorder=style.get("zorder", 0) - ERROR_BAR_Z_STEP,
-                        )
-                    )
-        # a patch draws where it is put; the axes learn the reach from the ends
-        if ends:
-            ax.update_datalim(ends)
+        return _error_columns(validate_error_distances(values, axis))
 
     def _mark_labels(self, ax, ctx, x_data, y_data, roles) -> tuple:
         """The (labels, font, pad) each point carries: its value, or its point label.
@@ -903,8 +831,15 @@ class ScatterLayer(
                 style["edgecolors"] = self.hue_edge_color
             role_sizes = sizes[picked] if np.ndim(sizes) else sizes
             role_errors = _masked_errors(errors, picked)
-            self._draw_errors(
-                ax, ctx, x[picked], y[picked], role_sizes, role_errors, style
+            _draw_error_bars(
+                ax,
+                x[picked],
+                y[picked],
+                role_sizes,
+                role_errors,
+                style,
+                self.error_style,
+                ctx.transpose,
             )
             collection = _draw_scatter_marks(
                 scatter,

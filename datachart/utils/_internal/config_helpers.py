@@ -401,6 +401,27 @@ def get_dumbbell_style(chart_style: dict) -> dict:
     return create_config_dict(chart_style, config_attrs)
 
 
+def get_dumbbell_error_style(chart_style: dict) -> dict:
+    """Get the dumbbell error bar style.
+
+    Args:
+        chart_style: The chart style dictionary.
+
+    Returns:
+        The dumbbell error bar setting; without `ecolor` when the color follows
+        the endpoint (ADR 0105).
+
+    """
+
+    config_attrs = [
+        ("ecolor", "plot_dumbbell_error_color"),
+        ("elinewidth", "plot_dumbbell_error_width"),
+        ("capsize", "plot_dumbbell_error_capsize"),
+    ]
+
+    return create_config_dict(chart_style, config_attrs)
+
+
 def get_forest_style(chart_style: dict) -> dict:
     """Get the forest chart style (ADR 0092).
 

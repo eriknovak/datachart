@@ -9,6 +9,7 @@ import matplotlib.pyplot as plt
 import numpy as np
 from matplotlib.collections import LineCollection, PathCollection
 from matplotlib.colors import to_hex
+from matplotlib.patches import FancyArrowPatch
 
 from datachart.charts import BoxPlot, DumbbellChart
 from datachart.config import config
@@ -51,6 +52,20 @@ def dots(ax):
 
 def connectors(ax):
     return [c for c in ax.collections if isinstance(c, LineCollection)]
+
+
+def error_bars(ax):
+    return [p for p in ax.patches if isinstance(p, FancyArrowPatch)]
+
+
+def error_ends(ax):
+    """Each error bar's far end in data coordinates, in drawing order."""
+
+    ax.figure.canvas.draw()
+    return [
+        tuple(round(float(v), 6) for v in bar.get_path().vertices[2])
+        for bar in error_bars(ax)
+    ]
 
 
 def category_labels(ax, horizontal=True):
@@ -425,6 +440,69 @@ class TestDumbbellLabelsAndLegend(unittest.TestCase):
 
     def test_no_legend_without_names(self):
         self.assertIsNone(DumbbellChart(records()).axes[0].get_legend())
+
+
+class TestDumbbellErrorBars(unittest.TestCase):
+    """Error bars on the endpoints (ADR 0105)."""
+
+    ERRORS = [
+        {"label": "A", "start": 3, "end": 7, "start_err": 1, "end_err": [0.5, 2]},
+        {"label": "B", "start": 5, "end": 4, "start_err": None},
+    ]
+
+    def tearDown(self):
+        plt.close("all")
+
+    def test_each_endpoint_reaches_its_distances_in_its_own_color(self):
+        ax = DumbbellChart(self.ERRORS).axes[0]
+        self.assertEqual(error_ends(ax), [(2, 0), (4, 0), (6.5, 0), (9, 0)])
+        colors = [to_hex(bar.get_edgecolor()) for bar in error_bars(ax)]
+        self.assertEqual(colors, [PAPER_ACCENT[0]] * 2 + [PAPER_ACCENT[1]] * 2)
+
+    def test_vertical_bars_run_up_the_value_axis(self):
+        ax = DumbbellChart(self.ERRORS, orientation=ORIENTATION.VERTICAL).axes[0]
+        self.assertEqual(error_ends(ax), [(0, 2), (0, 4), (0, 6.5), (0, 9)])
+
+    def test_the_parameters_name_the_error_keys(self):
+        data = [{"label": "A", "start": 3, "end": 7, "before_ci": 1, "after_ci": 2}]
+        self.assertEqual(error_ends(DumbbellChart(data).axes[0]), [])
+        figure = DumbbellChart(data, start_err="before_ci", end_err="after_ci")
+        self.assertEqual(error_ends(figure.axes[0]), [(2, 0), (4, 0), (5, 0), (9, 0)])
+
+    def test_value_limits_include_every_bar_end(self):
+        data = [{"label": "A", "start": 3, "end": 7, "start_err": 20, "end_err": 30}]
+        lo, hi = DumbbellChart(data).axes[0].get_xlim()
+        self.assertLessEqual(lo, -23)
+        self.assertGreaterEqual(hi, 37)
+
+    def test_coincident_endpoints_keep_both_bars(self):
+        data = [{"label": "A", "start": 5, "end": 5, "start_err": 1, "end_err": 2}]
+        ax = DumbbellChart(data).axes[0]
+        self.assertEqual(len(dots(ax)), 1)
+        self.assertEqual(error_ends(ax), [(4, 0), (6, 0), (3, 0), (7, 0)])
+
+    def test_a_muted_record_mutes_its_bars(self):
+        data = [dict(self.ERRORS[0], emphasis=EMPHASIS.BACKGROUND)]
+        ax = DumbbellChart(data).axes[0]
+        muted = to_hex(config.get("muted_color"))
+        self.assertEqual({to_hex(b.get_edgecolor()) for b in error_bars(ax)}, {muted})
+
+    def test_sorting_ignores_the_errors(self):
+        data = [
+            {"label": "A", "start": 3, "end": 7, "start_err": 9},
+            {"label": "B", "start": 2, "end": 4, "start_err": 0.1},
+        ]
+        ax = DumbbellChart(data, sort=SORT.ASCENDING).axes[0]
+        self.assertEqual(category_labels(ax), ["B", "A"])
+
+    def test_a_negative_distance_names_the_record_and_the_value(self):
+        for value in (-1, [1, -2]):
+            with self.subTest(value=value):
+                data = [{"label": "Dedup", "start": 3, "end": 7, "end_err": value}]
+                with self.assertRaises(ValueError) as caught:
+                    DumbbellChart(data)
+                self.assertIn("'Dedup'", str(caught.exception))
+                self.assertIn(repr(value), str(caught.exception))
 
 
 class TestDumbbellEmphasis(unittest.TestCase):

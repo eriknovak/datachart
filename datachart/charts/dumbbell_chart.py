@@ -132,6 +132,8 @@ def DumbbellChart(
     label: Optional[Union[str, List[Optional[str]]]] = None,
     start: Optional[Union[str, List[Optional[str]]]] = None,
     end: Optional[Union[str, List[Optional[str]]]] = None,
+    start_err: Optional[Union[str, List[Optional[str]]]] = None,
+    end_err: Optional[Union[str, List[Optional[str]]]] = None,
 ) -> DatachartFigure:
     """Creates the dumbbell chart.
 
@@ -142,7 +144,8 @@ def DumbbellChart(
     Rows read top to bottom in input order, or sorted by start, end, or the
     delta `end - start`; the endpoints print their values, or the delta
     prints at the connector midpoint, and an optional thin arrow shows
-    which way each value moved.
+    which way each value moved. When the values are estimates, an error on
+    either one draws as an error bar, so the change reads against the noise.
 
     The rows sit on the category index the box, violin and swarm plots
     share, so the chart composes with them and with other dumbbell charts in
@@ -166,7 +169,7 @@ def DumbbellChart(
 
     Args:
         data: The records of the chart: a list of `{label, start, end}` dicts with an
-            optional `emphasis` key. `label` names the category and is unique within the
+            optional `start_err`, `end_err` and `emphasis` key. `label` names the category and is unique within the
             list; `start` and `end` are finite numbers. A list of such lists overlays
             several charts, or draws one per subplot with `subplots`. See
             [`DumbbellRecordAttrs`][datachart.typings.DumbbellRecordAttrs].
@@ -251,6 +254,14 @@ def DumbbellChart(
         label: The key name in data for the category labels (default: "label").
         start: The key name in data for the start values (default: "start").
         end: The key name in data for the end values (default: "end").
+        start_err: The key name in data for the errors of the start values
+            (default: "start_err"). An error is a distance from the value: one
+            number reaches the same distance both ways, a `[low, high]` pair
+            reaches `low` below and `high` above. It draws as an error bar in
+            the dot's color, which `plot_dumbbell_error_color` overrides; a
+            record without one draws none.
+        end_err: The key name in data for the errors of the end values
+            (default: "end_err"), read like `start_err`.
 
     Returns:
         The figure containing the dumbbell chart.

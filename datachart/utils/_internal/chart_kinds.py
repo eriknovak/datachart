@@ -861,7 +861,7 @@ _KINDS = (
             "marker": LINE_MARKER,
             "connector_style": LINE_STYLE,
         },
-        record_keys=("label", "start", "end"),
+        record_keys=("label", "start", "end", "start_err", "end_err"),
         required_keys=("label", "start", "end"),
         position_keys=("label", "start", "end"),
         check_records=_check_dumbbells,

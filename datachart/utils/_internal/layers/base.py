@@ -17,7 +17,7 @@ from matplotlib.backends.backend_agg import RendererAgg
 from matplotlib.container import BarContainer
 from matplotlib.colors import to_hex, to_rgb, to_rgba
 from matplotlib.markers import MarkerStyle
-from matplotlib.patches import Patch, Rectangle
+from matplotlib.patches import FancyArrowPatch, Patch, Rectangle
 from matplotlib.path import Path
 from matplotlib.text import Annotation
 from matplotlib.textpath import text_to_path
@@ -227,6 +227,14 @@ STEP_LEGEND_EDGE_WIDTH = 0.8
 
 
 ERROR_AXIS_SWAP = {"xerr": "yerr", "yerr": "xerr"}
+
+
+# an error bar sits this far under the markers it belongs to (ADR 0057)
+ERROR_BAR_Z_STEP = 0.1
+
+
+# the bar's cap, as a flat bracket at its far end; the width is in points
+ERROR_CAP_STYLE = "-[,widthB={width},lengthB=0"
 
 
 # ================================================
@@ -1414,6 +1422,90 @@ def _drawn_error_axis(axis: str, transpose: bool) -> str:
     """The axis an error is drawn along; a transposed panel swaps the two."""
 
     return ERROR_AXIS_SWAP[axis] if transpose else axis
+
+
+def _point_colors(color, points):
+    """The colors of the picked points: one row each of a per-point array.
+
+    A single color, a name or an RGB(A) tuple, stands for every point.
+    """
+
+    return color[points] if np.ndim(color) == 2 else color
+
+
+def _error_columns(pairs: List[Optional[tuple]]) -> np.ndarray:
+    """The `(2, n)` low/high distances of validated pairs, NaN where one is None."""
+
+    filled = [(np.nan, np.nan) if pair is None else pair for pair in pairs]
+    # no pairs still give two rows
+    return np.array(filled, dtype=float).reshape(-1, 2).T
+
+
+def _draw_error_bars(
+    ax,
+    x,
+    y,
+    sizes,
+    errors: dict,
+    style: dict,
+    error_style: dict,
+    transpose: bool,
+) -> None:
+    """One bar per point per side, each running from its marker's edge outward.
+
+    A translucent marker shows whatever is drawn under it, so the bar stops
+    at the marker rather than crossing it; the gap is the marker's radius in
+    points, which the patch resolves at draw time and so keeps whatever the
+    axes do afterwards. The bar wears the color the markers took, so a hue
+    group's bars match it and a muted role's bars dim with it (ADR 0057).
+
+    `errors` holds the `(2, n)` distances per axis; `style` is the markers'
+    resolved style and `error_style` the bars' own.
+    """
+
+    # the look, and the gap each marker keeps
+    color = error_style.get("ecolor") or style.get("c")
+    capsize = error_style.get("capsize") or 0
+    arrowstyle = ERROR_CAP_STYLE.format(width=2 * capsize) if capsize else "-"
+    radii = np.broadcast_to(np.sqrt(np.asarray(sizes, dtype=float)) / 2, np.shape(x))
+
+    # the points, in drawn axis units
+    px, py = (y, x) if transpose else (x, y)
+    px = np.asarray(ax.xaxis.convert_units(px), dtype=float)
+    py = np.asarray(ax.yaxis.convert_units(py), dtype=float)
+
+    # one patch per side that reaches anywhere
+    ends = []
+    for axis, distances in errors.items():
+        if distances is None:
+            continue
+        along_x = _drawn_error_axis(axis, transpose) == "xerr"
+        step = np.array((1.0, 0.0) if along_x else (0.0, 1.0))
+        for index in np.flatnonzero(~np.isnan(distances[0])):
+            point = np.array([px[index], py[index]])
+            for reach in (-distances[0][index], distances[1][index]):
+                if reach == 0:
+                    continue
+                end = point + reach * step
+                ends.append(end)
+                ax.add_patch(
+                    FancyArrowPatch(
+                        point,
+                        end,
+                        arrowstyle=arrowstyle,
+                        mutation_scale=1,
+                        shrinkA=radii[index],
+                        shrinkB=0,
+                        color=_point_colors(color, index),
+                        linewidth=error_style.get("elinewidth"),
+                        alpha=style.get("alpha"),
+                        zorder=style.get("zorder", 0) - ERROR_BAR_Z_STEP,
+                    )
+                )
+
+    # a patch draws where it is put; the axes learn the reach from the ends
+    if ends:
+        ax.update_datalim(ends)
 
 
 def _point_resolver(label, x, y, transpose: bool, errors=None) -> Callable[[int], dict]:
