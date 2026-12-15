@@ -2189,13 +2189,16 @@ def configure_axis_ticks_position(
     for attrs in tick_attrs:
         ticks = chart.get(attrs[0], None)
         labels = chart.get(attrs[1], None)
-        rotation = chart.get(attrs[2], 0)
+        rotation = chart.get(attrs[2]) or 0
 
+        # labels grow away from the axes box, so a twin's side mirrors them
+        side = getattr(ax, attrs[3]).get_ticks_position()
+        outward = "left" if side in ("top", "right") else "right"
         if attrs[3] == "xaxis":
-            ha = "center" if rotation == 0 else "right"
-            va = "top" if rotation == 0 else "center"
+            ha = "center" if rotation == 0 else outward
+            va = "center" if rotation else "bottom" if side == "top" else "top"
         if attrs[3] == "yaxis":
-            ha = "right"
+            ha = outward
             va = "center"
 
         set_ticks = getattr(ax, attrs[3]).set_ticks

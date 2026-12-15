@@ -362,3 +362,25 @@ class TestTickFormatsFollowTheCarriedAxis:
         line = LineChart(data=LINE_LARGE, yticks_format="{x:.0f}%")
         (ax,) = render(Panel([vbar(), line]))
         assert all(t.endswith("%") for t in self.texts(ax.get_yticklabels()))
+
+
+class TestTickPositionsFollowTheCarriedAxis:
+    def test_secondary_figure_ticks_its_own_axis(self):
+        line = LineChart(data=LINE_SMALL, yticks=[0, 10])
+        fig = Panel([vbar(), {"figure": line, "y_axis": "right"}])
+        ax, ax_right = render(fig)
+        assert list(ax_right.get_yticks()) == [0, 10]
+        assert list(ax.get_yticks()) != [0, 10]
+
+    def test_secondary_tick_labels_clear_the_axis_line(self):
+        line = LineChart(data=LINE_SMALL, yticks=[0, 10])
+        fig = Panel([vbar(), {"figure": line, "y_axis": "right"}])
+        _, ax_right = render(fig)
+        label = ax_right.get_yticklabels()[0].get_window_extent()
+        assert label.x0 >= ax_right.get_window_extent().x1
+
+    def test_line_yticks_land_on_the_horizontal_value_axis(self):
+        line = LineChart(data=LINE_LARGE, yticks=[0, 100])
+        (ax,) = render(Panel([hbar(), line]))
+        assert list(ax.get_xticks()) == [0, 100]
+        assert [t.get_text() for t in ax.get_yticklabels()][0] == BARS[0]["label"]
