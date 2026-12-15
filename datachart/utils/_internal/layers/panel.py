@@ -968,28 +968,43 @@ def _stack_outer_segments(stack: list, category_index: Optional[dict]) -> list:
     return outers
 
 
-def _stacked_ends(layer: "Layer", slot: Optional[BarSlot]) -> Optional[np.ndarray]:
-    """Where each bar of a stacked layer ends; None for a layer not in a bar stack."""
+def _stack_spans(
+    layers: List["Layer"], bar_slots: dict, hist_slots: dict, stack_slots: dict
+) -> dict:
+    """Where each mark of a stacked layer starts and ends, as (base, end) by layer id.
 
-    if slot is None or slot.bottom is None:
-        return None
-    return slot.bottom + np.asarray(layer.y_values(), dtype=float)
+    The marks are bars, bins or area points, in the layer's own order. A
+    layer drawn from its own baseline has no entry.
+    """
+
+    spans = {}
+    for layer in layers:
+        key = id(layer)
+        if key in hist_slots:
+            slot = hist_slots[key]
+            spans[key] = (slot.bottom, slot.bottom + slot.heights)
+        elif key in stack_slots:
+            spans[key] = (stack_slots[key].bottom, stack_slots[key].top)
+        elif key in bar_slots and bar_slots[key].bottom is not None:
+            base = bar_slots[key].bottom
+            spans[key] = (base, base + np.asarray(layer.y_values(), dtype=float))
+    return spans
 
 
-def _bracket_values(layer: "Layer", slot: Optional[BarSlot]) -> Optional[dict]:
+def _bracket_values(layer: "Layer", stack_spans: dict) -> Optional[dict]:
     """The values a bracket clears at each label; a stacked bar's end, not its length."""
 
-    ends = _stacked_ends(layer, slot)
-    if ends is None:
+    labels = layer.category_labels()
+    if labels is None or id(layer) not in stack_spans:
         return layer.bracket_values()
     values = defaultdict(list)
-    for label, end in zip(layer.category_labels(), ends):
+    for label, end in zip(labels, stack_spans[id(layer)][1]):
         values[label].append(end)
     return values
 
 
 def _bracket_categories(
-    layers: List["Layer"], category_index: dict, bar_slots: dict
+    layers: List["Layer"], category_index: dict, stack_spans: dict
 ) -> tuple:
     """A panel's categories for bracket placement, as (positions, tops).
 
@@ -1002,7 +1017,7 @@ def _bracket_categories(
     positions = dict(category_index)
     tops = {}
     for layer in layers:
-        grouped = _bracket_values(layer, bar_slots.get(id(layer)))
+        grouped = _bracket_values(layer, stack_spans)
         if grouped is None:
             continue
         for position, (label, values) in enumerate(grouped.items()):
@@ -1018,7 +1033,9 @@ def _bracket_categories(
     }
 
 
-def _span_top(layer: "Layer", start: float, end: float) -> Optional[float]:
+def _span_top(
+    layer: "Layer", start: float, end: float, stack_spans: dict
+) -> Optional[float]:
     """The top of a continuous layer's values between two category positions.
 
     None when the layer draws no paired numeric (x, y) data to read, which
@@ -1030,17 +1047,21 @@ def _span_top(layer: "Layer", start: float, end: float) -> Optional[float]:
         return None
     if not np.issubdtype(np.asarray(xs).dtype, np.number):
         return None
+    if id(layer) in stack_spans:
+        ys = stack_spans[id(layer)][1]
     inside = np.asarray(ys)[(np.asarray(xs) >= start) & (np.asarray(xs) <= end)]
     return float(np.max(inside)) if len(inside) else None
 
 
-def _bracket_base(layers, tops: dict, start: float, end: float, high: float) -> float:
+def _bracket_base(
+    layers, tops: dict, start: float, end: float, high: float, stack_spans: dict
+) -> float:
     """The top of the data a bracket spans; the panel's own top without it."""
 
     spanned = [top for position, top in tops.items() if start <= position <= end]
     spanned += [
         top
-        for top in (_span_top(layer, start, end) for layer in layers)
+        for top in (_span_top(layer, start, end, stack_spans) for layer in layers)
         if top is not None
     ]
     return max(spanned) if spanned else high
@@ -2473,7 +2494,7 @@ class Panel:
             group_axes,
             limit_marks,
             set(hist_slots),
-            bar_slots,
+            _stack_spans(self.layers, bar_slots, hist_slots, stack_slots),
         )
         # after the furniture, so the composite takes the marks' final zorder;
         # one for the panel, so fills on the twin value axis multiply too
@@ -2869,12 +2890,12 @@ class Panel:
         group_axes,
         limit_marks,
         stacked_hists,
-        bar_slots,
+        stack_spans,
     ) -> None:
         """Apply the furniture; x/y keys are literal, `*_right` keys hit the twin.
 
         `stacked_hists` holds the ids of the histogram layers drawn as a stack,
-        `bar_slots` each bar layer's slot by layer id.
+        `stack_spans` where each stacked layer's marks start and end, by layer id.
         """
 
         s = self.settings
@@ -3212,7 +3233,7 @@ class Panel:
                 pooled["brackets"],
                 pooled_layers[owner_ax],
                 horizontal,
-                bar_slots,
+                stack_spans,
             )
         # the host axes sits under a twin, so every band lies beneath both
         # axes' marks (ADR 0036)
@@ -3599,7 +3620,7 @@ class Panel:
         return mdates.num2date(start, tz=tz)
 
     def _place_brackets(
-        self, ax, brackets: List[tuple], layers, horizontal: bool, bar_slots: dict
+        self, ax, brackets: List[tuple], layers, horizontal: bool, stack_spans: dict
     ):
         """Each bracket's (start, end, value), and the stack step (ADR 0059).
 
@@ -3610,12 +3631,15 @@ class Panel:
         """
 
         positions, tops = _bracket_categories(
-            layers, self.category_index(self.layers) or {}, bar_slots
+            layers, self.category_index(self.layers) or {}, stack_spans
         )
-        ranges = [layer.y_range() for layer in layers]
-        # a stack reaches past the longest bar in it, on either side of zero
-        ranges += [
-            _present_range(_stacked_ends(layer, bar_slots.get(id(layer))))
+        # a stacked layer reaches as far as it is drawn, not as its own values
+        ranges = [
+            (
+                _present_range(np.concatenate(stack_spans[id(layer)]))
+                if id(layer) in stack_spans
+                else layer.y_range()
+            )
             for layer in layers
         ]
         ranges = [r for r in ranges if r is not None]
@@ -3633,7 +3657,7 @@ class Panel:
             start, end = min(start, end), max(start, end)
             value = bracket.get("y")
             if value is None:
-                value = _bracket_base(layers, tops, start, end, high) + gap
+                value = gap + _bracket_base(layers, tops, start, end, high, stack_spans)
                 for other_start, other_end, other_value in placed:
                     overlaps = min(end, other_end) >= max(start, other_start)
                     if overlaps and value < other_value + step:
@@ -3647,7 +3671,7 @@ class Panel:
         brackets: List[tuple],
         layers: List["Layer"],
         horizontal: bool,
-        bar_slots: dict,
+        stack_spans: dict,
     ) -> None:
         """Draw the pre-resolved pairwise comparison brackets (ADR 0059).
 
@@ -3663,7 +3687,9 @@ class Panel:
             return
 
         s = self.settings
-        placed, step = self._place_brackets(ax, brackets, layers, horizontal, bar_slots)
+        placed, step = self._place_brackets(
+            ax, brackets, layers, horizontal, stack_spans
+        )
         # a pyramid moves the user's x limit aside to mirror it
         mirrored = bool(s.get("pyramid"))
         limit = (

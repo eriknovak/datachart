@@ -471,6 +471,29 @@ class TestEndpoints(unittest.TestCase):
                 # the tallest stack is D, 6 + 6
                 self.assertGreater(value_of(line), 12)
 
+    def test_a_bracket_clears_the_full_height_of_stacked_areas(self):
+        level = [{"x": x, "y": 30} for x in range(4)]
+        # two levels of 30 reach 60, or 100 % once normalized
+        for baseline, top in (("zero", 60), ("percent", 100)):
+            with self.subTest(baseline=baseline):
+                figure = StackedAreaChart(
+                    [level, level], baseline=baseline, brackets={"from": 0, "to": 2}
+                )
+                (line,) = bracket_lines(figure.axes[0])
+                self.assertAlmostEqual(value_of(line), top * (1 + BRACKET_GAP))
+
+    def test_a_bracket_clears_the_full_height_of_stacked_histograms(self):
+        counts = [{"x": x} for x in (1, 2, 2, 3)]
+        figure = Histogram(
+            [counts, counts],
+            bar_mode="stack",
+            num_bins=3,
+            brackets={"from": 1, "to": 3},
+        )
+        (line,) = bracket_lines(figure.axes[0])
+        # the middle bin stacks 2 on 2
+        self.assertAlmostEqual(value_of(line), 4 * (1 + BRACKET_GAP))
+
     def test_the_bracket_step_scales_with_the_whole_stack(self):
         down = [{"label": c, "y": -10} for c in "AB"]
         up = [{"label": c, "y": 10} for c in "AB"]
