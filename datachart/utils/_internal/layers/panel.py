@@ -97,6 +97,7 @@ from .base import (
     _halo_effects,
     _legend_pad_px,
     _points_to_px,
+    _present_range,
     _text_size,
     axis_kind,
     get_chart_data,
@@ -967,7 +968,29 @@ def _stack_outer_segments(stack: list, category_index: Optional[dict]) -> list:
     return outers
 
 
-def _bracket_categories(layers: List["Layer"], category_index: dict) -> tuple:
+def _stacked_ends(layer: "Layer", slot: Optional[BarSlot]) -> Optional[np.ndarray]:
+    """Where each bar of a stacked layer ends; None for a layer not in a bar stack."""
+
+    if slot is None or slot.bottom is None:
+        return None
+    return slot.bottom + np.asarray(layer.y_values(), dtype=float)
+
+
+def _bracket_values(layer: "Layer", slot: Optional[BarSlot]) -> Optional[dict]:
+    """The values a bracket clears at each label; a stacked bar's end, not its length."""
+
+    ends = _stacked_ends(layer, slot)
+    if ends is None:
+        return layer.bracket_values()
+    values = defaultdict(list)
+    for label, end in zip(layer.category_labels(), ends):
+        values[label].append(end)
+    return values
+
+
+def _bracket_categories(
+    layers: List["Layer"], category_index: dict, bar_slots: dict
+) -> tuple:
     """A panel's categories for bracket placement, as (positions, tops).
 
     `positions` maps a label to its place on the category axis: group and bar
@@ -979,14 +1002,15 @@ def _bracket_categories(layers: List["Layer"], category_index: dict) -> tuple:
     positions = dict(category_index)
     tops = {}
     for layer in layers:
-        grouped = layer.bracket_values()
+        grouped = _bracket_values(layer, bar_slots.get(id(layer)))
         if grouped is None:
             continue
         for position, (label, values) in enumerate(grouped.items()):
             positions.setdefault(label, position)
             if len(values):
                 top = float(np.max(values))
-                tops[label] = max(top, tops.get(label, top))
+                # a missing bar ends nowhere, so it never hides another's top
+                tops[label] = float(np.fmax(top, tops.get(label, top)))
     return positions, {
         positions[label]: top
         for label, top in tops.items()
@@ -2449,6 +2473,7 @@ class Panel:
             group_axes,
             limit_marks,
             set(hist_slots),
+            bar_slots,
         )
         # after the furniture, so the composite takes the marks' final zorder;
         # one for the panel, so fills on the twin value axis multiply too
@@ -2844,10 +2869,12 @@ class Panel:
         group_axes,
         limit_marks,
         stacked_hists,
+        bar_slots,
     ) -> None:
         """Apply the furniture; x/y keys are literal, `*_right` keys hit the twin.
 
-        `stacked_hists` holds the ids of the histogram layers drawn as a stack.
+        `stacked_hists` holds the ids of the histogram layers drawn as a stack,
+        `bar_slots` each bar layer's slot by layer id.
         """
 
         s = self.settings
@@ -3181,7 +3208,11 @@ class Panel:
         # axes, so it stacks above the marks it spans
         for owner_ax, pooled in pools.items():
             self._draw_brackets(
-                owner_ax, pooled["brackets"], pooled_layers[owner_ax], horizontal
+                owner_ax,
+                pooled["brackets"],
+                pooled_layers[owner_ax],
+                horizontal,
+                bar_slots,
             )
         # the host axes sits under a twin, so every band lies beneath both
         # axes' marks (ADR 0036)
@@ -3567,7 +3598,9 @@ class Panel:
             start = float(to_date_numbers([start])[0])
         return mdates.num2date(start, tz=tz)
 
-    def _place_brackets(self, ax, brackets: List[tuple], layers, horizontal: bool):
+    def _place_brackets(
+        self, ax, brackets: List[tuple], layers, horizontal: bool, bar_slots: dict
+    ):
         """Each bracket's (start, end, value), and the stack step (ADR 0059).
 
         A bracket without a `y` clears the data within its span by a gap, then
@@ -3577,9 +3610,15 @@ class Panel:
         """
 
         positions, tops = _bracket_categories(
-            layers, self.category_index(self.layers) or {}
+            layers, self.category_index(self.layers) or {}, bar_slots
         )
-        ranges = [r for r in (layer.y_range() for layer in layers) if r is not None]
+        ranges = [layer.y_range() for layer in layers]
+        # a stack reaches past the longest bar in it, on either side of zero
+        ranges += [
+            _present_range(_stacked_ends(layer, bar_slots.get(id(layer))))
+            for layer in layers
+        ]
+        ranges = [r for r in ranges if r is not None]
         if ranges:
             low, high = min(r[0] for r in ranges), max(r[1] for r in ranges)
         else:
@@ -3603,7 +3642,12 @@ class Panel:
         return placed, step
 
     def _draw_brackets(
-        self, ax, brackets: List[tuple], layers: List["Layer"], horizontal: bool
+        self,
+        ax,
+        brackets: List[tuple],
+        layers: List["Layer"],
+        horizontal: bool,
+        bar_slots: dict,
     ) -> None:
         """Draw the pre-resolved pairwise comparison brackets (ADR 0059).
 
@@ -3619,7 +3663,7 @@ class Panel:
             return
 
         s = self.settings
-        placed, step = self._place_brackets(ax, brackets, layers, horizontal)
+        placed, step = self._place_brackets(ax, brackets, layers, horizontal, bar_slots)
         # a pyramid moves the user's x limit aside to mirror it
         mirrored = bool(s.get("pyramid"))
         limit = (
