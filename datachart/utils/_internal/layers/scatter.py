@@ -37,6 +37,7 @@ from .base import (
     _draw_error_bars,
     _draw_scatter_marks,
     _error_columns,
+    _error_reach,
     _keyed_records,
     _oriented,
     _point_colors,
@@ -344,6 +345,14 @@ class ScatterLayer(
         unmapped = np.ma.getmaskarray(scale.norm(self.hue_values))
         rgba[np.isnan(self.hue_values) | unmapped] = to_rgba(self.muted_color)
         return rgba
+
+    def error_reach(self) -> Optional[tuple]:
+        y = get_chart_data("y", self.chart)
+        return (
+            None
+            if y is None
+            else _error_reach(y, self._error_distances("yerr", len(y)))
+        )
 
     def y_range(self):
         return _present_range(get_chart_data("y", self.chart))

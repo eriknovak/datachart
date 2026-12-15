@@ -66,6 +66,7 @@ from .base import (
     _apply_cycle_hatch,
     _bar_records,
     _category_positions,
+    _error_reach,
     _fill_role,
     _format_value,
     _interval_texts,
@@ -179,11 +180,23 @@ class BarLayer(LengthFromZeroMixin, BarSlotMixin, OverprintMixin, Layer):
         # a bar is one value at its label, where a group is many
         return {label: [value] for label, value in zip(labels, values)}
 
+    def error_reach(self) -> Optional[tuple]:
+        return _error_reach(self.y_values(), self.axis_errors)
+
     def value_data(self):
         return self.y_values()
 
     def y_range(self):
         return _present_range(self.y_values())
+
+    @property
+    def axis_errors(self) -> Optional[np.ndarray]:
+        """The errors below and above each value, along the value axis."""
+
+        # a pyramid's left side draws leftwards, so its high reaches left
+        if self.errors is not None and self.chart.get("is_left_side"):
+            return self.errors[::-1]
+        return self.errors
 
     @property
     def bar_width(self) -> float:
@@ -246,10 +259,7 @@ class BarLayer(LengthFromZeroMixin, BarSlotMixin, OverprintMixin, Layer):
             if not slot.show_yerr:
                 errors = None
 
-        # a pyramid's left side draws leftwards, so its high reaches left
-        drawn_errors = errors
-        if errors is not None and self.chart.get("is_left_side"):
-            drawn_errors = errors[::-1]
+        drawn_errors = None if errors is None else self.axis_errors
         error_range = {("xerr" if self.is_horizontal else "yerr"): drawn_errors}
 
         draw_func = ax.barh if self.is_horizontal else ax.bar
