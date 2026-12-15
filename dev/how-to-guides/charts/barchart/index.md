@@ -53,6 +53,7 @@ Every customization is either a keyword argument of `BarChart` or a `plot_bar_*`
 | use dates as category labels                | `date` objects as `label`, `xticks_format`             | [Date labels](#date-labels)                                                                             |
 | compare several series in one chart         | `data` as a list of lists, `subtitle`, `show_legend`   | [Multiple Bar Charts](#multiple-bar-charts)                                                             |
 | group, stack, or overlay the series         | `bar_mode`                                             | [Bar mode](#bar-mode)                                                                                   |
+| stack some of the series in a grouped chart | `stack_group`                                          | [Bar mode](#bar-mode)                                                                                   |
 | highlight one series, mute the rest         | `emphasis`                                             | [Multiple Bar Charts](#multiple-bar-charts)                                                             |
 | title and place the legend                  | `legend`                                               | [Legend](#legend)                                                                                       |
 | draw each series in its own subplot         | `subplots`, `sharex`, `sharey`, `max_cols`             | [Subplots](#subplots)                                                                                   |
@@ -553,6 +554,25 @@ BarChart(
     # stack the metals; the sort keys on the total across them
     bar_mode=BAR_MODE.STACK,
     sort=SORT.DESCENDING,
+).show()
+```
+
+`stack_group` does both at once: the bars stay grouped, and the series that share a name stack inside one bar. It takes one name per series, with `None` for a series that keeps a bar of its own. Each stacked part keeps its color and its legend entry. Here the silver and bronze medals stack beside the golds. No country won more golds than its other medals together; the Netherlands, Japan and South Korea came closest, each within six medals.
+
+```
+BarChart(
+    data=medals_by_metal,
+    subtitle=METALS,
+    style=METAL_STYLE,
+    title="Golds beside the other medals, Paris 2024",
+    xlabel="Country",
+    ylabel="Medals",
+    xtickrotate=45,
+    figsize=FIG_SIZE.FULL_SHORT,
+    show_grid=SHOW_GRID.Y,
+    show_legend=True,
+    # gold keeps its own bar, silver and bronze stack in one
+    stack_group=[None, "other medals", "other medals"],
 ).show()
 ```
 

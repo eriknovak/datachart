@@ -5333,7 +5333,9 @@ of the first figure that was built with one.</p>
 bars; histograms overlay), "stack" (stacked), or "overlay" (overlapping).
 Default: the mode of the first figure that was built with one, then
 the config (overlay_bar_mode, default "group"). Lollipop bar
-figures take no "stack" mode. See
+figures take no "stack" mode, and figures built with a
+<code>stack_group</code> take only "group", where bars of one stack group
+stack across figures. See
 <a class="autorefs autorefs-internal" title="&lt;code class=&quot;doc-symbol doc-symbol-heading doc-symbol-class&quot;&gt;&lt;/code&gt;            &lt;span class=&quot;doc doc-object-name doc-class-name&quot;&gt;datachart.constants.BAR_MODE&lt;/span&gt;" href="../constants/#datachart.constants.BAR_MODE"><code>BAR_MODE</code></a>.</p>
               </div>
               <p>
@@ -5446,8 +5448,9 @@ count ranks across every composed series. See
 a non-integer <code>z_order</code>), the legend location is unknown, a figure
 cannot be overlaid (missing metadata, Grid figure), the figures
 mix horizontal and vertical orientations, the panel stacks a
-lollipop bar figure, or <code>xticks</code> is given where the figures have
-labelled categories.</p>
+lollipop bar figure, a figure built with a <code>stack_group</code> meets the
+"stack" or "overlay" bar mode, or <code>xticks</code> is given where the
+figures have labelled categories.</p>
               </div>
             </td>
           </tr>
