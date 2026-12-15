@@ -346,7 +346,8 @@ def validate_error_distances(
         if is_missing(value):
             distances.append(None)
             continue
-        pair = tuple(value) if isinstance(value, (list, tuple)) else (value, value)
+        is_pair = isinstance(value, (list, tuple, np.ndarray))
+        pair = tuple(value) if is_pair else (value, value)
         if len(pair) != 2 or not all(_is_distance(side) for side in pair):
             where = f"point {index}" if labels is None else f"record {labels[index]!r}"
             raise ValueError(

@@ -1,0 +1,142 @@
+"""Tests for `[low, high]` error values on the charts that draw `yerr`."""
+
+import unittest
+
+import matplotlib
+
+matplotlib.use("Agg")
+import matplotlib.pyplot as plt
+import numpy as np
+from matplotlib.container import ErrorbarContainer
+
+from datachart.charts import BarChart, PyramidChart
+
+VALUES = {"A": 5.0, "B": 9.0, "C": 7.0}
+
+
+def bars(*errors) -> list:
+    """One bar record per error; "absent" leaves the key out."""
+
+    return [
+        {"label": label, "y": y, **({} if error == "absent" else {"yerr": error})}
+        for (label, y), error in zip(VALUES.items(), errors)
+    ]
+
+
+def error_spans(ax, along: int = 1) -> list:
+    """Each drawn error bar's two ends on the value axis, in drawing order."""
+
+    return [
+        tuple(sorted(float(end) for end in segment[:, along]))
+        for container in ax.containers
+        if isinstance(container, ErrorbarContainer)
+        for segment in container.lines[2][0].get_segments()
+        if np.size(segment)
+    ]
+
+
+class ChartTestCase(unittest.TestCase):
+    def tearDown(self):
+        plt.close("all")
+
+
+class TestBarPairs(ChartTestCase):
+    def test_a_pair_reaches_low_below_and_high_above(self):
+        for mark in ("bar", "lollipop"):
+            for orientation, along in (("vertical", 1), ("horizontal", 0)):
+                with self.subTest(mark=mark, orientation=orientation):
+                    ax = BarChart(
+                        bars([1, 3], 2, (0, 4)),
+                        show_yerr=True,
+                        bar_mark=mark,
+                        orientation=orientation,
+                    ).axes[0]
+                    self.assertEqual(error_spans(ax, along), [(4, 8), (7, 11), (7, 11)])
+
+    def test_columns_of_pairs_draw_like_records(self):
+        columns = {
+            "label": ["A", "B"],
+            "y": [5, 9],
+            "yerr": np.array([[1, 3], [2, 2]]),
+        }
+        ax = BarChart(columns, show_yerr=True).axes[0]
+        self.assertEqual(error_spans(ax), [(4, 8), (7, 11)])
+
+    def test_the_value_axis_holds_every_end(self):
+        ax = BarChart(bars([1, 3], [1, 20], [1, 1]), show_yerr=True).axes[0]
+        self.assertGreaterEqual(ax.get_ylim()[1], 29)
+
+    def test_a_record_without_an_error_draws_none(self):
+        for mark in ("bar", "lollipop"):
+            for missing in ("absent", None, float("nan")):
+                with self.subTest(mark=mark, missing=missing):
+                    figure = BarChart(
+                        bars([1, 3], missing, 2),
+                        show_yerr=True,
+                        show_values=True,
+                        bar_mark=mark,
+                    )
+                    figure.canvas.draw()
+                    ax = figure.axes[0]
+                    self.assertEqual(error_spans(ax), [(4, 8), (5, 9)])
+                    # the bar without an error keeps its value label
+                    texts = [t for t in ax.texts if t.get_text()]
+                    self.assertEqual(len(texts), 3)
+                    self.assertTrue(
+                        all(np.isfinite(t.get_window_extent().y0) for t in texts)
+                    )
+
+    def test_a_value_label_clears_the_high_end(self):
+        for mark in ("bar", "lollipop"):
+            with self.subTest(mark=mark):
+                figure = BarChart(
+                    bars([1, 3], [1, 3], [1, 3]),
+                    show_yerr=True,
+                    show_values=True,
+                    bar_mark=mark,
+                )
+                figure.canvas.draw()
+                ax = figure.axes[0]
+                labels = [t for t in ax.texts if t.get_text()]
+                for label, (_, high) in zip(labels, error_spans(ax)):
+                    end = ax.transData.transform((0, high))[1]
+                    self.assertGreaterEqual(label.get_window_extent().y0, end)
+
+    def test_a_bad_distance_names_the_record_and_the_value(self):
+        for error in (-1, [1, -2], [1, 2, 3], ["a", 1]):
+            with self.subTest(error=error):
+                with self.assertRaises(ValueError) as caught:
+                    BarChart(bars(1, error, 1), show_yerr=True)
+                self.assertIn("record 'B'", str(caught.exception))
+                self.assertIn(repr(error), str(caught.exception))
+
+    def test_hover_reports_the_two_ends(self):
+        for mark in ("bar", "lollipop"):
+            with self.subTest(mark=mark):
+                figure = BarChart(
+                    bars([1, 3], "absent", 2), show_yerr=True, bar_mark=mark
+                )
+                ((_, resolve),) = figure._hover_targets
+                self.assertEqual(resolve(0)["interval"], "[4, 8]")
+                self.assertNotIn("interval", resolve(1))
+
+
+class TestPyramidPairs(ChartTestCase):
+    def test_high_reaches_away_from_the_centre_on_both_sides(self):
+        side = bars([1, 3], [1, 3], [1, 3])
+        figure = PyramidChart([side, side], show_yerr=True)
+        spans = error_spans(figure.axes[0], along=0)
+        self.assertEqual(spans[0], (-8, -4))
+        self.assertEqual(spans[3], (4, 8))
+        for _, resolve in figure._hover_targets:
+            self.assertEqual(resolve(0)["interval"], "[4, 8]")
+
+    def test_a_zero_on_the_left_reaches_left(self):
+        left = [{"label": "A", "y": 0, "yerr": [0, 3]}]
+        right = [{"label": "A", "y": 5}]
+        ax = PyramidChart([left, right], show_yerr=True).axes[0]
+        self.assertEqual(error_spans(ax, along=0), [(-3, 0)])
+
+
+if __name__ == "__main__":
+    unittest.main()

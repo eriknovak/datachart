@@ -236,11 +236,6 @@ class TestGroupedAndErrors(unittest.TestCase):
                 for point in offsets:
                     self.assertTrue(any(np.allclose(point, c) for c in centres), point)
 
-    def test_a_record_without_an_error_value_raises(self):
-        data = [ERRORS[0], RANKING[1], *ERRORS[2:]]
-        with self.assertRaisesRegex(ValueError, "4 records carry `y`, but 3"):
-            BarChart(data, bar_mark="lollipop", show_yerr=True)
-
 
 class TestLabelsAndZero(unittest.TestCase):
     def tearDown(self):
