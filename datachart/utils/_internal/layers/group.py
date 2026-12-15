@@ -84,6 +84,7 @@ from .base import (
     _draw_error_bars,
     _draw_scatter_marks,
     _error_columns,
+    _error_reach,
     _fill_role,
     _format_value,
     _keep_role,
@@ -978,6 +979,11 @@ class DumbbellLayer(UnclippedMarksMixin, GroupLayer):
 
     def labels(self) -> list:
         return [record["label"] for record in self.records]
+
+    def error_reach(self) -> Optional[tuple]:
+        start_lows, start_highs = _error_reach(self.starts, self.start_errors)
+        end_lows, end_highs = _error_reach(self.ends, self.end_errors)
+        return np.fmin(start_lows, end_lows), np.fmax(start_highs, end_highs)
 
     def value_data(self):
         return list(self.starts) + list(self.ends)

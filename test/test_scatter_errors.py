@@ -1,6 +1,7 @@
 """Tests for scatter error bars (ADR 0057): validation, style, drawing, and hover."""
 
 import unittest
+from datetime import date
 
 import matplotlib
 
@@ -138,6 +139,10 @@ class TestErrorDrawing(unittest.TestCase):
     def test_a_symmetric_error_reaches_the_same_distance_both_ways(self):
         ax = ScatterChart(data=[{"x": 1, "y": 10, "yerr": 2}]).axes[0]
         self.assertEqual(_ends(ax), [(1.0, 8.0), (1.0, 12.0)])
+
+    def test_errors_draw_on_a_date_value_axis(self):
+        data = [{"x": i, "y": date(2024, 1, i + 1), "yerr": [1, 2]} for i in range(3)]
+        self.assertEqual(len(ScatterChart(data=data).axes), 1)
 
     def test_a_pair_reaches_low_below_and_high_above(self):
         ax = ScatterChart(data=[{"x": 1, "y": 10, "yerr": [1, 4]}]).axes[0]

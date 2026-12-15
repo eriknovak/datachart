@@ -33,6 +33,7 @@ from .base import (
     TEXT_LINE_HEIGHT,
     UnclippedMarksMixin,
     _apply_cycle_hatch,
+    _error_reach,
     _interval_texts,
     _oriented,
     _point_resolver,
@@ -99,6 +100,9 @@ class LineLayer(
         self._resolve_value_labels()
         self._init_point_labels()
         self._resolve_end_labels(False, POINT_LABEL_PAD)
+
+    def error_reach(self) -> Optional[tuple]:
+        return _error_reach(get_chart_data("y", self.chart), self.errors)
 
     def y_range(self):
         return _column_range(self.chart, "y")

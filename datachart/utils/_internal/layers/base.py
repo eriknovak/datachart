@@ -1064,6 +1064,14 @@ class Layer:
 
         return None
 
+    def error_reach(self) -> Optional[tuple]:
+        """How far each mark reaches with its error, as (lows, highs) on the value axis.
+
+        In the layer's own order; None for a layer that draws no errors.
+        """
+
+        return None
+
     def size_values(self) -> Optional[np.ndarray]:
         """The data the layer's mark sizes scale from; None for fixed sizes."""
 
@@ -1459,6 +1467,19 @@ def _yerr_distances(chart: dict, settings: dict) -> Optional[np.ndarray]:
     values = [record.get("yerr") for record in records]
     errors = _error_columns(validate_error_distances(values, "yerr", labels))
     return None if np.isnan(errors).all() else errors
+
+
+def _error_reach(values, errors: Optional[np.ndarray]) -> Optional[tuple]:
+    """The (lows, highs) the values reach with their errors; a value alone without one.
+
+    None without errors, and for dates, which take no number added.
+    """
+
+    if errors is None or axis_kind(values) == AXIS_TEMPORAL:
+        return None
+    values = np.asarray(values, dtype=float)
+    low, high = np.where(np.isfinite(errors), errors, 0)
+    return values - low, values + high
 
 
 def _interval_texts(values, errors: Optional[np.ndarray]) -> Optional[list]:

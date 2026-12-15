@@ -507,6 +507,51 @@ class TestEndpoints(unittest.TestCase):
         # the stack runs from -30 to 10
         self.assertAlmostEqual(high - low, BRACKET_STEP * 40)
 
+    def test_a_bracket_clears_the_error_bars_it_spans(self):
+        # B reaches 6 + 4 on every chart, and nothing reaches higher
+        bars = [{"label": c, "y": y, "yerr": [1, 4]} for c, y in zip("AB", (5, 6))]
+        points = [{"x": i, "y": y, "yerr": [1, 4]} for i, y in enumerate((5, 6))]
+        rows = [
+            {"label": c, "start": 2, "end": end, "end_err": [1, 4]}
+            for c, end in zip("AB", (5, 6))
+        ]
+        named, numbered = {"from": "A", "to": "B"}, {"from": 0, "to": 1}
+        figures = {
+            "bar": BarChart(bars, show_yerr=True, brackets=named),
+            "lollipop": BarChart(
+                bars, show_yerr=True, bar_mark="lollipop", brackets=named
+            ),
+            "line": LineChart(points, show_yerr=True, brackets=numbered),
+            "scatter": ScatterChart(points, brackets=numbered),
+            "dumbbell": DumbbellChart(rows, brackets=named),
+        }
+        for name, figure in figures.items():
+            with self.subTest(chart=name):
+                (line,) = bracket_lines(figure.axes[0])
+                self.assertGreater(value_of(line, horizontal=name == "dumbbell"), 10)
+
+    def test_a_bracket_clears_only_the_error_a_stack_draws(self):
+        # a stack draws its top layer's error, so the lower one takes no room
+        lower = [{"label": c, "y": 5, "yerr": 50} for c in "AB"]
+        upper = [{"label": c, "y": 5, "yerr": [1, 4]} for c in "AB"]
+        figure = BarChart(
+            [lower, upper],
+            bar_mode="stack",
+            show_yerr=True,
+            brackets={"from": "A", "to": "B"},
+        )
+        (line,) = bracket_lines(figure.axes[0])
+        # the stack runs from 0 to 10, its error to 14
+        self.assertAlmostEqual(value_of(line), 14 + BRACKET_GAP * 14)
+
+    def test_a_bracket_clears_a_series_with_a_missing_value(self):
+        points = [{"x": i, "y": y} for i, y in enumerate((5, None, 6))]
+        for chart in (LineChart, ScatterChart):
+            with self.subTest(chart=chart.__name__):
+                figure = chart(points, brackets={"from": 0, "to": 2})
+                (line,) = bracket_lines(figure.axes[0])
+                self.assertGreater(value_of(line), 6)
+
     def test_a_swarm_plot_resolves_its_labels(self):
         figure = SwarmPlot(data=EVEN, brackets={"from": "B", "to": "D"})
         (line,) = bracket_lines(figure.axes[0])
