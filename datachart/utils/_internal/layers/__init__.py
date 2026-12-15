@@ -48,6 +48,7 @@ from .bar import (
     HistogramLayer,
     KdeLayer,
     LOLLIPOP_STACK_ERROR,
+    LOLLIPOP_STACK_GROUP_ERROR,
     LollipopLayer,
     bar_units,
     gantt_units,

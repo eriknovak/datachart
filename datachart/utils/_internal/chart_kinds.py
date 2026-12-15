@@ -36,6 +36,7 @@ from .layers import (
     StackedAreaLayer,
     BarLayer,
     LOLLIPOP_STACK_ERROR,
+    LOLLIPOP_STACK_GROUP_ERROR,
     LollipopLayer,
     GanttLayer,
     HistogramLayer,
@@ -96,6 +97,7 @@ from .validate import (
     validate_gantt_sort_by,
     validate_gantt_tasks,
     validate_single_dataset,
+    validate_stack_group_mode,
     validate_unique_dates,
 )
 from ...config import config
@@ -522,9 +524,22 @@ def _ridgeline_layers(charts: List[dict], settings: dict) -> List[Layer]:
 # ================================================
 
 
-def _check_bar_mark(charts: List[dict], settings: dict) -> None:
-    if _lollipop(settings) and settings.get("bar_mode") == BAR_MODE.STACK:
+def _check_bars(charts: List[dict], settings: dict) -> None:
+    bar_mode = settings.get("bar_mode") or BAR_MODE.DEFAULT
+    if _lollipop(settings) and bar_mode == BAR_MODE.STACK:
         raise ValueError(LOLLIPOP_STACK_ERROR)
+
+    stack_groups = [chart.get("stack_group") for chart in charts]
+    if all(name is None for name in stack_groups):
+        return
+    for name in stack_groups:
+        if name is not None and not isinstance(name, str):
+            raise ValueError(
+                f"Invalid `stack_group` value {name!r}. Must be a string or None."
+            )
+    if _lollipop(settings):
+        raise ValueError(LOLLIPOP_STACK_GROUP_ERROR)
+    validate_stack_group_mode(bar_mode)
 
 
 def _check_dumbbells(charts: List[dict], settings: dict) -> None:
@@ -743,9 +758,10 @@ _KINDS = (
         "barchart",
         "bar chart",
         BarLayer,
+        chart_keys=frozenset({"stack_group"}),
         domains={"bar_mark": BAR_MARK},
         build=_bar_layers,
-        check_records=_check_bar_mark,
+        check_records=_check_bars,
         record_keys=("label", "y", "yerr"),
         required_keys=("label", "y"),
         position_keys=("label",),

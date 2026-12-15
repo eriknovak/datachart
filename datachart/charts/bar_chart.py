@@ -60,6 +60,7 @@ def BarChart(
     orientation: Optional[Union[ORIENTATION, str]] = None,
     bar_mode: Optional[Union[BAR_MODE, str]] = None,
     bar_mark: Optional[Union[BAR_MARK, str]] = None,
+    stack_group: Optional[Union[str, List[Optional[str]]]] = None,
     sort: Optional[Union[SORT, str]] = None,
     sort_by: Optional[str] = None,
     emphasis_rule: Optional[EmphasisRuleAttrs] = None,
@@ -201,8 +202,14 @@ def BarChart(
             [`BAR_MODE`][datachart.constants.BAR_MODE].
         bar_mark: How each value is drawn: "bar" (a filled bar) or "lollipop"
             (a thin stem from zero with a dot at the value). Lollipops show a
-            many-category ranking with less ink; they take no "stack" mode.
+            many-category ranking with less ink; they take no "stack" mode
+            and no `stack_group`.
             See [`BAR_MARK`][datachart.constants.BAR_MARK].
+        stack_group: The stack group(s) of the series under `bar_mode="group"`,
+            aligned like `style`: series sharing a name stack in one bar slot,
+            in series order, while a series given None keeps a slot of its
+            own. One name stacks every series. Bars only; it takes neither
+            the "stack" and "overlay" modes nor the "lollipop" mark.
         sort: The order the categories are drawn in: None (input order),
             "ascending", or "descending" by value. One order serves every
             series, keyed by the total across them; ties keep input order.

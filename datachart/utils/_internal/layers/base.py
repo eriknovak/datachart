@@ -1726,6 +1726,9 @@ class AreaFillMixin:
 class BarSlotMixin:
     """Bars the panel slots side by side and fades with its bar overlay alpha."""
 
+    # layers naming the same stack group stack in one bar slot (ADR 0106)
+    stack_group: Optional[str] = None
+
     def takes_hatch(self) -> bool:
         return True
 
