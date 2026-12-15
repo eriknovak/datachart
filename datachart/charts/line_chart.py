@@ -205,7 +205,9 @@ def LineChart(
         show_values: Whether to print each point's value above or below it.
         value_format: Format string for the value labels: a
             [`VALUE_FORMAT`][datachart.constants.VALUE_FORMAT] constant or any
-            `"{x:.1f}"`, `"{:.1f}%"`, or `"%g"` style string.
+            `"{x:.1f}"`, `"{:.1f}%"`, or `"%g"` style string. Dates take a
+            [`DATE_FORMAT`][datachart.constants.DATE_FORMAT] pattern or any other
+            `strftime` pattern instead; without one they print the full date.
         value_step: Label every Nth point (`1` labels all of them). Defaults
             to the smallest step that keeps neighbouring labels apart.
         aspect_ratio: The aspect ratio of the axes ("auto" or "equal"). See
@@ -242,7 +244,8 @@ def LineChart(
         yerr: The key name in data for y-axis error values (default: "yerr").
             The value is a distance from `y`: one number reaches the same
             distance both ways, a `(low, high)` pair reaches `low` below and
-            `high` above. The band breaks at a record without one.
+            `high` above. The band breaks at a record without one. Where `y`
+            holds dates, the distance is a number of days.
 
     Returns:
         The figure containing the line chart.

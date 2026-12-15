@@ -363,6 +363,16 @@ class TestTickFormatsFollowTheCarriedAxis:
         (ax,) = render(Panel([vbar(), line]))
         assert all(t.endswith("%") for t in self.texts(ax.get_yticklabels()))
 
+    def test_each_number_axis_keeps_its_own_figures_format(self):
+        bars = vbar(yticks_format="{x:.0f}u")
+        line = LineChart(data=LINE_LARGE, yticks_format="{x:.0f}%")
+        panel = Panel([bars, {"figure": line, "y_axis": "right"}])
+        # a nested panel lends each format on to the same side
+        for fig in (panel, Panel([panel])):
+            ax, ax_right = render(fig)
+            assert all(t.endswith("u") for t in self.texts(ax.get_yticklabels()))
+            assert all(t.endswith("%") for t in self.texts(ax_right.get_yticklabels()))
+
 
 class TestTickPositionsFollowTheCarriedAxis:
     def test_secondary_figure_ticks_its_own_axis(self):

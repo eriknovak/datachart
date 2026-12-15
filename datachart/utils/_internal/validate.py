@@ -461,7 +461,7 @@ def validate_axis_kinds(kinds, column: str = "`x`") -> Optional[str]:
     present = {kind for kind in kinds if kind is not None}
     if {AXIS_TEMPORAL, AXIS_NUMERIC} <= present:
         raise ValueError(
-            f"Cannot mix temporal and numeric {column} values in one panel. "
+            f"Cannot mix temporal and numeric {column} values on one axis. "
             "Every chart sharing an axis must give datetimes or numbers, not both."
         )
     for kind in (AXIS_TEMPORAL, AXIS_NUMERIC, AXIS_CATEGORICAL):
@@ -509,6 +509,24 @@ def validate_two_slope_bounds(vcenter, vmin, vmax) -> None:
     )
 
 
+def is_date_format(value: str) -> bool:
+    """Whether a format string is a `strftime` pattern; `{x}` and `%.1f` format numbers."""
+
+    return "%" in value and "{" not in value and "%." not in value
+
+
+def validate_date_format(value, parameter: str, axis: str) -> None:
+    """Raise unless `value` is a `strftime` pattern, or leaves the format to the chart."""
+
+    if value is None or value == DATE_FORMAT.AUTO:
+        return
+    if not isinstance(value, str) or not is_date_format(value):
+        raise ValueError(
+            f"`{parameter}` {value!r} is a value format, but the {axis} axis holds "
+            "dates. Pass a DATE_FORMAT member or a `strftime` pattern."
+        )
+
+
 def validate_ticks_format(value, axis: str, dated: bool) -> None:
     """Raise unless a tick format can label the axis it is set on.
 
@@ -522,11 +540,7 @@ def validate_ticks_format(value, axis: str, dated: bool) -> None:
     if not isinstance(value, str):
         raise ValueError(f"{name} must be a format string, got {value!r}.")
     if dated:
-        if "{" in value or "%" not in value:
-            raise ValueError(
-                f"{name} {value!r} is a value format, but the {axis} axis holds "
-                "dates. Pass a DATE_FORMAT member or a `strftime` pattern."
-            )
+        validate_date_format(value, f"{axis}ticks_format", axis)
         return
     try:
         if "{x" in value:

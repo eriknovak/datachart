@@ -39,6 +39,7 @@ from ..validate import (
     validate_emphasis,
     validate_axis_kinds,
     validate_bracket_ends,
+    validate_date_format,
     validate_error_distances,
     validate_span_bounds,
     validate_value_step,
@@ -349,8 +350,11 @@ def is_temporal(value) -> bool:
     return isinstance(value, (date, np.datetime64))
 
 
-def axis_kind(values) -> Optional[str]:
-    """The kind of axis a data column asks for; None when it holds nothing."""
+def axis_kind(values, column: str = "`x`") -> Optional[str]:
+    """The kind of axis a data column asks for; None when it holds nothing.
+
+    `column` names the values in the error a mix of dates and numbers raises.
+    """
 
     if values is None:
         return None
@@ -368,7 +372,7 @@ def axis_kind(values) -> Optional[str]:
         for value in values
         if not is_missing(value)
     ]
-    validate_axis_kinds(kinds)
+    validate_axis_kinds(kinds, column)
     return kinds[0] if kinds else None
 
 
@@ -949,9 +953,14 @@ class Layer:
 
         Without a `value_step` the step keeps the widest label from meeting
         its neighbours along the series axis, so a dense series stays legible.
+        Dates print through a date format, the full date by default.
         """
 
-        texts = [_format_value(self.value_format, v) for v in values]
+        given = self.settings.get("value_format")
+        if axis_kind(values) == AXIS_TEMPORAL and not callable(given):
+            texts = _date_texts(values, given)
+        else:
+            texts = [_format_value(self.value_format, v) for v in values]
         step = self.value_step or _default_value_step(
             ax, texts, self.value_font["fontsize"], along_y
         )
@@ -1124,13 +1133,10 @@ class Layer:
         return axis_kind(self.x_values())
 
     def value_kind(self) -> Optional[str]:
-        """The kind of axis the layer's value column asks for; None by default.
+        """`AXIS_TEMPORAL` when the layer plots dates along its value axis, else None."""
 
-        Only a layer that always plots time along its value axis reports one
-        (ADR 0049); lines and scatters of dates report none.
-        """
-
-        return None
+        dated = axis_kind(self.value_data(), "value-axis") == AXIS_TEMPORAL
+        return AXIS_TEMPORAL if dated else None
 
     def date_label_axes(self) -> set:
         """The drawn axes ("x", "y") whose category labels are dates."""
@@ -2766,6 +2772,16 @@ def _format_value(value_format, value) -> str:
     if "{" in value_format:
         return value_format.format(value)
     return value_format % (value,)
+
+
+def _date_texts(values, date_format) -> list:
+    """Dates as value labels, empty where one is missing."""
+
+    from .ticks import date_labels
+
+    validate_date_format(date_format, "value_format", "value")
+    texts = iter(date_labels([v for v in values if not is_missing(v)], date_format))
+    return ["" if is_missing(v) else next(texts) for v in values]
 
 
 def _significant_figures(value) -> str:

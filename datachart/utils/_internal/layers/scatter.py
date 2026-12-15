@@ -37,6 +37,7 @@ from .base import (
     _axis_values,
     _draw_error_bars,
     _draw_scatter_marks,
+    _drawn_numbers,
     _error_columns,
     _error_reach,
     _keyed_records,
@@ -383,7 +384,7 @@ class ScatterLayer(
         # the finite points of every series, in axis units
         xs, ys, z_orders = zip(*ctx.pareto_points)
         x = np.concatenate([_axis_numbers(ax, ctx.transpose, x) for x in xs])
-        y = np.concatenate([np.asarray(y, dtype=float) for y in ys])
+        y = np.concatenate([_drawn_numbers(y) for y in ys])
         present = np.isfinite(x) & np.isfinite(y)
         x, y = _pareto_steps(x[present], y[present], self.pareto_front)
         # a lone front point has no line to draw or to key
@@ -730,7 +731,7 @@ class ScatterLayer(
         if not (self.show_regression or self.show_correlation):
             return
         x_fit = _axis_numbers(ax, ctx.transpose, x_data)
-        y_fit = np.asarray(y_data, dtype=float)
+        y_fit = _drawn_numbers(y_data)
         # a point missing a coordinate or its size stays out of the fit
         present = drawn & np.isfinite(x_fit) & np.isfinite(y_fit)
         if not present.any():

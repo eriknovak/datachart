@@ -110,7 +110,8 @@ theme faces out of the wheel.
 
 ## Axes, scales, and colormaps
 
-- [0037](0037-temporal-axis.md) — The axis kind is a panel snapshot, and date strings are never parsed (amended by [0082](0082-missing-values-not-drawn.md))
+- [0037](0037-temporal-axis.md) — The axis kind is a panel snapshot, and date strings are never parsed (amended by [0082](0082-missing-values-not-drawn.md), [0108](0108-date-value-axis.md))
+- [0108](0108-date-value-axis.md) — A date value axis reads like a date category axis
 - [0056](0056-centred-norm-and-diverging-colormap.md) — A centred norm selects the theme's diverging colormap
 - [0095](0095-cut-value-axis-warning.md) — A user limit that cuts length-from-zero marks off from zero warns
 - [0096](0096-numeric-scatter-hue.md) — A numeric scatter hue is one panel-wide colour scale with one colorbar

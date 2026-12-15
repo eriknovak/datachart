@@ -2,6 +2,7 @@
 
 import json
 import unittest
+import warnings
 from datetime import date, datetime, timedelta, timezone
 
 import matplotlib
@@ -26,7 +27,12 @@ from datachart.charts import (
     SwarmPlot,
     ViolinPlot,
 )
-from datachart.constants import DATE_FORMAT, ORIENTATION, VALUE_FORMAT
+from datachart.constants import (
+    DATE_FORMAT,
+    ORIENTATION,
+    SCATTER_PARETO_FRONT,
+    VALUE_FORMAT,
+)
 from datachart.utils import Annotate, Grid, Panel
 from datachart.utils._internal.layers import NumpyEncoder, get_chart_hash
 from datachart.utils.stats import maximum, minimum
@@ -183,13 +189,9 @@ class TestTemporalAxis(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, "temporal"):
             Panel([LineChart(data=LINE_DAYS), ScatterChart(data=LINE_NUMS)])
 
-    def test_scatter_labels_a_date_value_axis_as_a_line_does(self):
-        data = [{"x": i, "y": d} for i, d in enumerate(DAYS)]
-        expected = tick_labels(LineChart(data=data).axes[0].yaxis)
-        for error in ({}, {"yerr": 1}):
-            with self.subTest(error=error):
-                fig = ScatterChart(data=[{**record, **error} for record in data])
-                self.assertIn(expected[0], tick_labels(fig.axes[0].yaxis))
+    def test_scatter_errors_keep_the_labels_of_a_date_value_axis(self):
+        data = [{"x": i, "y": d, "yerr": 1} for i, d in enumerate(DAYS)]
+        self.assertTrue(concise(ScatterChart(data=data).axes[0].yaxis))
 
     def test_one_date_on_the_value_axis_is_padded_by_days(self):
         day = mdates.date2num(DAYS[0])
@@ -335,6 +337,182 @@ class TestTicksFormat(unittest.TestCase):
             BarChart(data=BAR_MONTHS, xticks_format=VALUE_FORMAT.DECIMAL)
 
 
+class TestDateValues(unittest.TestCase):
+    """Dates on the value axis of a line or a scatter (ADR 0108)."""
+
+    FRONTS = (LineChart, ScatterChart)
+    DATA = [{"x": i, "y": d} for i, d in enumerate(DAYS)]
+
+    def tearDown(self):
+        plt.close("all")
+
+    def test_automatic_labels_are_concise_as_on_the_x_axis(self):
+        for front in self.FRONTS:
+            with self.subTest(front=front.__name__):
+                self.assertTrue(concise(front(data=self.DATA).axes[0].yaxis))
+
+    def test_dates_on_both_axes_are_both_labelled(self):
+        data = [{"x": d, "y": d} for d in DAYS]
+        for front in self.FRONTS:
+            with self.subTest(front=front.__name__):
+                ax = front(data=data).axes[0]
+                self.assertTrue(concise(ax.xaxis) and concise(ax.yaxis))
+
+    def test_ticks_take_a_date_format(self):
+        for front in self.FRONTS:
+            with self.subTest(front=front.__name__):
+                fig = front(data=self.DATA, yticks_format="%d/%m")
+                self.assertIn("01/01", tick_labels(fig.axes[0].yaxis))
+
+    def test_a_number_format_raises(self):
+        for front in self.FRONTS:
+            with self.subTest(front=front.__name__):
+                with self.assertRaisesRegex(ValueError, "holds dates"):
+                    front(data=self.DATA, yticks_format="{x:.1f}")
+
+    def test_value_labels_print_the_date(self):
+        cases = {None: "2024-01-02", DATE_FORMAT.MONTH_DAY: "01-02"}
+        for front in self.FRONTS:
+            for value_format, expected in cases.items():
+                with self.subTest(front=front.__name__, value_format=value_format):
+                    fig = front(
+                        data=self.DATA,
+                        show_values=True,
+                        value_step=1,
+                        value_format=value_format,
+                    )
+                    fig.canvas.draw()
+                    self.assertIn(expected, [t.get_text() for t in fig.axes[0].texts])
+
+    def test_value_labels_skip_a_missing_date(self):
+        data = [{"x": i, "y": d} for i, d in enumerate([DAYS[0], None, DAYS[4]])]
+        for front in self.FRONTS:
+            with self.subTest(front=front.__name__):
+                fig = front(data=data, show_values=True, value_step=1)
+                fig.canvas.draw()
+                texts = [t.get_text() for t in fig.axes[0].texts if t.get_text()]
+                self.assertEqual(texts, ["2024-01-01", "2024-01-05"])
+
+    def test_value_labels_take_a_function(self):
+        for front in self.FRONTS:
+            with self.subTest(front=front.__name__):
+                fig = front(
+                    data=self.DATA,
+                    show_values=True,
+                    value_step=1,
+                    value_format=lambda day: f"day {day.day}",
+                )
+                fig.canvas.draw()
+                self.assertIn("day 2", [t.get_text() for t in fig.axes[0].texts])
+
+    def test_value_labels_reject_a_number_format(self):
+        for front in self.FRONTS:
+            with self.subTest(front=front.__name__):
+                with self.assertRaisesRegex(ValueError, "`value_format`.*dates"):
+                    front(data=self.DATA, show_values=True, value_format="{x:.1f}")
+
+    def test_a_trend_line_runs_through_the_dates(self):
+        data = self.DATA + [{"x": 20, "y": None}]
+        ax = ScatterChart(data=data, show_regression=True).axes[0]
+        y = ax.lines[0].get_ydata()
+        np.testing.assert_allclose(
+            [y[0], y[-1]], mdates.date2num([DAYS[0], DAYS[-1]]), atol=1e-6
+        )
+
+    def test_a_pareto_front_takes_a_later_date_as_higher(self):
+        # (0, day 5) and (4, day 1) beat the point between them
+        data = [{"x": x, "y": DAYS[d]} for x, d in ((0, 5), (1, 0), (4, 1))]
+        ax = ScatterChart(
+            data=data, pareto_front=SCATTER_PARETO_FRONT.MAX_X_MAX_Y
+        ).axes[0]
+        line = next(l for l in ax.lines if l.get_label() == "Pareto front")
+        self.assertEqual(
+            {float(v) for v in line.get_ydata()},
+            {float(v) for v in mdates.date2num([DAYS[5], DAYS[1]])},
+        )
+
+    def test_a_panel_gives_dates_and_numbers_a_side_each(self):
+        numbers, dated = LineChart(data=LINE_NUMS), LineChart(data=self.DATA)
+        large = LineChart(data=[{"x": r["x"], "y": r["y"] * 1000} for r in LINE_NUMS])
+        pinned = {"figure": dated, "y_axis": "right"}
+        cases = {
+            "three scales": ([numbers, large, dated], 1),
+            "dates first": ([dated, numbers, large], 0),
+            "dates pinned": ([pinned, numbers], 1),
+        }
+        for name, (figures, side) in cases.items():
+            with self.subTest(name), warnings.catch_warnings():
+                warnings.simplefilter("ignore")
+                axes = Panel(figures).axes
+                self.assertEqual([concise(a.yaxis) for a in axes], [not side, side])
+
+    def test_a_line_without_values_draws_beside_dates(self):
+        empty = [{"x": i, "y": None} for i in range(3)]
+        ax = LineChart(data=[self.DATA, empty]).axes[0]
+        self.assertTrue(concise(ax.yaxis))
+
+    def test_dates_and_numbers_on_one_value_axis_raise(self):
+        numbers, dated = LineChart(data=LINE_NUMS), LineChart(data=self.DATA)
+        pinned = [{"figure": fig, "y_axis": "left"} for fig in (numbers, dated)]
+        nested = [{"figure": Panel([numbers, dated]), "y_axis": "right"}]
+        cases = {
+            "one chart": lambda: LineChart(data=[self.DATA, LINE_NUMS]),
+            "both pinned left": lambda: Panel(pinned),
+            "nested and pinned": lambda: Panel(nested),
+            "one column": lambda: LineChart(data=self.DATA + [{"x": 20, "y": 5}]),
+            "cells sharing y": lambda: Grid([numbers, dated], sharey=True),
+        }
+        for name, build in cases.items():
+            with self.subTest(name):
+                with self.assertRaisesRegex(ValueError, "value-axis"):
+                    build()
+
+    def test_cells_sharing_x_reject_dates_beside_numbers(self):
+        charts = [LineChart(data=LINE_DAYS), LineChart(data=LINE_NUMS)]
+        with self.assertRaisesRegex(ValueError, "`x`"):
+            Grid(charts, sharex=True)
+
+    def test_lines_share_a_date_x_axis(self):
+        early, late = LINE_DAYS[:5], [{**r, "y": r["y"] * 1000} for r in LINE_DAYS[3:]]
+        cases = {
+            "panel": lambda: Panel([LineChart(data=early), LineChart(data=late)]),
+            "grid": lambda: Grid(
+                [LineChart(data=early), LineChart(data=late)], sharex=True
+            ),
+            "subplots": lambda: LineChart(
+                data=[early, late], subplots=True, sharex=True
+            ),
+        }
+        expected = tuple(mdates.date2num([DAYS[0], DAYS[-1]]))
+        for name, build in cases.items():
+            with self.subTest(name):
+                self.assertEqual(build().axes[0].get_xlim(), expected)
+
+    def test_a_panel_keeps_each_figures_format_on_its_own_axis(self):
+        # both percent strings fit dates and numbers alike
+        for number_format, expected in (("%g units", "0 units"), ("%d", "0")):
+            numbers = LineChart(data=LINE_NUMS, yticks_format=number_format)
+            dated = LineChart(data=self.DATA, yticks_format="%d/%m")
+            for figures in ([numbers, dated], [dated, numbers]):
+                with self.subTest(number_format, dates_first=figures[0] is dated):
+                    axes = Panel(figures).axes
+                    side = figures.index(numbers)
+                    self.assertIn(expected, tick_labels(axes[side].yaxis))
+                    self.assertIn("01/01", tick_labels(axes[1 - side].yaxis))
+
+    def test_a_panels_own_format_lands_on_the_axis_it_fits(self):
+        figures = [LineChart(data=LINE_NUMS), LineChart(data=self.DATA)]
+        for fmt, side, expected in (
+            ("%d/%m", 1, "01/01"),
+            ("%d.%m.%Y", 1, "01.01.2024"),
+            ("{x:.1f}", 0, "0.0"),
+            ("%.1f", 0, "0.0"),
+        ):
+            with self.subTest(fmt):
+                axes = Panel(figures, yticks_format=fmt).axes
+                self.assertIn(expected, tick_labels(axes[side].yaxis))
+
+
 class TestExplicitPositions(unittest.TestCase):
     def tearDown(self):
         plt.close("all")
@@ -416,16 +594,18 @@ class TestComposition(unittest.TestCase):
         # one date spans nothing, so it shares the other chart's axis
         self.assertEqual(len(Panel([many, one]).axes), 1)
 
-    def test_panel_gives_dates_and_numbers_their_own_value_axis(self):
-        numbers = [{"x": i, "y": 1000.0 * i} for i in range(4)]
-        for name, days in {"one date": [DAYS[0]] * 4, "a range": DAYS[:4]}.items():
-            with self.subTest(dates=name):
-                dated = ScatterChart(
-                    data=[{"x": i, "y": d} for i, d in enumerate(days)]
-                )
-                left, right = Panel([LineChart(data=numbers), dated]).axes
-                self.assertEqual(left.get_ylim(), (0, 3000))
-                self.assertIsNotNone(right.yaxis.get_converter())
+    def test_panel_gives_one_date_and_numbers_their_own_value_axis(self):
+        numbers = LineChart(data=[{"x": i, "y": 1000.0 * i} for i in range(4)])
+        one = ScatterChart(data=[{"x": i, "y": DAYS[0]} for i in range(4)])
+        left, right = Panel([numbers, one]).axes
+        self.assertEqual(left.get_ylim(), (0, 3000))
+        self.assertTrue(concise(right.yaxis))
+
+    def test_one_number_beside_dates_is_padded_as_a_number(self):
+        flat = LineChart(data=[{"x": i, "y": 100} for i in range(4)])
+        dated = LineChart(data=[{"x": i, "y": d} for i, d in enumerate(DAYS)])
+        left, _ = Panel([flat, dated]).axes
+        self.assertEqual(left.get_ylim(), flat.axes[0].get_ylim())
 
     def test_grid_keeps_the_axis_kind(self):
         fig = Grid([LineChart(data=LINE_DAYS), BarChart(data=BAR_MONTHS)])

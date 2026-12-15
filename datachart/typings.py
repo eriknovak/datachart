@@ -1878,8 +1878,8 @@ class LineRecordAttrs(TypedDict):
     """One record of the line chart.
 
     Attributes:
-        x (Union[int, float]): The x-axis value.
-        y (Union[int, float]): The y-axis value.
+        x (Union[int, float, date, datetime]): The x-axis value.
+        y (Union[int, float, date, datetime]): The y-axis value.
         yerr (Optional[Union[float, Tuple[float, float]]]): The y-axis error, as a
             distance from `y`: one number reaches the same distance both ways,
             a `(low, high)` pair reaches `low` below and `high` above.
@@ -1887,8 +1887,8 @@ class LineRecordAttrs(TypedDict):
     """
 
     # the default attributes, could be anything
-    x: Union[int, float]
-    y: Union[int, float]
+    x: Union[int, float, date, datetime]
+    y: Union[int, float, date, datetime]
     yerr: NotRequired[Optional[Union[float, Tuple[float, float]]]]
 
 
@@ -2436,8 +2436,8 @@ class ScatterRecordAttrs(TypedDict):
     """One record of the scatter chart.
 
     Attributes:
-        x (Union[int, float]): The x-axis value.
-        y (Union[int, float]): The y-axis value.
+        x (Union[int, float, date, datetime]): The x-axis value.
+        y (Union[int, float, date, datetime]): The y-axis value.
         size (Optional[Union[int, float]]): The marker size (for bubble charts).
         hue (Optional[Union[str, int, float]]): The point's color value: a
             number places it on the sequential hue colormap, anything else
@@ -2454,8 +2454,8 @@ class ScatterRecordAttrs(TypedDict):
 
     """
 
-    x: Union[int, float]
-    y: Union[int, float]
+    x: Union[int, float, date, datetime]
+    y: Union[int, float, date, datetime]
     size: NotRequired[Optional[Union[int, float]]]
     hue: NotRequired[Optional[Union[str, int, float]]]
     annotation: NotRequired[Optional[str]]

@@ -21,10 +21,10 @@ limits, grid, ticks, legend assembly, and twin-axis assignment. Also the public 
 (`datachart.utils.Panel`) that overlays rendered figures into one panel.
 Panel figures nest: a nested panel flattens into the outer one, keeping its
 per-figure prefs while the outermost call supplies all panel-level furniture.
-Axis scale and bar mode are the exceptions: axis scale is stamped onto each
-layer group as a pref rather than held as furniture, so it survives nesting
-and follows its group to whichever axis twin assignment sends it to
-(ADR 0041), and a source figure's own `bar_mode` is adopted by a panel that
+Axis scale, value tick format and bar mode are the exceptions: axis scale and
+value tick format are stamped onto each layer group as prefs rather than held
+as furniture, so they survive nesting and follow their group to whichever axis
+twin assignment sends it to (ADR 0041, ADR 0108), and a source figure's own `bar_mode` is adopted by a panel that
 sets none (ADR 0005). A dropped scale renders a clean but misleading chart
 where a dropped label or limit is visible.
 A panel has an orientation, inferred from its orientable layers (horizontal
@@ -39,7 +39,8 @@ axis the positions or labels. The secondary axis is always a second value axis
 `scaley`/`scaley_right` and `ytick*` parameters address the value axis in either
 orientation, `xlabel`/`xmin`/`xmax`/`scalex`/`xtick*` the category axis. The two
 value axes scale independently; the category axis has no twin, so it has no
-`scalex_right`.
+`scalex_right`. A date value axis holds the dates a line or scatter chart plots
+as values; one value axis never holds both dates and numbers (ADR 0108).
 _Avoid_: left/right axis (for the concept — those are the vertical spellings)
 
 **Grid**:
@@ -959,6 +960,7 @@ data, unlike a text annotation, which the caller writes and positions. A
 distribution chart's value label is its median. `show_values` only says
 whether; a front with more than one candidate number (the gantt's duration
 or end, the dumbbell's endpoints or delta) picks which through `value_kind`.
+A value that is a date prints as one, through a date format.
 _Avoid_: data label, annotation, callout
 
 **Shared parameter**:

@@ -67,7 +67,8 @@ Classes:
     BANDWIDTH:         `bandwidth` of the density charts.
     SWARM_MODE:        `swarm_mode` of `SwarmPlot` and `RaincloudPlot`.
     VALUE_FORMAT:      `value_format`, `xticks_format`, and `yticks_format`.
-    DATE_FORMAT:       `xticks_format` and `yticks_format` on a date axis.
+    DATE_FORMAT:       `xticks_format` and `yticks_format` on a date axis;
+                       `value_format` where the values are dates.
     SHOW_GRID:         `show_grid`.
     AXIS_SCALE:        `scalex` and `scaley`; `scaley_right` of `Panel`.
     ASPECT_RATIO:      `aspect_ratio`.
@@ -2065,7 +2066,9 @@ class DATE_FORMAT(Domain):
     """The predefined date formats.
 
     Passed as the `xticks_format` or `yticks_format` attribute of a chart
-    whose axis holds datetime values, to label its ticks. Every member but
+    whose axis holds datetime values, to label its ticks. A pattern also works
+    as `value_format`, to print the date values of a line or scatter chart beside
+    its points; unset, it prints the full date. Every member but
     `AUTO` is a `strftime` pattern; any other pattern is accepted as well.
     On a time axis `AUTO` picks concise, non-repeating labels for the visible
     span; on a category axis with date labels it prints the ISO date, plus
