@@ -3,7 +3,7 @@
 import math
 import warnings
 from collections import defaultdict
-from datetime import date, time, timedelta, tzinfo
+from datetime import time, tzinfo
 from itertools import cycle as iter_cycle
 from typing import Any, List, NamedTuple, Optional, Tuple, Union
 import numpy as np
@@ -32,6 +32,7 @@ from ..validate import (
     MATPLOTLIB_ROOT,
     PACKAGE_ROOT,
     caller_stacklevel,
+    is_date_format,
     is_number,
     validate_basemap_company,
     validate_geographic_latitudes,
@@ -296,24 +297,36 @@ def _shared_data_interval(ax, axis_name: str) -> tuple:
 def _single_value_limits(value: float, temporal: bool) -> Tuple[float, float]:
     """The view around an axis's one data value, which has no range to show.
 
-    A temporal axis pads a day each side, its value a date or a date
-    number; a number pads 5 % of itself, or half a unit at zero (ADR 0082).
+    A date number pads a day each side; any other number pads 5 % of itself,
+    or half a unit at zero (ADR 0082).
     """
 
-    if isinstance(value, np.datetime64):
-        pad = np.timedelta64(1, "D")
-    elif isinstance(value, date):
-        pad = timedelta(days=1)
-    else:
-        pad = 1.0 if temporal else 0.05 * abs(value) or 0.5
+    pad = 1.0 if temporal else 0.05 * abs(value) or 0.5
     return value - pad, value + pad
 
 
 def _holds_dates(layers: List["Layer"]) -> bool:
-    """Whether the layers' values are dates, read from the ranges they cover."""
+    """Whether the layers plot dates along their value axis."""
 
-    ranges = [layer.y_range() for layer in layers]
-    return any(r is not None and is_temporal(r[0]) for r in ranges)
+    return any(layer.value_kind() == AXIS_TEMPORAL for layer in layers)
+
+
+def _plotted_kinds(layers: List["Layer"]) -> set:
+    """The kinds of value the data layers plot: dates, numbers, or both.
+
+    A layer whose values are all missing plots none, so it fits either.
+    """
+
+    kinds = set()
+    for layer in layers:
+        if not layer.takes_color:
+            continue
+        if layer.value_kind() == AXIS_TEMPORAL:
+            kinds.add(AXIS_TEMPORAL)
+        # counts and densities are derived numbers, with no column to read
+        elif layer.value_data() is None or layer.y_range() is not None:
+            kinds.add(AXIS_NUMERIC)
+    return kinds
 
 
 def _pad_single_value(ax, axis_name: str, temporal: bool) -> None:
@@ -1603,6 +1616,7 @@ class LayerGroup:
         emphasis: Optional[str] = None,
         value_scale: Optional[str] = None,
         category_scale: Optional[str] = None,
+        value_ticks_format: Optional[str] = None,
     ):
         self.layers = layers
         self.palette = (
@@ -1617,6 +1631,8 @@ class LayerGroup:
         # the source figure's scales, by role: they follow the group (ADR 0041)
         self.value_scale = value_scale
         self.category_scale = category_scale
+        # its value-axis tick format follows it too, to either side (ADR 0108)
+        self.value_ticks_format = value_ticks_format
 
     def with_prefs(
         self,
@@ -1627,6 +1643,7 @@ class LayerGroup:
         emphasis=None,
         value_scale=None,
         category_scale=None,
+        value_ticks_format=None,
     ) -> "LayerGroup":
         return LayerGroup(
             self.layers,
@@ -1642,6 +1659,11 @@ class LayerGroup:
             value_scale=value_scale if value_scale is not None else self.value_scale,
             category_scale=(
                 category_scale if category_scale is not None else self.category_scale
+            ),
+            value_ticks_format=(
+                value_ticks_format
+                if value_ticks_format is not None
+                else self.value_ticks_format
             ),
         )
 
@@ -1701,10 +1723,8 @@ def group_from_chart(layers: List[Layer], settings: dict) -> LayerGroup:
 
 
 def _scale_compatible(range1: tuple, range2: tuple, threshold: float = 3.0) -> bool:
-    """Check whether two data ranges have similar spans; dates and numbers never do."""
+    """Check whether two data ranges have similar spans."""
 
-    if is_temporal(range1[0]) != is_temporal(range2[0]):
-        return False
     span1 = range1[1] - range1[0]
     span2 = range2[1] - range2[0]
     # falsy rather than equal to 0, which a zero span between dates is not
@@ -1747,10 +1767,29 @@ def _cluster_by_scale_compatibility(
     return groups
 
 
+def _sides_by_kind(kinds: List[set], prefs: List[str]) -> List[str]:
+    """The value axis of each group when dates and numbers take one each.
+
+    A pinned group takes its kind to its side; without one the first group's
+    kind is on the left.
+    """
+
+    kinds = [next(iter(kind), None) for kind in kinds]
+    placed = [(k, p) for k, p in zip(kinds, prefs) if k is not None and p != "auto"]
+    placed += [(k, "left") for k in kinds if k is not None]
+    kind, side = placed[0]
+    other = "right" if side == "left" else "left"
+    sides = [side if k in (kind, None) else other for k in kinds]
+    return [s if p == "auto" else p for s, p in zip(sides, prefs)]
+
+
 def determine_axis_assignment(
     groups: List[LayerGroup], threshold: float, warn_scale_groups: bool = True
 ) -> List[str]:
-    """Assign each layer group to the primary (left) or secondary (right) value axis."""
+    """Assign each layer group to the primary (left) or secondary (right) value axis.
+
+    Dates and numbers take separate axes; within one kind, the scales decide.
+    """
 
     n = len(groups)
     if n == 0:
@@ -1759,9 +1798,11 @@ def determine_axis_assignment(
     ranges = [g.data_range() for g in groups]
     prefs = [g.y_axis for g in groups]
     all_auto = all(p == "auto" for p in prefs)
+    kinds = [_plotted_kinds(g.layers) for g in groups]
+    mixed = {AXIS_TEMPORAL, AXIS_NUMERIC} <= set().union(*kinds)
 
     # the flag silences the warning only; placement never depends on it
-    if all_auto:
+    if all_auto and not mixed:
         clusters = _cluster_by_scale_compatibility(ranges, threshold)
         sorted_clusters = sorted(clusters, key=len, reverse=True)
 
@@ -1778,19 +1819,25 @@ def determine_axis_assignment(
             )
         return assignments
 
-    assignments = []
-    for i, pref in enumerate(prefs):
-        if pref in ["left", "right"]:
-            assignments.append(pref)
-        elif i == 0:
-            assignments.append("left")
-        else:
-            left_compatible = any(
-                assignments[j] == "left"
-                and _scale_compatible(ranges[i], ranges[j], threshold)
-                for j in range(i)
-            )
-            assignments.append("left" if left_compatible else "right")
+    if mixed:
+        assignments = _sides_by_kind(kinds, prefs)
+    else:
+        assignments = []
+        for i, pref in enumerate(prefs):
+            if pref in ["left", "right"]:
+                assignments.append(pref)
+            elif i == 0:
+                assignments.append("left")
+            else:
+                left_compatible = any(
+                    assignments[j] == "left"
+                    and _scale_compatible(ranges[i], ranges[j], threshold)
+                    for j in range(i)
+                )
+                assignments.append("left" if left_compatible else "right")
+
+    if all_auto and not warn_scale_groups:
+        return assignments
 
     # an explicitly assigned pair is the user's call: warn on auto placements only
     for side in ("right", "left"):
@@ -1800,6 +1847,9 @@ def determine_axis_assignment(
             for j in range(i + 1, len(side_idx)):
                 a, b = side_idx[i], side_idx[j]
                 if prefs[a] != "auto" and prefs[b] != "auto":
+                    continue
+                # dates beside numbers raise when drawn, and no values fit any scale
+                if kinds[a] != kinds[b]:
                     continue
                 if not _scale_compatible(ranges[a], ranges[b], threshold):
                     warnings.warn(
@@ -1880,11 +1930,21 @@ class Panel:
             [l.value_kind() for l in self.layers], "value-axis"
         )
         self.temporal_axis = self._temporal_axis()
-        self.date_axes = self._date_axes()
+        self.time_axes = self._time_axes()
+        self.date_axes = self.time_axes.union(
+            *(l.date_label_axes() for l in self.layers)
+        )
         for axis in ("x", "y"):
-            validate_ticks_format(
-                self.settings.get(f"{axis}ticks_format"), axis, axis in self.date_axes
-            )
+            fmt = self.settings.get(f"{axis}ticks_format")
+            dated = axis in self.date_axes
+            # beside dates, numbers take the other value axis and may own the format
+            if (
+                dated
+                and axis == self.value_axis
+                and len(_plotted_kinds(self.layers)) > 1
+            ):
+                dated = not isinstance(fmt, str) or is_date_format(fmt)
+            validate_ticks_format(fmt, axis, dated)
 
     @property
     def layers(self) -> List[Layer]:
@@ -1929,13 +1989,27 @@ class Panel:
             return "x" if self.horizontal else "y"
         return None
 
-    def _date_axes(self) -> set:
-        """The drawn axes whose ticks read as dates, by position or by label."""
+    def _time_axes(self) -> set:
+        """The drawn axes that hold time; the value axis counts on either side."""
 
-        axes = set().union(*(l.date_label_axes() for l in self.layers))
-        if self.temporal_axis is not None:
-            axes.add(self.temporal_axis)
+        axes = set()
+        if self.x_kind == AXIS_TEMPORAL:
+            axes.add(self.category_axis)
+        if self.value_kind == AXIS_TEMPORAL:
+            axes.add(self.value_axis)
         return axes
+
+    @property
+    def value_axis(self) -> str:
+        """The drawn axis ("x" or "y") that holds the values."""
+
+        return "x" if self.horizontal else "y"
+
+    @property
+    def category_axis(self) -> str:
+        """The drawn axis ("x" or "y") that holds the positions or labels."""
+
+        return "y" if self.horizontal else "x"
 
     @property
     def horizontal(self) -> bool:
@@ -2129,6 +2203,34 @@ class Panel:
         with rc_context(self._sketch_rc()):
             self._render(ax)
 
+    def _check_axis_kinds(self, ax, assignments) -> None:
+        """Raise when one axis would hold both dates and numbers (ADR 0108).
+
+        A host axis counts every cell that shares it: each panel leaves the
+        kinds it plots on its axes, for the cells drawn after it.
+        """
+
+        kinds = {"left": set(), "right": set()}
+        for group, side in zip(self.groups, assignments):
+            kinds[side] |= _plotted_kinds(group.layers)
+        validate_axis_kinds(kinds["right"], "value-axis")
+
+        category_axis = self.category_axis
+        ax.datachart_axis_kinds = {
+            self.value_axis: kinds["left"],
+            category_axis: {self.x_kind},
+        }
+        for axis_name, column in (
+            (self.value_axis, "value-axis"),
+            (category_axis, "`x`"),
+        ):
+            shared = set()
+            for sibling in _shared_siblings(ax, axis_name):
+                shared |= getattr(sibling, "datachart_axis_kinds", {}).get(
+                    axis_name, set()
+                )
+            validate_axis_kinds(shared, column)
+
     def _render(self, ax: plt.Axes) -> None:
         s = self.settings
 
@@ -2198,6 +2300,7 @@ class Panel:
 
         # each value axis stacks only its own layers (ADR 0080)
         group_axes = [ax_right if a == "right" else ax for a in assignments]
+        self._check_axis_kinds(ax, assignments)
         layer_axes = {
             id(layer): target_ax
             for group, target_ax in zip(self.groups, group_axes)
@@ -2570,7 +2673,7 @@ class Panel:
             return _swap_tick_axes(ticks)
         return ticks
 
-    def _apply_layer_ticks(self, ax, value_ax, layer, labelers) -> None:
+    def _apply_layer_ticks(self, ax, value_ax, layer, labelers, twin_labelers) -> None:
         """Place a layer's own ticks on the axes it draws against.
 
         A layer on the secondary value axis ticks that axis.
@@ -2586,7 +2689,7 @@ class Panel:
         on_twin = {k: v for k, v in ticks.items() if k.startswith(value_axis)}
         on_host = {k: v for k, v in ticks.items() if k not in on_twin}
         configure_axis_ticks_position(ax, on_host, labelers)
-        configure_axis_ticks_position(value_ax, on_twin)
+        configure_axis_ticks_position(value_ax, on_twin, twin_labelers)
 
     def _apply_panel_ticks(self, ax, group_axes, labelers) -> None:
         """Place the ticks given to the panel itself over its layers' ticks.
@@ -2938,9 +3041,11 @@ class Panel:
             (ax_right.set_xscale if horizontal else ax_right.set_yscale)(scale_right)
 
         # tick formats go first: explicit ticks and category labels override
-        tick_labelers = {}
+        tick_labelers, twin_labelers = {}, {}
         if not bare and not polar:
-            tick_labelers = self._apply_tick_formats(ax)
+            tick_labelers, twin_labelers = self._apply_tick_formats(
+                ax, ax_right, value_axes, group_axes
+            )
 
         # grid; the marks sit above it whatever z-order the panel gave them
         # (overlay defaults start at 1, below matplotlib's 2.5 gridlines)
@@ -2968,6 +3073,9 @@ class Panel:
         if s.get("tighten_xlim"):
             ranges = [layer.x_range() for layer in layers if layer.tighten_xlim]
             ranges = [r for r in ranges if r is not None]
+            # the axes sharing this one report theirs as date numbers
+            if self.x_kind == AXIS_TEMPORAL:
+                ranges = [_axis_numbers(ax, horizontal, r) for r in ranges]
             if ranges:
                 lo, hi = min(r[0] for r in ranges), max(r[1] for r in ranges)
                 # subplots sharing this axis pin it to all of their data
@@ -3030,7 +3138,7 @@ class Panel:
         # user-provided tick positions; on a date-labelled category axis a
         # position names its category, so the tick keeps that label
         if not bare:
-            for axis_name in self.date_axes - {self.temporal_axis}:
+            for axis_name in self.date_axes - self.time_axes:
                 axis = getattr(ax, f"{axis_name}axis")
                 # the strings, not the tick texts: a later layer's ticks reuse them
                 texts = {
@@ -3046,7 +3154,9 @@ class Panel:
                 # a hidden twin carries marks only, so its ticks stay on the host
                 value_ax = ax if s.get("marks_on_twin") else owner_ax
                 for layer in group.layers:
-                    self._apply_layer_ticks(ax, value_ax, layer, tick_labelers)
+                    self._apply_layer_ticks(
+                        ax, value_ax, layer, tick_labelers, twin_labelers
+                    )
             self._apply_panel_ticks(ax, group_axes, tick_labelers)
 
         # counts go under the final labels, the caller's own too (ADR 0094)
@@ -3160,14 +3270,17 @@ class Panel:
         # the display axes whose ends sit on the data, per axes; a pinned
         # axis counts only while the user sets no limit on it
         ends_on_data = {ax: set()}
-        value_name = "x" if horizontal else "y"
+        value_name = self.value_axis
         if not bare and not polar:
             for axis_name in ("x", "y"):
                 if axis_name in pinned or (rank_axis and axis_name == "y"):
                     continue
                 if all(s.get(f"{axis_name}{end}") is None for end in ("min", "max")):
-                    temporal = self.temporal_axis == axis_name or (
-                        axis_name == value_name and _holds_dates(value_axes[ax])
+                    # dates on the twin leave the host's numbers alone
+                    temporal = (
+                        _holds_dates(value_axes[ax])
+                        if axis_name == value_name
+                        else self.x_kind == AXIS_TEMPORAL
                     )
                     _pad_single_value(ax, axis_name, temporal)
             if ax_right is not None and all(
@@ -3553,60 +3666,98 @@ class Panel:
                     points.append(owner_ax.transData.transform(xy))
         return np.vstack(points) if points else None
 
-    def _apply_tick_formats(self, ax) -> dict:
-        """Apply the temporal locator and the tick formats (ADR 0037).
+    def _apply_tick_formats(self, ax, ax_right, value_axes, group_axes) -> tuple:
+        """Apply the temporal locators and the tick formats (ADR 0037, ADR 0108).
 
-        Returns one labeler per formatted axis, keyed like `ax.xaxis`, that
-        turns explicit tick positions into text in the same format.
+        `value_axes` maps each value axis to the layers drawn on it, and
+        `group_axes` holds the value axis of each group. Returns
+        the labelers of the host and of the twin: one per formatted axis, keyed
+        like `ax.xaxis`, that turns explicit tick positions into text in the
+        same format.
         """
 
-        s = self.settings
-        labelers = {}
-        for axis_name in ("x", "y"):
-            axis = getattr(ax, f"{axis_name}axis")
-            fmt = s.get(f"{axis_name}ticks_format")
-            temporal = self.temporal_axis == axis_name
-            if not temporal and axis_name in self.date_axes:
+        value_axis, category_axis = self.value_axis, self.category_axis
+        labelers = {ax: {}, ax_right: {}}
+
+        # the category axis is the host's, and every layer shares it
+        category_dated = self.x_kind == AXIS_TEMPORAL
+        targets = [(ax, category_axis, self.layers, category_dated)]
+        targets += [
+            (owner_ax, value_axis, owned, _holds_dates(owned))
+            for owner_ax, owned in value_axes.items()
+        ]
+        value_formats = self._value_formats(ax, value_axes, group_axes)
+        for owner_ax, axis_name, owned, temporal in targets:
+            if axis_name in self.date_axes - self.time_axes:
                 # dated category labels carry the format in their text
                 continue
-            locator = tz = None
-            if temporal:
-                # plotted datetimes leave their zone on the axis; a layer
-                # drawing date numbers keeps it itself
-                units = axis.get_units()
-                tz = units if isinstance(units, tzinfo) else None
-                if tz is None:
-                    tz = next((l.x_tz for l in self.layers if l.x_tz), None)
-                period = s.get("date_period")
-                if period is not None:
-                    origin = None
-                    if period == GANTT_DATE_PERIOD.PROJECT_MONTH:
-                        origin = self._project_origin(tz)
-                    bounds = self._schedule_bounds()
-                    if bounds is not None:
-                        bounds = tuple(
-                            None if s.get(key) is not None else value
-                            for key, value in zip(("xmin", "xmax"), bounds)
-                        )
-                    _apply_date_period(ax, axis_name, period, fmt, tz, origin, bounds)
-                    labelers[f"{axis_name}axis"] = lambda ticks, fmt=fmt: date_labels(
-                        ticks, fmt
-                    )
-                    continue
-                locator = self._schedule_ticks(tz) or mdates.AutoDateLocator(tz=tz)
-                axis.set_major_locator(locator)
-            formatter = _tick_formatter(fmt, temporal, locator, tz)
-            if formatter is not None:
-                axis.set_major_formatter(formatter)
-            if temporal:
-                labelers[f"{axis_name}axis"] = lambda ticks, fmt=fmt: date_labels(
-                    ticks, fmt
+            if axis_name == category_axis:
+                fmt = self.settings.get(f"{axis_name}ticks_format")
+            else:
+                fmt = value_formats.get(owner_ax)
+            labeler = self._apply_tick_format(owner_ax, axis_name, fmt, owned, temporal)
+            if labeler is not None:
+                labelers[owner_ax][f"{axis_name}axis"] = labeler
+        return labelers[ax], labelers[ax_right]
+
+    def _value_formats(self, ax, value_axes, group_axes) -> dict:
+        """The tick format of each value axis: the first its own figures set.
+
+        The panel's own format replaces it on the axis it fits: the host,
+        unless only the twin holds what it formats.
+        """
+
+        formats = {}
+        for group, owner_ax in zip(self.groups, group_axes):
+            if group.value_ticks_format is not None:
+                formats.setdefault(owner_ax, group.value_ticks_format)
+
+        given = self.settings.get(f"{self.value_axis}ticks_format")
+        if given is None:
+            return formats
+        # the automatic format fits dates and numbers alike
+        fitting = [
+            owner_ax
+            for owner_ax, owned in value_axes.items()
+            if _auto_format(given) or _holds_dates(owned) == is_date_format(given)
+        ]
+        return {**formats, (fitting[0] if fitting else ax): given}
+
+    def _apply_tick_format(self, ax, axis_name, fmt, layers, temporal):
+        """Format one axis' ticks; returns its labeler, None when it keeps its own."""
+
+        s = self.settings
+        axis = getattr(ax, f"{axis_name}axis")
+        if not temporal:
+            formatter = _tick_formatter(fmt, temporal)
+            if formatter is None:
+                return None
+            axis.set_major_formatter(formatter)
+            return lambda ticks: [formatter(tick) for tick in ticks]
+
+        # plotted datetimes leave their zone on the axis; a layer drawing date
+        # numbers keeps it itself
+        units = axis.get_units()
+        tz = units if isinstance(units, tzinfo) else None
+        if tz is None:
+            tz = next((l.x_tz for l in layers if l.x_tz), None)
+        period = s.get("date_period")
+        if period is not None:
+            origin = None
+            if period == GANTT_DATE_PERIOD.PROJECT_MONTH:
+                origin = self._project_origin(tz)
+            bounds = self._schedule_bounds()
+            if bounds is not None:
+                bounds = tuple(
+                    None if s.get(key) is not None else value
+                    for key, value in zip(("xmin", "xmax"), bounds)
                 )
-            elif formatter is not None:
-                labelers[f"{axis_name}axis"] = lambda ticks, f=formatter: [
-                    f(tick) for tick in ticks
-                ]
-        return labelers
+            _apply_date_period(ax, axis_name, period, fmt, tz, origin, bounds)
+        else:
+            locator = self._schedule_ticks(tz) or mdates.AutoDateLocator(tz=tz)
+            axis.set_major_locator(locator)
+            axis.set_major_formatter(_tick_formatter(fmt, temporal, locator, tz))
+        return lambda ticks: date_labels(ticks, fmt)
 
     def _schedule_bounds(self):
         """A gantt panel's (first start, last end) as date numbers, else None."""

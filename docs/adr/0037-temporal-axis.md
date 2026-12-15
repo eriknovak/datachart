@@ -1,6 +1,6 @@
 ---
 status: accepted
-amended-by: [0082]
+amended-by: [0082, 0108]
 ---
 
 # The axis kind is a panel snapshot, and date strings are never parsed

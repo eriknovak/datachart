@@ -320,7 +320,9 @@ def ScatterChart(
             value.
         value_format: Format string for the value labels: a
             [`VALUE_FORMAT`][datachart.constants.VALUE_FORMAT] constant or any
-            `"{x:.1f}"`, `"{:.1f}%"`, or `"%g"` style string.
+            `"{x:.1f}"`, `"{:.1f}%"`, or `"%g"` style string. Dates take a
+            [`DATE_FORMAT`][datachart.constants.DATE_FORMAT] pattern or any other
+            `strftime` pattern instead; without one they print the full date.
         value_step: Label every Nth point (`1` labels all of them). Defaults
             to the smallest step that keeps neighbouring labels apart.
         aspect_ratio: The aspect ratio of the axes ("auto" or "equal"). See
@@ -392,7 +394,8 @@ def ScatterChart(
             distance both ways, a `(low, high)` pair reaches `low` left and
             `high` right. A point without the key draws no bar. Each bar runs
             from the edge of its marker outward, in the point's own color,
-            which `plot_scatter_error_color` overrides.
+            which `plot_scatter_error_color` overrides. Where the points hold
+            dates, the distance is a number of days.
         yerr: The key name in data for the y-axis error values (default: "yerr"),
             read like `xerr`.
         size_range: Tuple of (min_size, max_size) for bubble charts (default:
