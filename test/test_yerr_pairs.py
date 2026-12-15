@@ -1,6 +1,7 @@
 """Tests for `[low, high]` error values on the charts that draw `yerr`."""
 
 import unittest
+from datetime import date
 
 import matplotlib
 
@@ -8,6 +9,7 @@ matplotlib.use("Agg")
 import matplotlib.pyplot as plt
 import numpy as np
 from matplotlib.container import ErrorbarContainer
+from matplotlib.dates import date2num
 
 from datachart.charts import BarChart, LineChart, PyramidChart, RadialChart
 
@@ -174,6 +176,12 @@ class TestLinePairs(ChartTestCase):
     def test_the_value_axis_holds_every_end(self):
         ax = LineChart(points([1, 3], [1, 20], [1, 1]), show_yerr=True).axes[0]
         self.assertGreaterEqual(ax.get_ylim()[1], 29)
+
+    def test_the_band_counts_errors_in_days_on_a_date_axis(self):
+        days = [{"x": i, "y": date(2024, 1, 5), "yerr": [1, 3]} for i in range(2)]
+        ax = LineChart(days, show_yerr=True).axes[0]
+        low, high = date2num(date(2024, 1, 4)), date2num(date(2024, 1, 8))
+        self.assertEqual(band_spans(ax), {0: (low, high), 1: (low, high)})
 
     def test_the_band_breaks_at_a_record_without_an_error(self):
         for missing in ("absent", None, float("nan")):

@@ -34,6 +34,7 @@ from .base import (
     PointLabelMixin,
     TEXT_LINE_HEIGHT,
     UnclippedMarksMixin,
+    _axis_values,
     _draw_error_bars,
     _draw_scatter_marks,
     _error_columns,
@@ -820,6 +821,8 @@ class ScatterLayer(
             if is_series and self.may_key_role(EMPHASIS_BACKGROUND, ctx)
             else NO_LEGEND
         )
+        # the hover below keeps the dates
+        drawn = _axis_values(ax.xaxis if ctx.transpose else ax.yaxis, y)
         for role in MARKER_ROLE_ORDER:
             picked = np.flatnonzero(roles == role)
             if not len(picked):
@@ -843,7 +846,7 @@ class ScatterLayer(
             _draw_error_bars(
                 ax,
                 x[picked],
-                y[picked],
+                drawn[picked],
                 role_sizes,
                 role_errors,
                 style,
@@ -853,7 +856,7 @@ class ScatterLayer(
             collection = _draw_scatter_marks(
                 scatter,
                 x[picked],
-                y[picked],
+                drawn[picked],
                 role_sizes,
                 style,
                 legend_label if role != EMPHASIS_BACKGROUND else muted_label,
@@ -876,7 +879,7 @@ class ScatterLayer(
                 ax,
                 replace(ctx, emphasis=role),
                 x[picked],
-                y[picked],
+                drawn[picked],
                 role_sizes,
                 labels[picked] if labels is not None else None,
                 font,

@@ -358,7 +358,8 @@ distance from the value: one number reaches the same distance both ways, a
 `[low, high]` pair reaches `low` below and `high` above. Line and radial line
 charts draw it as an error band, the other charts as an error bar. A record
 without one draws none, and a band breaks there. Hover on a bar, line or radial
-mark reports the two ends as `interval`.
+mark reports the two ends as `interval`. On a date value axis the distances count
+in days, and a line's hover reports no interval.
 _Avoid_: bounds, interval (for the distances)
 
 **Error bar**:

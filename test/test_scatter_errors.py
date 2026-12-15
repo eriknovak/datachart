@@ -159,7 +159,7 @@ class TestErrorDrawing(unittest.TestCase):
 
     def test_errors_draw_on_a_date_value_axis(self):
         data = [{"x": i, "y": date(2024, 1, i + 1), "yerr": [1, 2]} for i in range(3)]
-        self.assertEqual(len(ScatterChart(data=data).axes), 1)
+        self.assertEqual(len(_bars(ScatterChart(data=data).axes[0])), 6)
 
     def test_a_pair_reaches_low_below_and_high_above(self):
         ax = ScatterChart(data=[{"x": 1, "y": 10, "yerr": [1, 4]}]).axes[0]

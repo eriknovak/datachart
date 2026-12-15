@@ -166,6 +166,7 @@ class TestTemporalAxis(unittest.TestCase):
         ax = LineChart(data=aware).axes[0]
         self.assertTrue(concise(ax.xaxis))
         self.assertEqual(ax.xaxis.get_units(), tz)
+        self.assertEqual(ScatterChart(data=aware).axes[0].xaxis.get_units(), tz)
         self.assertAlmostEqual(
             ax.get_xlim()[0], mdates.date2num(DAYS[0].replace(tzinfo=tz)), places=6
         )
@@ -191,11 +192,40 @@ class TestTemporalAxis(unittest.TestCase):
                 self.assertIn(expected[0], tick_labels(fig.axes[0].yaxis))
 
     def test_one_date_on_the_value_axis_is_padded_by_days(self):
+        day = mdates.date2num(DAYS[0])
         for front in (LineChart, ScatterChart):
             with self.subTest(front=front.__name__):
                 fig = front(data=[{"x": i, "y": DAYS[0]} for i in range(3)])
-                low, high = fig.axes[0].get_ylim()
-                self.assertEqual((low, high), (19722, 19724))
+                self.assertEqual(fig.axes[0].get_ylim(), (day - 1, day + 1))
+
+    def test_a_missing_date_on_the_value_axis_leaves_a_gap(self):
+        zone = timezone(timedelta(hours=5))
+        columns = {
+            "datetime": DAYS[:4],
+            "datetime64": [np.datetime64(d) for d in DAYS[:4]],
+            "time zone": [d.replace(tzinfo=zone) for d in DAYS[:4]],
+        }
+        for name, days in columns.items():
+            for missing in (0, 1):
+                with self.subTest(column=name, missing=missing):
+                    data = [
+                        {"x": i, "y": None if i == missing else d}
+                        for i, d in enumerate(days)
+                    ]
+                    line = LineChart(data=data).axes[0].lines[0].get_ydata()
+                    points = ScatterChart(data=data).axes[0].collections[0]
+                    expected = mdates.date2num(days)
+                    expected[missing] = np.nan
+                    np.testing.assert_array_equal(line, expected)
+                    drawn = np.ma.filled(points.get_offsets()[:, 1], np.nan)
+                    np.testing.assert_array_equal(drawn, expected)
+
+    def test_hover_keeps_the_dates_of_a_value_axis(self):
+        data = [{"x": i, "y": d} for i, d in enumerate([DAYS[0], None, DAYS[2]])]
+        for front in (LineChart, ScatterChart):
+            with self.subTest(front=front.__name__):
+                ((_, resolve),) = front(data=data)._hover_targets
+                self.assertEqual(resolve(0)["y"], DAYS[0])
 
     def test_horizontal_orientation_keeps_the_time_axis(self):
         ax = BarChart(data=BAR_MONTHS, orientation=ORIENTATION.HORIZONTAL).axes[0]

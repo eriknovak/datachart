@@ -1126,7 +1126,8 @@ class Layer:
     def value_kind(self) -> Optional[str]:
         """The kind of axis the layer's value column asks for; None by default.
 
-        Only a layer that plots time along its value axis reports one (ADR 0049).
+        Only a layer that always plots time along its value axis reports one
+        (ADR 0049); lines and scatters of dates report none.
         """
 
         return None
@@ -1478,6 +1479,16 @@ def _drawn_numbers(values) -> np.ndarray:
     return np.array([np.nan if is_missing(v) else mdates.date2num(v) for v in values])
 
 
+def _axis_values(axis, values):
+    """The values as `axis` draws them: dates as numbers, so a missing one is a gap."""
+
+    if axis_kind(values) != AXIS_TEMPORAL:
+        return values
+    # the dates themselves give the axis its ticks and its time zone
+    axis.update_units([value for value in values if not is_missing(value)])
+    return _drawn_numbers(values)
+
+
 def _error_reach(values, errors: Optional[np.ndarray]) -> Optional[tuple]:
     """The (lows, highs) the values reach with their errors; a value alone without one."""
 
@@ -1489,9 +1500,12 @@ def _error_reach(values, errors: Optional[np.ndarray]) -> Optional[tuple]:
 
 
 def _interval_texts(values, errors: Optional[np.ndarray]) -> Optional[list]:
-    """Each value's `[low end, high end]` as hover text, None where it has no error."""
+    """Each value's `[low end, high end]` as hover text, None where it has no error.
 
-    if errors is None:
+    Dates have none: their ends would print as date numbers.
+    """
+
+    if errors is None or axis_kind(values) == AXIS_TEMPORAL:
         return None
     values = np.asarray(values, dtype=float)
     lows, highs = values - errors[0], values + errors[1]
@@ -1536,7 +1550,7 @@ def _draw_error_bars(
     # the points, in drawn axis units
     px, py = (y, x) if transpose else (x, y)
     for axis, values in ((ax.xaxis, px), (ax.yaxis, py)):
-        # converting alone would keep date ticks off an axis nothing drew on yet
+        # converting alone would leave an axis without its dates' ticks and zone
         if axis_kind(values) == AXIS_TEMPORAL:
             axis.update_units(values)
     px = np.asarray(ax.xaxis.convert_units(px), dtype=float)

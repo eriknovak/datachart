@@ -23,6 +23,8 @@ symmetric, such as a Wilson interval near zero, could not be drawn on a bar
   its side as a mark: the sign of a zero value cannot tell it.
 - **Hover states the interval's two ends**, not the distances. On a stacked bar
   they are the segment's own, as its value line is.
+- **On a date value axis the distances count in days.** A line's hover states no
+  interval there.
 
 ## Considered options
 
