@@ -175,7 +175,7 @@ Panel(
 
 ### Emphasis
 
-In most overlays one figure is the message and the others are context, and emphasis says which is which. The per-figure `"emphasis"` option applies one role to every layer of a figure: `"background"` mutes it (the muted color of the active theme, pushed behind the others, dropped from the legend), `"highlight"` bolds it and brings it to the front of the data layers, and `None` leaves it as it is. The roles are also available as the [EMPHASIS](https://eriknovak.github.io/datachart/dev/references/constants/#datachart.constants.EMPHASIS) constants, and the [Highlighting](https://eriknovak.github.io/datachart/dev/how-to-guides/styling/highlighting/index.md) guide covers emphasis across the package. Here the precipitation is context and the temperature the message:
+In most overlays one figure is the message and the others are context, and emphasis says which is which. The per-figure `"emphasis"` option applies one role to every layer of a figure: `"background"` mutes it (the muted color of the active theme, pushed behind the others, dropped from the legend unless `legend` sets `show_muted`), `"highlight"` bolds it and brings it to the front of the data layers, and `None` leaves it as it is. The roles are also available as the [EMPHASIS](https://eriknovak.github.io/datachart/dev/references/constants/#datachart.constants.EMPHASIS) constants, and the [Highlighting](https://eriknovak.github.io/datachart/dev/how-to-guides/styling/highlighting/index.md) guide covers emphasis across the package. Here the precipitation is context and the temperature the message:
 
 ```
 from datachart.constants import EMPHASIS

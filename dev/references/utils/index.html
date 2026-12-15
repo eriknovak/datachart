@@ -4702,9 +4702,10 @@ Panel figure, which flattens into this one — or a dict with a
 - "legend_label": Custom legend label (overrides chart subtitle)
 - "emphasis": "background" or "highlight" role for every layer of
   this figure. Background layers are muted (theme muted color,
-  lowered alpha, behind the others) and excluded from the legend;
-  highlight layers are bolded and brought to the front among the
-  data layers. A nested panel's figures keep their own roles.</p>
+  lowered alpha, behind the others) and left out of the legend
+  unless <code>legend</code> sets <code>show_muted</code>; highlight layers are bolded
+  and brought to the front among the data layers. A nested
+  panel's figures keep their own roles.</p>
               </div>
               <p>
                   <span class="doc-param-annotation">
@@ -4883,8 +4884,10 @@ and notes.</p>
             </td>
             <td class="doc-param-details">
               <div class="doc-md-description">
-                <p>The per-figure legend setting: title, location, column count
-and alignment; each field falls back to the theme. See
+                <p>The per-figure legend setting: title, location, column count,
+alignment and <code>show_muted</code>; each field falls back to the theme.
+Its <code>show_muted</code> decides for every composed figure, and lists
+muted series last. See
 <a class="autorefs autorefs-internal" title="&lt;code class=&quot;doc-symbol doc-symbol-heading doc-symbol-class&quot;&gt;&lt;/code&gt;            &lt;span class=&quot;doc doc-object-name doc-class-name&quot;&gt;datachart.typings.LegendSettingAttrs&lt;/span&gt;" href="../typings/#datachart.typings.LegendSettingAttrs"><code>LegendSettingAttrs</code></a>.</p>
               </div>
               <p>
@@ -5615,11 +5618,14 @@ once, in order of first appearance. A cell's own legend stays.</p>
             </td>
             <td class="doc-param-details">
               <div class="doc-md-description">
-                <p>The per-figure legend setting: title, location, column count
-and alignment; each field falls back to the theme. The location
+                <p>The per-figure legend setting: title, location, column count,
+alignment and <code>show_muted</code>; each field falls back to the theme. The location
 picks the grid edge the legend sits on: an outside location its
 edge, <code>"upper center"</code> the top, <code>"lower center"</code> the bottom,
-<code>"center left"</code> the left, and any other the right. See
+<code>"center left"</code> the left, and any other the right. A set
+<code>show_muted</code> decides for every cell; unset, each cell keeps its
+own. In the grid legend a label drawn unmuted in any cell keys in
+its color, and labels muted in every cell come last. See
 <a class="autorefs autorefs-internal" title="&lt;code class=&quot;doc-symbol doc-symbol-heading doc-symbol-class&quot;&gt;&lt;/code&gt;            &lt;span class=&quot;doc doc-object-name doc-class-name&quot;&gt;datachart.typings.LegendSettingAttrs&lt;/span&gt;" href="../typings/#datachart.typings.LegendSettingAttrs"><code>LegendSettingAttrs</code></a>.</p>
               </div>
               <p>

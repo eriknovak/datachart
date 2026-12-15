@@ -2,7 +2,7 @@
 
 When a figure carries many series, the story is usually about one of them: one model run among its competitors, one cohort inside the population, one trend over raw observations. The `emphasis` parameter expresses that relationship directly — per chart, not via global styling:
 
-- `"background"` mutes a series: it takes the active theme's `muted_color` at `muted_alpha`, gets thinner strokes, drops behind the other series, claims no color-cycle slot, and is excluded from the legend.
+- `"background"` mutes a series: it takes the active theme's `muted_color` at `muted_alpha`, gets thinner strokes, drops behind the other series, claims no color-cycle slot, and is excluded from the legend unless the legend's `show_muted` asks for it (see [Naming the Muted Series](#naming-the-muted-series)).
 - `"highlight"` bolds a series and brings it to the front of the data layers (never above axes or reference lines). It keeps its theme-assigned color and legend entry.
 - Leaving it unset (`None`) draws the series exactly as before.
 
@@ -28,7 +28,7 @@ from datachart.constants import SORT, THEME
 
 ## One Walk Among Many
 
-The `emphasis` list aligns with the charts, like `style` and `subtitle`. Background walks fade into context; the highlighted walk keeps its cycle color and doubles its line width. Only emphasized-or-unset series appear in the legend.
+The `emphasis` list aligns with the charts, like `style` and `subtitle`. Background walks fade into context; the highlighted walk keeps its cycle color and doubles its line width. Only emphasized-or-unset series appear in the legend, unless you ask for the muted ones too (below).
 
 ```
 def walk(seed, n=60):
@@ -87,6 +87,34 @@ figure = ScatterChart(
     emphasis=["background", "highlight"],
     show_legend=True,
     title="Cohort against the population",
+)
+figure.show()
+```
+
+## Naming the Muted Series
+
+What if the context carries a meaning the reader must decode? Here the highlighted models answer fast, while the muted ones run in two slower serving modes. Both share the muted grey, so a marker shape tells them apart, and leaving them out of the legend would hide which shape is which. `legend={"show_muted": True}` keeps their entries, drawn in the muted style and listed after the highlighted ones. Only a series muted as a whole gets an entry; muted records inside a series add none.
+
+```
+rng = np.random.RandomState(17)
+
+def models(n, size, latency):
+    return [
+        {"x": float(s), "y": float(latency * s ** 0.5 + rng.randn() * 4)}
+        for s in rng.rand(n) * size + 1
+    ]
+
+figure = ScatterChart(
+    data=[models(25, 70, 12), models(25, 70, 20), models(25, 70, 6)],
+    subtitle=["batched serving", "CPU serving", "streaming serving"],
+    emphasis=["background", "background", "highlight"],
+    # muted series share one grey, so a marker shape tells them apart
+    style=[{"plot_scatter_marker": "s"}, {"plot_scatter_marker": "^"}, None],
+    show_legend=True,
+    legend={"show_muted": True},
+    xlabel="Model size (B parameters)",
+    ylabel="Latency per token (ms)",
+    title="Streaming answers fastest at every size",
 )
 figure.show()
 ```
@@ -281,7 +309,7 @@ figure.show()
 
 ## Composing Context and Focus with Panel
 
-`Panel` accepts a per-figure `"emphasis"` option next to `y_axis`, `z_order`, and `legend_label`. The role applies to every layer of that figure — here the raw observations become context under a highlighted trend. The muted figure drops out of the legend automatically.
+`Panel` accepts a per-figure `"emphasis"` option next to `y_axis`, `z_order`, and `legend_label`. The role applies to every layer of that figure — here the raw observations become context under a highlighted trend. The muted figure drops out of the legend, unless the panel's `legend` sets `show_muted`.
 
 ```
 rng = np.random.RandomState(5)

@@ -658,11 +658,11 @@ Examples:
 "background"
 ```
 
-| ATTRIBUTE    | DESCRIPTION                                                                                                                                                |
-| ------------ | ---------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `DEFAULT`    | No emphasis role; the chart draws in its normal colors. Equals to None. **TYPE:** `None`                                                                   |
-| `BACKGROUND` | Mute a series into context: theme muted color, lowered alpha, thinner strokes, behind the others, no legend entry. Equals to "background". **TYPE:** `str` |
-| `HIGHLIGHT`  | Bold a series and bring it to the front of the data layers; it keeps its color and legend entry. Equals to "highlight". **TYPE:** `str`                    |
+| ATTRIBUTE    | DESCRIPTION                                                                                                                                                                                                    |
+| ------------ | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `DEFAULT`    | No emphasis role; the chart draws in its normal colors. Equals to None. **TYPE:** `None`                                                                                                                       |
+| `BACKGROUND` | Mute a series into context: theme muted color, lowered alpha, thinner strokes, behind the others, no legend entry unless the legend setting's show_muted asks for one. Equals to "background". **TYPE:** `str` |
+| `HIGHLIGHT`  | Bold a series and bring it to the front of the data layers; it keeps its color and legend entry. Equals to "highlight". **TYPE:** `str`                                                                        |
 
 ## Legend Constants
 

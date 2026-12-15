@@ -195,12 +195,13 @@ The per-figure legend setting, passed to a chart front as `legend`.
 
 Every field is optional; a `None` field falls back to the theme's `plot_legend_*` attribute of the same name.
 
-| ATTRIBUTE   | DESCRIPTION                                                                                           |
-| ----------- | ----------------------------------------------------------------------------------------------------- |
-| `title`     | The legend title; an empty string draws none. **TYPE:** \`str                                         |
-| `location`  | The legend location. An outside member places the legend beside the axes. **TYPE:** \`LEGEND_LOCATION |
-| `ncols`     | The number of legend columns. **TYPE:** \`int                                                         |
-| `alignment` | The legend alignment. **TYPE:** \`LEGEND_ALIGN                                                        |
+| ATTRIBUTE    | DESCRIPTION                                                                                                                                                                                                                              |
+| ------------ | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `title`      | The legend title; an empty string draws none. **TYPE:** \`str                                                                                                                                                                            |
+| `location`   | The legend location. An outside member places the legend beside the axes. **TYPE:** \`LEGEND_LOCATION                                                                                                                                    |
+| `ncols`      | The number of legend columns. **TYPE:** \`int                                                                                                                                                                                            |
+| `alignment`  | The legend alignment. **TYPE:** \`LEGEND_ALIGN                                                                                                                                                                                           |
+| `show_muted` | Whether series muted by emphasis get legend entries. Each draws in the muted style, after every other entry. Only a series muted as a whole counts; muted records or groups inside a series add none. False by default. **TYPE:** \`bool |
 
 ### datachart.typings.EmphasisRuleAttrs
 
@@ -519,19 +520,20 @@ Bases: `TypedDict`
 
 The typing for the legend style.
 
-| ATTRIBUTE                 | DESCRIPTION                                                           |
-| ------------------------- | --------------------------------------------------------------------- |
-| `plot_legend_shadow`      | Show the legends shadow. **TYPE:** \`bool                             |
-| `plot_legend_frameon`     | Show the legends frame. **TYPE:** \`bool                              |
-| `plot_legend_alignment`   | The legend alignment. **TYPE:** \`LEGEND_ALIGN                        |
-| `plot_legend_location`    | The legend location. **TYPE:** \`LEGEND_LOCATION                      |
-| `plot_legend_font_size`   | The font size within the legend. **TYPE:** \`int                      |
-| `plot_legend_title_size`  | The title size of the legend. **TYPE:** \`int                         |
-| `plot_legend_label_color` | The label color of the legend. **TYPE:** \`str                        |
-| `plot_legend_title`       | The legend title; None or an empty string draws none. **TYPE:** \`str |
-| `plot_legend_ncols`       | The number of legend columns. **TYPE:** \`int                         |
-| `plot_legend_edge_color`  | The legend frame color. None keeps matplotlib's. **TYPE:** \`str      |
-| `plot_legend_face_color`  | The legend background color. None keeps matplotlib's. **TYPE:** \`str |
+| ATTRIBUTE                 | DESCRIPTION                                                                                            |
+| ------------------------- | ------------------------------------------------------------------------------------------------------ |
+| `plot_legend_shadow`      | Show the legends shadow. **TYPE:** \`bool                                                              |
+| `plot_legend_frameon`     | Show the legends frame. **TYPE:** \`bool                                                               |
+| `plot_legend_alignment`   | The legend alignment. **TYPE:** \`LEGEND_ALIGN                                                         |
+| `plot_legend_location`    | The legend location. **TYPE:** \`LEGEND_LOCATION                                                       |
+| `plot_legend_font_size`   | The font size within the legend. **TYPE:** \`int                                                       |
+| `plot_legend_title_size`  | The title size of the legend. **TYPE:** \`int                                                          |
+| `plot_legend_label_color` | The label color of the legend. **TYPE:** \`str                                                         |
+| `plot_legend_title`       | The legend title; None or an empty string draws none. **TYPE:** \`str                                  |
+| `plot_legend_ncols`       | The number of legend columns. **TYPE:** \`int                                                          |
+| `plot_legend_edge_color`  | The legend frame color. None keeps matplotlib's. **TYPE:** \`str                                       |
+| `plot_legend_face_color`  | The legend background color. None keeps matplotlib's. **TYPE:** \`str                                  |
+| `plot_legend_show_muted`  | Whether a series muted by emphasis gets a legend entry, drawn muted after the others. **TYPE:** \`bool |
 
 ### datachart.typings.GridStyleAttrs
 
