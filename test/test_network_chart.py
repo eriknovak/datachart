@@ -28,6 +28,7 @@ from datachart.utils._internal.config_helpers import (
     get_plot_text_arrow_style,
 )
 from datachart.utils._internal.layers import (
+    HIGHLIGHT_WIDTH_SCALE,
     circular_layout,
     edge_strengths,
     grouped_layout,
@@ -858,10 +859,29 @@ class TestEmphasis(unittest.TestCase):
         widths = list(scatter.get_linewidths())
         self.assertEqual(edge_colors[0], to_rgb(DEFAULT_THEME["font_general_color"]))
         self.assertEqual(edge_colors[1], to_rgb(style["edgecolor"]))
-        self.assertEqual(widths[0], style["highlight_linewidth"])
+        self.assertAlmostEqual(widths[0], style["linewidth"] * HIGHLIGHT_WIDTH_SCALE)
         self.assertEqual(widths[1], style["linewidth"])
         faces = scatter.get_facecolors()
         self.assertEqual(tuple(faces[0]), tuple(faces[1]))
+
+    def test_highlight_is_never_thinner_than_the_theme_width(self):
+        nodes = [{"id": "A", "emphasis": "highlight"}, {"id": "B"}]
+        data = {"nodes": nodes, "edges": [edge("A", "B")]}
+        ax = NetworkChart(data, style={"plot_network_highlight_edge_width": 3}).axes[0]
+        self.assertEqual(_nodes(ax).get_linewidths()[0], 3)
+
+    def test_highlight_beside_muted_nodes_keeps_its_rim(self):
+        nodes = [
+            {"id": "A", "emphasis": "highlight"},
+            {"id": "B", "emphasis": "background"},
+        ]
+        ax = NetworkChart({"nodes": nodes, "edges": [edge("A", "B")]}).axes[0]
+        scatter = _nodes(ax)
+        style = get_network_style({})
+        self.assertEqual(
+            to_rgb(scatter.get_edgecolors()[0]), to_rgb(style["edgecolor"])
+        )
+        self.assertEqual(scatter.get_linewidths()[0], style["linewidth"])
 
 
 class TestComposition(unittest.TestCase):

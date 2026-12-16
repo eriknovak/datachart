@@ -15,7 +15,12 @@ from datachart.config import config
 from datachart.constants import THEME, EMPHASIS
 from datachart.utils import Panel, Grid
 from datachart.utils._internal.config_helpers import get_treemap_style
-from datachart.utils._internal.layers import _fit_text, _squarify, _wrap_label
+from datachart.utils._internal.layers import (
+    HIGHLIGHT_WIDTH_SCALE,
+    _fit_text,
+    _squarify,
+    _wrap_label,
+)
 from datachart.utils._internal.validate import validate_treemap_records
 
 THEMES = [
@@ -439,6 +444,27 @@ class TestRendering(unittest.TestCase):
         weights = {t.get_text(): t.get_fontweight() for t in ax.texts}
         self.assertEqual(weights["A"], weights["B"])
 
+    def test_highlight_is_wider_than_a_dark_theme_border(self):
+        config.set_theme(THEME.QUILL)
+        data = [rec("A", 40, emphasis="highlight"), rec("B", 30)]
+        tiles = _tiles(Treemap({"data": data}).axes[0])
+        self.assertAlmostEqual(
+            tiles["A"].get_linewidth(),
+            tiles["B"].get_linewidth() * HIGHLIGHT_WIDTH_SCALE,
+        )
+
+    def test_highlight_beside_muted_tiles_keeps_its_border(self):
+        data = [
+            rec("A", emphasis="highlight", children=[rec("A1", 30), rec("A2", 20)]),
+            rec("B", 30, emphasis="background"),
+        ]
+        ax = Treemap({"data": data}, figsize=(8, 5)).axes[0]
+        edge = to_rgb(config["plot_treemap_edge_color"])
+        self.assertEqual(to_rgb(_boxes(ax)["A"].get_edgecolor()), edge)
+        tile = _tiles(ax)["A1"]
+        self.assertEqual(to_rgb(tile.get_edgecolor()), edge)
+        self.assertEqual(tile.get_linewidth(), config["plot_treemap_edge_width"])
+
     def test_group_emphasis_and_leaf_override(self):
         data = [
             rec(
@@ -469,8 +495,9 @@ class TestRendering(unittest.TestCase):
         self.assertEqual(
             to_rgb(tiles["India"].get_edgecolor()), to_rgb(config["font_general_color"])
         )
-        self.assertEqual(
-            boxes["Africa"].get_linewidth(), config["plot_treemap_highlight_edge_width"]
+        self.assertAlmostEqual(
+            boxes["Africa"].get_linewidth(),
+            config["plot_treemap_group_edge_width"] * HIGHLIGHT_WIDTH_SCALE,
         )
         # a highlighted group strokes its leaves too; a muted group mutes them
         self.assertEqual(
@@ -829,9 +856,9 @@ class TestDeepNesting(unittest.TestCase):
         self.assertEqual(to_rgb(tiles["Guangdong"].get_edgecolor()), stroke)
         # highlight on an inner group strokes its border and its leaves
         self.assertEqual(to_rgb(boxes["South Asia"].get_edgecolor()), stroke)
-        self.assertEqual(
+        self.assertAlmostEqual(
             boxes["South Asia"].get_linewidth(),
-            config["plot_treemap_highlight_edge_width"],
+            config["plot_treemap_group_edge_width"] * HIGHLIGHT_WIDTH_SCALE,
         )
         self.assertEqual(to_rgb(tiles["India"].get_edgecolor()), stroke)
         # the ancestors and the unrelated group are untouched

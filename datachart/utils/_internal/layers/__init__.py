@@ -12,6 +12,7 @@ from .base import (
     DEFAULT_ORIENTATION,
     DrawContext,
     Etch,
+    HIGHLIGHT_WIDTH_SCALE,
     HOLLOW_MARKER_EDGE_WIDTH,
     InkStroke,
     Layer,

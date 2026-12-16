@@ -14,6 +14,8 @@ from matplotlib.colors import to_hex, to_rgba, to_rgba_array
 from datachart.charts import (
     BarChart,
     BoxPlot,
+    DumbbellChart,
+    ForestChart,
     GanttChart,
     Heatmap,
     Histogram,
@@ -30,6 +32,7 @@ from datachart.charts import (
 from datachart.config import config
 from datachart.constants import BAR_MARK, RADIAL_TYPE, THEME
 from datachart.utils import Grid, Panel
+from datachart.utils._internal.layers import HIGHLIGHT_WIDTH_SCALE
 
 LINE1 = [{"x": i, "y": i} for i in range(5)]
 LINE2 = [{"x": i, "y": 2 * i} for i in range(5)]
@@ -215,13 +218,13 @@ class TestHighlightCue(unittest.TestCase):
 
     def test_highlight_with_nothing_muted_is_wider(self):
         figure = LineChart([LINE1, LINE2], emphasis=[None, "highlight"])
-        self.assertAlmostEqual(self._width_scale(figure.axes[0]), 1.4)
+        self.assertAlmostEqual(self._width_scale(figure.axes[0]), HIGHLIGHT_WIDTH_SCALE)
 
     def test_highlight_beside_muted_and_unset_lines_is_wider(self):
         figure = LineChart(
             [LINE1, LINE2, LINE3], emphasis=["background", None, "highlight"]
         )
-        self.assertAlmostEqual(self._width_scale(figure.axes[0]), 1.4)
+        self.assertAlmostEqual(self._width_scale(figure.axes[0]), HIGHLIGHT_WIDTH_SCALE)
 
     def test_subplots_of_one_call_share_the_answer(self):
         figure = LineChart(
@@ -231,7 +234,7 @@ class TestHighlightCue(unittest.TestCase):
 
     def test_panel_decides_over_all_its_figures(self):
         bars, line = BarChart(BAR1), LineChart(LINE1)
-        for role, scale in (("background", 1.0), (None, 1.4)):
+        for role, scale in (("background", 1.0), (None, HIGHLIGHT_WIDTH_SCALE)):
             with self.subTest(bars=role):
                 panel = Panel(
                     [
@@ -253,12 +256,42 @@ class TestHighlightCue(unittest.TestCase):
         (ax,) = [ax for ax in panel.axes if data_lines(ax)]
         self.assertAlmostEqual(self._width_scale(ax), 1.0)
 
+    def test_record_without_a_value_is_no_unset_mark(self):
+        roles = ["highlight", "background", None]
+        values = [1.0, 2.0, None]
+        spans = [(0.0, 2.0), (1.0, 3.0), (None, None)]
+        figures = {
+            "bar": BarChart(
+                [
+                    {"label": c, "y": v, "emphasis": r}
+                    for c, v, r in zip("ABC", values, roles)
+                ]
+            ),
+            "scatter": ScatterChart(
+                [
+                    {"x": i, "y": v, "emphasis": r}
+                    for i, (v, r) in enumerate(zip(values, roles))
+                ]
+            ),
+            "forest": ForestChart(
+                [
+                    {"label": c, "estimate": v, "low": lo, "high": hi, "emphasis": r}
+                    for c, v, (lo, hi), r in zip("ABC", values, spans, roles)
+                ]
+            ),
+        }
+        for front, figure in figures.items():
+            with self.subTest(front=front):
+                ax = figure.axes[0]
+                marks = ax.patches if front == "bar" else ax.collections
+                self.assertFalse(any(_outlines(mark) for mark in marks))
+
     def test_grid_cells_decide_for_themselves(self):
         muted = LineChart([LINE1, LINE2], emphasis=["background", "highlight"])
         unmuted = LineChart([LINE1, LINE2], emphasis=[None, "highlight"])
         first, second = Grid([[muted, unmuted]]).axes
         self.assertAlmostEqual(self._width_scale(first), 1.0)
-        self.assertAlmostEqual(self._width_scale(second), 1.4)
+        self.assertAlmostEqual(self._width_scale(second), HIGHLIGHT_WIDTH_SCALE)
 
 
 def _outlines(artist) -> bool:
@@ -348,7 +381,9 @@ class TestFilledHighlight(unittest.TestCase):
         )
         plain, highlighted = figure.axes[0].lines
         self.assertEqual(highlighted.get_color(), plain.get_color())
-        self.assertAlmostEqual(highlighted.get_linewidth(), plain.get_linewidth() * 1.4)
+        self.assertAlmostEqual(
+            highlighted.get_linewidth(), plain.get_linewidth() * HIGHLIGHT_WIDTH_SCALE
+        )
 
     def test_flat_ridge_widens_its_lines_in_their_color(self):
         rows = [{"label": "A", "value": float(v)} for v in range(5)]
@@ -359,7 +394,9 @@ class TestFilledHighlight(unittest.TestCase):
         plain, highlighted = lines[1:3], lines[3:5]
         for before, after in zip(plain, highlighted):
             self.assertEqual(after.get_color(), before.get_color())
-            self.assertAlmostEqual(after.get_linewidth(), before.get_linewidth() * 1.4)
+            self.assertAlmostEqual(
+                after.get_linewidth(), before.get_linewidth() * HIGHLIGHT_WIDTH_SCALE
+            )
 
     def test_flat_violin_widens_its_line_in_its_color(self):
         rows = [{"label": c, "value": 2.0} for c in "AB" for _ in range(5)]
@@ -367,7 +404,8 @@ class TestFilledHighlight(unittest.TestCase):
         plain, highlighted = figure.axes[0].collections
         np.testing.assert_allclose(highlighted.get_edgecolor(), plain.get_edgecolor())
         self.assertAlmostEqual(
-            highlighted.get_linewidth()[0], plain.get_linewidth()[0] * 1.4
+            highlighted.get_linewidth()[0],
+            plain.get_linewidth()[0] * HIGHLIGHT_WIDTH_SCALE,
         )
 
     def test_legend_key_leaves_the_outline_out(self):
@@ -395,8 +433,82 @@ class TestFilledHighlight(unittest.TestCase):
             if isinstance(c, LineCollection)
         ]
         self.assertAlmostEqual(
-            highlighted.get_linewidth()[0], plain.get_linewidth()[0] * 1.4
+            highlighted.get_linewidth()[0],
+            plain.get_linewidth()[0] * HIGHLIGHT_WIDTH_SCALE,
         )
+
+
+def _marker_pairs(role) -> dict:
+    """One chart per marker front: a mark with `role` beside a highlighted one."""
+
+    roles = {"a": role, "b": "highlight"}
+    spokes = [[{"label": s, "y": y} for s in "xyz"] for y in (1, 2)]
+    return {
+        "scatter": ScatterChart(
+            [{"x": i, "y": i, "emphasis": r} for i, r in enumerate(roles.values())]
+        ),
+        "swarm": SwarmPlot(
+            [{"label": k, "value": 1.0, "emphasis": r} for k, r in roles.items()]
+        ),
+        "dumbbell": DumbbellChart(
+            [
+                {"label": k, "start": 1, "end": 2, "emphasis": r}
+                for k, r in roles.items()
+            ]
+        ),
+        "forest": ForestChart(
+            [
+                {"label": k, "estimate": 2, "low": 1, "high": 3, "emphasis": r}
+                for k, r in roles.items()
+            ]
+        ),
+        "radial": RadialChart(
+            spokes, mark=RADIAL_TYPE.SCATTER, emphasis=list(roles.values())
+        ),
+    }
+
+
+def _outlined_markers(ax) -> list:
+    """The axes' filled marker collections that carry the outline."""
+
+    return [
+        c
+        for c in ax.collections
+        if len(c.get_offsets()) and len(c.get_facecolors()) and _outlines(c)
+    ]
+
+
+class TestMarkerHighlight(unittest.TestCase):
+    """A highlighted marker is outlined unless every other mark is muted."""
+
+    def tearDown(self):
+        plt.close("all")
+        config.reset()
+
+    def test_no_outline_beside_muted_marks(self):
+        for name, figure in _marker_pairs("background").items():
+            with self.subTest(front=name):
+                self.assertEqual(_outlined_markers(figure.axes[0]), [])
+
+    def test_outline_beside_unset_marks(self):
+        for name, figure in _marker_pairs(None).items():
+            with self.subTest(front=name):
+                self.assertTrue(_outlined_markers(figure.axes[0]))
+
+    def test_outline_shows_in_a_theme_that_draws_marks_edgeless(self):
+        config.set_theme(THEME.MATERIAL)
+        for name, figure in _marker_pairs(None).items():
+            with self.subTest(front=name):
+                self.assertTrue(_outlined_markers(figure.axes[0]))
+
+    def test_unfilled_marker_takes_a_wider_stroke(self):
+        figure = ScatterChart(
+            [LINE1, LINE1],
+            emphasis=[None, "highlight"],
+            style={"plot_scatter_marker": "x"},
+        )
+        plain, highlighted = figure.axes[0].collections
+        self.assertGreater(highlighted.get_linewidths()[0], plain.get_linewidths()[0])
 
 
 class TestLegendAndCycle(unittest.TestCase):

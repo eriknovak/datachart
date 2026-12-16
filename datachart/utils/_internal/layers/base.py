@@ -122,6 +122,9 @@ DEFAULT_MUTED_COLOR = "#CFCFCF"
 DEFAULT_MUTED_ALPHA = 0.5
 
 
+DEFAULT_HIGHLIGHT_EDGE_COLOR = "#000000"
+
+
 # estimated glyph width and line height as multiples of the font size
 TEXT_WIDTH_PER_CHAR = 0.55
 
@@ -190,6 +193,19 @@ def _marker_edge_widths(width, sizes):
 HOLLOW_MARKER_EDGE_WIDTH = 1.2
 
 
+def _marker_stroke_width(style: dict) -> float:
+    """The stroke of a marker that is all outline: the style's, kept visible."""
+
+    return max(float(np.max(style.get("linewidths") or 0)), HOLLOW_MARKER_EDGE_WIDTH)
+
+
+def _is_unfilled_marker(style: dict) -> bool:
+    """Whether a scatter style's marker has no face to fill, like `"x"` or `"+"`."""
+
+    marker = style.get("marker") or mpl.rcParams["scatter.marker"]
+    return not MarkerStyle(marker).is_filled()
+
+
 def _hollow_marker(style: dict) -> dict:
     """A scatter style whose cycle marker is hollow: the color strokes the outline."""
 
@@ -199,8 +215,7 @@ def _hollow_marker(style: dict) -> dict:
     style["facecolors"] = "none"
     if color is not None:
         style["edgecolors"] = color
-    width = np.max(style.get("linewidths") or 0)
-    style["linewidths"] = max(float(width), HOLLOW_MARKER_EDGE_WIDTH)
+    style["linewidths"] = _marker_stroke_width(style)
     return style
 
 
@@ -221,26 +236,20 @@ def _legend_mark(marks, roles):
     return None
 
 
-def _is_stroked_marker(style: dict) -> bool:
-    """Whether a scatter style's marker is all outline: hollow, or unfilled."""
-
-    marker = style.get("marker") or mpl.rcParams["scatter.marker"]
-    return bool(style.get("hollow")) or not MarkerStyle(marker).is_filled()
-
-
-def _highlight_outline_width(width: Optional[float]) -> float:
+def _highlight_outline_width(
+    width: Optional[float], minimum: Optional[float] = HIGHLIGHT_OUTLINE_WIDTH
+) -> float:
     """The outline of a filled mark with the edge `width` under the highlight cue."""
 
-    return max((width or 0) * HIGHLIGHT_WIDTH_SCALE, HIGHLIGHT_OUTLINE_WIDTH)
+    return max((width or 0) * HIGHLIGHT_WIDTH_SCALE, minimum or 0)
 
 
 def _highlight_marker_width(style: dict) -> float:
     """The edge width of a scatter style's marker under the highlight cue."""
 
-    width = float(np.max(style.get("linewidths") or 0))
-    if _is_stroked_marker(style):
-        return max(width, HOLLOW_MARKER_EDGE_WIDTH) * HIGHLIGHT_WIDTH_SCALE
-    return _highlight_outline_width(width)
+    if style.get("hollow") or _is_unfilled_marker(style):
+        return _marker_stroke_width(style) * HIGHLIGHT_WIDTH_SCALE
+    return _highlight_outline_width(float(np.max(style.get("linewidths") or 0)))
 
 
 def _draw_scatter_marks(scatter, x, y, sizes, style: dict, label, has_cue: bool):
@@ -251,13 +260,11 @@ def _draw_scatter_marks(scatter, x, y, sizes, style: dict, label, has_cue: bool)
     """
 
     style = dict(style)
-    marker = style.get("marker") or mpl.rcParams["scatter.marker"]
-    if not MarkerStyle(marker).is_filled():
+    if _is_unfilled_marker(style):
         style.pop("hollow", None)
         # matplotlib ignores, with a warning, an edge color on these markers
         style.pop("edgecolors", None)
-        width = np.max(style.get("linewidths") or 0)
-        style["linewidths"] = max(float(width), HOLLOW_MARKER_EDGE_WIDTH)
+        style["linewidths"] = _marker_stroke_width(style)
     elif not has_cue:
         style["linewidths"] = _marker_edge_widths(style.get("linewidths"), sizes)
     return scatter(x, y, s=sizes, label=label, **_hollow_marker(style))
@@ -862,7 +869,9 @@ class Layer:
         self.hspans = _resolve_ref_spans(chart, "hspans", self.muted_color)
         self.muted_alpha = DEFAULT_MUTED_ALPHA if muted_alpha is None else muted_alpha
         # a highlight outline contrasts in the theme's own text color
-        self.highlight_edge_color = config.get("font_general_color") or "#000000"
+        self.highlight_edge_color = (
+            config.get("font_general_color") or DEFAULT_HIGHLIGHT_EDGE_COLOR
+        )
         # the sketch halo around a series line (ADR 0027); None means off
         self.halo = get_sketch_halo(self.style)
         # the ink stroke on the same series lines (ADR 0048); None means off
@@ -1395,17 +1404,29 @@ class Layer:
             style["edgecolors"] = self.highlight_edge_color
             style["linewidths"] = cue_width
 
-    def mark_roles(self, panel_role: Optional[str]) -> set:
+    def mark_roles(self) -> set:
         """The emphasis roles the layer's marks draw in, None for an unset mark."""
 
-        if panel_role is not None:
-            return {panel_role}
         if not self.has_sibling_marks:
             return set()
         own = self.emphasis if isinstance(self.emphasis, str) else None
         if not len(self.record_roles) or (own and not self.record_roles_beat_layer):
             return {own}
-        return {role or own for role in self.record_roles}
+        return {
+            role or own
+            for role, is_drawn in zip(self.record_roles, self._drawn_records())
+            if is_drawn
+        }
+
+    def _drawn_records(self) -> list:
+        """Whether each record draws a mark: one without its x or y draws none."""
+
+        is_drawn = [True] * len(self.record_roles)
+        for attr in ("x", "y"):
+            values = _chart_column(attr, self.chart)
+            if values is not None and len(values) == len(is_drawn):
+                is_drawn = [d and not is_missing(v) for d, v in zip(is_drawn, values)]
+        return is_drawn
 
     def own_color(self) -> Optional[str]:
         """The color the layer's style sets for its primary mark, if any."""
@@ -1472,6 +1493,13 @@ class Layer:
         if unmuted is not None:
             bars.legend_patch = unmuted
 
+    def _outline_artist(self, artist) -> None:
+        """Draw the highlight cue on a filled artist: a thin outline."""
+
+        width = float(np.max(artist.get_linewidth()))
+        artist.set_edgecolor(self.highlight_edge_color)
+        artist.set_linewidth(_highlight_outline_width(width))
+
     def _apply_patch_emphasis(self, patches, roles: list, ctx: DrawContext) -> None:
         """Apply per-record roles to drawn patches (ADR 0042).
 
@@ -1489,8 +1517,7 @@ class Layer:
                 patch.set_alpha(self.muted_alpha)
                 patch.set_linewidth(patch.get_linewidth() * MUTED_WIDTH_SCALE)
             elif ctx.highlight_cue:
-                patch.set_edgecolor(self.highlight_edge_color)
-                patch.set_linewidth(_highlight_outline_width(patch.get_linewidth()))
+                self._outline_artist(patch)
 
 
 def _is_bar_record(record, y_key: str) -> bool:

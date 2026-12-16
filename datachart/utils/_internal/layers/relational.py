@@ -43,6 +43,7 @@ from .base import (
     _fill_role,
     _format_value,
     _halo_effects,
+    _highlight_outline_width,
     _keep_role,
     _lighten,
     _marker_edge_widths,
@@ -616,6 +617,8 @@ class TileFrame(NamedTuple):
     effects: list
     # the (patch, datum) of every tile and band placed, for the hover container
     marks: list
+    # whose `has_cue` says which tiles and boxes take the highlight outline
+    ctx: DrawContext
     # the top-level group being drawn, whose pattern its boxes etch in
     group: Optional[str] = None
 
@@ -627,7 +630,7 @@ def _leaf_roles(records: list, inherited: Optional[str]) -> set:
     for record in records:
         role = record.get("emphasis") or inherited
         children = record.get("children")
-        roles |= _leaf_roles(children, role) if children else {role}
+        roles |= {role} if children is None else _leaf_roles(children, role)
     return roles
 
 
@@ -654,7 +657,6 @@ class TreemapLayer(Layer):
         self._resolve_bare_labels()
         # a group's header band reads as its subtitle
         self.band_style = get_text_style("subtitle")
-        self.highlight_color = config["font_general_color"]
         # top-level records largest first; one palette color each, keyed by
         # label in input order, so a change in size never recolors a group
         self.groups = sorted(self.records, key=treemap_record_total, reverse=True)
@@ -725,6 +727,7 @@ class TreemapLayer(Layer):
             axes_pt[0] / axes_pt[1],
             _halo_effects(style.get("halo_width"), self.ground),
             [],
+            ctx,
         )
         aspect = frame.aspect
         pad = style["group_pad"]
@@ -742,7 +745,7 @@ class TreemapLayer(Layer):
         # tiles and bands never overlap, so one containment pick names one
         self.register_patch_hover(frame.marks)
 
-    def mark_roles(self, panel_role):
+    def mark_roles(self):
         return _leaf_roles(self.groups, None)
 
     def _draw_record(self, ax, record, box, color, role, level, frame):
@@ -757,11 +760,11 @@ class TreemapLayer(Layer):
         """A group at any level: band, children, and one border (ADR 0032)."""
 
         style = self.treemap_style
-        axes_pt, aspect, effects, marks, _ = frame
+        axes_pt, aspect, effects, marks, ctx, _ = frame
         x, y, w, h = box
         label = record["label"]
         muted = role == EMPHASIS_BACKGROUND
-        highlight = role == EMPHASIS_HIGHLIGHT
+        has_cue = ctx.has_cue(role)
         box_color = self.muted_color if muted else color
         alpha = self.muted_alpha if muted else None
         # the box is filled in the group's color: the band and the gutter
@@ -854,12 +857,8 @@ class TreemapLayer(Layer):
                 w,
                 h,
                 facecolor="none",
-                edgecolor=self.highlight_color if highlight else style["edgecolor"],
-                linewidth=(
-                    style["highlight_linewidth"]
-                    if highlight
-                    else style["group_linewidth"]
-                ),
+                edgecolor=self.highlight_edge_color if has_cue else style["edgecolor"],
+                linewidth=self._border_width(style["group_linewidth"], has_cue),
                 alpha=alpha,
                 # under highlighted leaves, whose stroke must not be clipped
                 zorder=3,
@@ -867,23 +866,30 @@ class TreemapLayer(Layer):
             )
         )
 
+    def _border_width(self, width, has_cue: bool):
+        """A box's border width, widened when it takes the highlight outline."""
+
+        if not has_cue:
+            return width
+        return _highlight_outline_width(
+            width, self.treemap_style["highlight_linewidth"]
+        )
+
     def _draw_tile(self, ax, record, box, color, role, level, frame):
         style = self.treemap_style
-        axes_pt, _, effects, marks, _ = frame
+        axes_pt, _, effects, marks, ctx, _ = frame
         x, y, w, h = box
         muted = role == EMPHASIS_BACKGROUND
-        highlight = role == EMPHASIS_HIGHLIGHT
+        has_cue = ctx.has_cue(role)
         tile = Rectangle(
             (x, y),
             w,
             h,
             facecolor=self.muted_color if muted else color,
             alpha=self.muted_alpha if muted else None,
-            edgecolor=self.highlight_color if highlight else style["edgecolor"],
-            linewidth=(
-                style["highlight_linewidth"] if highlight else style["linewidth"]
-            ),
-            zorder=4 if highlight else 2,
+            edgecolor=self.highlight_edge_color if has_cue else style["edgecolor"],
+            linewidth=self._border_width(style["linewidth"], has_cue),
+            zorder=4 if role == EMPHASIS_HIGHLIGHT else 2,
             gid=f"tile:{record['label']}",
         )
         ax.add_patch(tile)
@@ -1484,7 +1490,6 @@ class NetworkLayer(PointLabelMixin, Layer):
         self.network_style = style
         self.edge_style = validate_network_edge_style(style.get("edge_style"))
         self._resolve_bare_labels()
-        self.highlight_color = config["font_general_color"]
 
         ids = [node["id"] for node in self.nodes]
         index = {node_id: i for i, node_id in enumerate(ids)}
@@ -1576,12 +1581,11 @@ class NetworkLayer(PointLabelMixin, Layer):
             theme_default("networkchart", self.settings, "label_position")
             or NETWORK_LABEL_POSITION.DEFAULT
         )
-        roles = [node.get("emphasis") for node in self.nodes]
-        self.muted = [role == EMPHASIS_BACKGROUND for role in roles]
-        self.highlighted = [role == EMPHASIS_HIGHLIGHT for role in roles]
+        self.node_roles = [node.get("emphasis") for node in self.nodes]
+        self.muted = [role == EMPHASIS_BACKGROUND for role in self.node_roles]
 
-    def mark_roles(self, panel_role):
-        return {node.get("emphasis") for node in self.nodes}
+    def mark_roles(self):
+        return set(self.node_roles)
 
     def _layout(self) -> np.ndarray:
         if self.layout == NETWORK_LAYOUT.FIXED:
@@ -1635,7 +1639,8 @@ class NetworkLayer(PointLabelMixin, Layer):
         ax.set_aspect("equal", adjustable="box")
         ax.axis("off")
         effects = _halo_effects(style.get("halo_width"), self.ground)
-        muted, highlighted = self.muted, self.highlighted
+        muted = self.muted
+        has_cue = [ctx.has_cue(role) for role in self.node_roles]
         best = self.label_position == NETWORK_LABEL_POSITION.BEST
         # scatter sizes are the marker's bounding-box diameter squared
         radii = np.sqrt(self.areas) / 2
@@ -1779,10 +1784,16 @@ class NetworkLayer(PointLabelMixin, Layer):
         rim_widths = np.broadcast_to(
             _marker_edge_widths(style["linewidth"], self.areas), len(self.nodes)
         )
-        edges = [self.highlight_color if h else style["edgecolor"] for h in highlighted]
+        rim_widths = [
+            max(width, HOLLOW_MARKER_EDGE_WIDTH) if hollow else width
+            for width, (_, hollow) in zip(rim_widths, self.node_markers)
+        ]
+        edges = [
+            self.highlight_edge_color if h else style["edgecolor"] for h in has_cue
+        ]
         widths = [
-            style["highlight_linewidth"] if h else w
-            for h, w in zip(highlighted, rim_widths)
+            _highlight_outline_width(w, style["highlight_linewidth"]) if h else w
+            for h, w in zip(has_cue, rim_widths)
         ]
         # one scatter per marker: a scatter draws a single shape
         for marker, hollow in dict.fromkeys(self.node_markers):
@@ -1804,12 +1815,10 @@ class NetworkLayer(PointLabelMixin, Layer):
                 look = {
                     "facecolors": [to_rgba(self.ground, alpha[k]) for k in ks],
                     "edgecolors": [
-                        to_rgba(edges[k] if highlighted[k] else face[k], alpha[k])
+                        to_rgba(edges[k] if has_cue[k] else face[k], alpha[k])
                         for k in ks
                     ],
-                    "linewidths": [
-                        max(widths[k], HOLLOW_MARKER_EDGE_WIDTH) for k in ks
-                    ],
+                    "linewidths": [widths[k] for k in ks],
                 }
             points = ax.scatter(
                 pos[ks, 0],

@@ -69,13 +69,13 @@ from .base import (
     EMPHASIS_BACKGROUND,
     EMPHASIS_HIGHLIGHT,
     EMPHASIS_Z_OFFSET,
-    HIGHLIGHT_WIDTH_SCALE,
     InkStroke,
     Layer,
     _defer_fit,
     _fill_role,
     _fit_outside_legend,
     _format_value,
+    _highlight_outline_width,
     _keep_role,
     _points_to_px,
     _px_to_points,
@@ -472,7 +472,6 @@ class HeatmapLayer(Layer):
         self._resolve_cell_values()
         x, y, self.z = self._grid()
         self.cell_roles = heatmap_cell_roles(self.chart, self.z)
-        self.highlight_color = config["font_general_color"]
         self.date_axes = {
             axis
             for axis, labels in (("x", x), ("y", y))
@@ -818,10 +817,10 @@ class HeatmapLayer(Layer):
         return (1.0 if alpha is None else alpha) * self.muted_alpha
 
     def _draw_cell_emphasis(self, ax) -> None:
-        """Outline the highlighted cells in the bolder highlight stroke."""
+        """Outline the highlighted cells: a faded one keeps its color, so always."""
 
-        width = HIGHLIGHT_WIDTH_SCALE * max(
-            self.edge_style.get("linewidth") or 0, self.frame_width
+        width = _highlight_outline_width(
+            max(self.edge_style.get("linewidth") or 0, self.frame_width)
         )
         if self.corner_radius:
             # a rounded tile is outlined along its own curve
@@ -835,7 +834,7 @@ class HeatmapLayer(Layer):
                 outline = self._cells(picked)
                 outline.set(
                     facecolor="none",
-                    edgecolor=self.highlight_color,
+                    edgecolor=self.highlight_edge_color,
                     linewidth=width,
                     zorder=2,
                 )
@@ -851,7 +850,7 @@ class HeatmapLayer(Layer):
                         1,
                         1,
                         facecolor="none",
-                        edgecolor=self.highlight_color,
+                        edgecolor=self.highlight_edge_color,
                         linewidth=width,
                         # over the cell borders, under the cell values
                         zorder=2,
@@ -1543,7 +1542,6 @@ class HexbinLayer(Layer):
         self.min_count = self.chart.get("min_count")
         # bins exist only once drawn, so the rule resolves in draw (ADR 0045)
         self.emphasis_rule = validate_emphasis_rule(self.settings.get("emphasis_rule"))
-        self.highlight_color = config["font_general_color"]
         self.frame_width = config.get("axes_spines_width") or 0.8
         # counts need no reducer; `c` defaults to the mean
         self.reduce = None
@@ -1697,15 +1695,15 @@ class HexbinLayer(Layer):
         picked = ~background
         if not picked.any():
             return
-        width = HIGHLIGHT_WIDTH_SCALE * max(
-            float(np.max(tiles.get_linewidth())), self.frame_width
+        width = _highlight_outline_width(
+            max(float(np.max(tiles.get_linewidth())), self.frame_width)
         )
         outline = PolyCollection(
             [tiles.get_paths()[0].vertices],
             offsets=tiles.get_offsets()[picked],
             offset_transform=tiles.get_offset_transform(),
             facecolors="none",
-            edgecolors=self.highlight_color,
+            edgecolors=self.highlight_edge_color,
             linewidths=width,
             zorder=tiles.get_zorder() + EMPHASIS_Z_OFFSET[EMPHASIS_HIGHLIGHT],
         )
