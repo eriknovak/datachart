@@ -340,9 +340,7 @@ class GroupLayer(CategoryGroupMixin, Layer):
             )
         ]
 
-    def mark_roles(self, panel_role):
-        if panel_role is not None:
-            return {panel_role}
+    def mark_roles(self):
         if self.has_row_records:
             return set(self._row_roles())
         return set(self.label_roles().values())
@@ -696,9 +694,7 @@ class SwarmLayer(UnclippedMarksMixin, PointLabelMixin, PackedMarksMixin, GroupLa
         interval = ax.dataLim.intervaly if self.is_horizontal else ax.dataLim.intervalx
         interval[:] = (min(interval[0], lo), max(interval[1], hi))
 
-    def mark_roles(self, panel_role):
-        if panel_role is not None:
-            return {panel_role}
+    def mark_roles(self):
         roles = self.label_roles()
         return {
             record.get("emphasis") or roles[label]
@@ -1525,6 +1521,10 @@ class ForestLayer(UnclippedMarksMixin, GroupLayer):
         if marker is not None and "plot_forest_marker" not in style:
             resolved["marker"] = marker
         return resolved
+
+    def mark_roles(self):
+        rows = zip(self._row_roles(), np.isfinite(self.estimates))
+        return {role for role, is_drawn in rows if is_drawn}
 
     def _column(self, key: str) -> np.ndarray:
         # a missing estimate leaves its bounds unread, so they read as NaN too
@@ -2403,8 +2403,7 @@ class ViolinLayer(GroupLayer):
             # a flat body is a line, so it widens
             body.set_linewidth(body.get_linewidth()[0] * HIGHLIGHT_WIDTH_SCALE)
         elif ctx.highlight_cue:
-            body.set_edgecolor(self.highlight_edge_color)
-            body.set_linewidth(_highlight_outline_width(body.get_linewidth()[0]))
+            self._outline_artist(body)
 
 
 # the points each ridge's density is evaluated on
@@ -2671,9 +2670,7 @@ class RidgelineLayer(OverprintMixin, GroupLayer):
                 curve.set_color(self.highlight_edge_color)
                 curve.set_linewidth(_highlight_outline_width(curve.get_linewidth()))
         else:
-            body = dict(artists)["fill"]
-            body.set_edgecolor(self.highlight_edge_color)
-            body.set_linewidth(_highlight_outline_width(None))
+            self._outline_artist(dict(artists)["fill"])
 
 
 def dumbbell_units(charts: List[dict], settings: dict, by) -> tuple:

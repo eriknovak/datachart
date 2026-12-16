@@ -1708,7 +1708,8 @@ def highlight_cue_needed(groups: List[LayerGroup]) -> bool:
     roles = set()
     for group in groups:
         for layer in group.layers:
-            roles |= layer.mark_roles(group.emphasis)
+            # a role on the whole figure covers every mark of its layers
+            roles |= {group.emphasis} if group.emphasis else layer.mark_roles()
     return EMPHASIS_BACKGROUND not in roles or None in roles
 
 
