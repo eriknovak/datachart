@@ -176,8 +176,9 @@ def RidgelinePlot(
         subtitle: The subtitle(s) for individual charts (subplots).
         emphasis: The emphasis role(s), aligned with the ridge labels of one
             call in input order (a single value applies to every ridge):
-            "background" mutes a ridge and its inner marks, "highlight" bolds
-            its outline, None leaves it unchanged.
+            "background" mutes a ridge and its inner marks, "highlight" outlines
+            it thinly unless every other ridge is muted, None leaves it
+            unchanged.
         emphasis_rule: A rule that highlights the groups matching it and mutes the rest:
             `{"above": v}` or `{"below": v}` (strict), `{"between": (lo, hi)}`
             (inclusive), `{"top": n}` or `{"bottom": n}`, read against a summary of each

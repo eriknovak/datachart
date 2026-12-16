@@ -476,7 +476,7 @@ class TreemapStyleAttrs(TypedDict):
         plot_treemap_level_shade (Union[float, None]): How much lighter than its parent each level is, 0 to 1, applied once more per level; 0 keeps the group color.
         plot_treemap_level_font_scale (Union[float, None]): The label font scale applied once more per nesting level.
         plot_treemap_min_fontsize (Union[float, None]): The smallest font size a label shrinks to before it is dropped.
-        plot_treemap_highlight_edge_width (Union[float, None]): The border width of a highlighted record.
+        plot_treemap_highlight_edge_width (Union[float, None]): The least outline width of a highlighted record; at least 1.4 times its normal border, and not drawn while every other record is muted.
         plot_treemap_label_halo_width (Union[float, None]): The width of the halo, in the axes face color, behind labels; 0 disables it.
         plot_treemap_etch_density (Union[List[int], None]): With `plot_etch` and a hatch cycle, how many times each nesting level repeats its top-level group's pattern, outermost first (a level past the list is blank); every box fills with the axes face so outer etching never shows through. `None` keeps the colored tiles.
     """
@@ -511,7 +511,7 @@ class NetworkStyleAttrs(TypedDict):
         plot_network_edge_alpha (Union[float, None]): The edge alpha.
         plot_network_edge_width_min (Union[int, float, None]): The width of the lightest edge, and of an edge without `weight`.
         plot_network_edge_width_max (Union[int, float, None]): The width of the heaviest edge.
-        plot_network_highlight_edge_width (Union[float, None]): The stroke width of a highlighted node.
+        plot_network_highlight_edge_width (Union[float, None]): The least outline width of a highlighted node; at least 1.4 times its normal border, and not drawn while every other node is muted.
         plot_network_label_halo_width (Union[float, None]): The width of the halo, in the axes face color, behind labels; 0 disables it.
         plot_network_label_family (Union[str, None]): The font family of the node labels; `None` keeps the general font.
         plot_network_group_alpha (Union[float, None]): The alpha of the disc in the group color behind each cluster of the grouped layout; 0 disables it.

@@ -174,8 +174,9 @@ def LineChart(
         emphasis: The emphasis role(s) for individual charts, aligned like
             `style`: "background" mutes a chart (theme muted color, lowered
             alpha, thinner line, behind the others, no legend entry unless
-            `legend` sets `show_muted`), "highlight" bolds it and brings it
-            to the front, None leaves it unchanged.
+            `legend` sets `show_muted`), "highlight" brings it to the
+            front, slightly wider unless every other chart is muted, None
+            leaves it unchanged.
         emphasis_rule: A rule that highlights the lines matching it and mutes the rest:
             `{"above": v}` or `{"below": v}` (strict), `{"between": (lo, hi)}`
             (inclusive), `{"top": n}` or `{"bottom": n}`, read against a summary of each

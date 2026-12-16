@@ -175,8 +175,9 @@ def ViolinPlot(
         emphasis: The emphasis role(s), aligned with the violin labels of one
             call in input order, whatever the `sort` (a single value applies
             to every violin): "background" mutes
-            a violin body and its inner marks, "highlight" bolds the body
-            edge, None leaves it unchanged.
+            a violin body and its inner marks, "highlight" outlines the body
+            thinly unless every other violin is muted, None leaves it
+            unchanged.
         emphasis_rule: A rule that highlights the groups matching it and mutes the rest:
             `{"above": v}` or `{"below": v}` (strict), `{"between": (lo, hi)}`
             (inclusive), `{"top": n}` or `{"bottom": n}`, read against a summary of each

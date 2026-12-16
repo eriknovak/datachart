@@ -177,8 +177,9 @@ def RaincloudPlot(
         subtitle: The subtitle(s) for individual charts.
         emphasis: The emphasis role(s), aligned with the group labels of one
             call (a single value applies to every group): "background" mutes
-            a group's cloud, rain, and box, "highlight" bolds their edges,
-            None leaves them unchanged.
+            a group's cloud, rain, and box, "highlight" marks their edges
+            lightly unless every other group is muted, None leaves them
+            unchanged.
         emphasis_rule: A rule that highlights the groups matching it and mutes the rest:
             `{"above": v}` or `{"below": v}` (strict), `{"between": (lo, hi)}`
             (inclusive), `{"top": n}` or `{"bottom": n}`, read against a summary of each

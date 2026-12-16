@@ -2215,8 +2215,10 @@ class EMPHASIS(Domain):
             alpha, thinner strokes, behind the others, no legend entry unless
             the `legend` setting's `show_muted` asks for one. Equals to
             `"background"`.
-        HIGHLIGHT (str): Bold a series and bring it to the front of the data
-            layers; it keeps its color and legend entry. Equals to `"highlight"`.
+        HIGHLIGHT (str): Bring a series to the front of the data layers; it
+            keeps its color and legend entry. Unless every other series is
+            muted, it also takes a slightly wider line or a thin outline.
+            Equals to `"highlight"`.
 
     """
 

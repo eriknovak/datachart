@@ -144,8 +144,9 @@ def RadialChart(
         ylabel: The radial-axis label.
         subtitle: The subtitle(s) for individual charts. Used as legend labels.
         emphasis: The emphasis role(s) for individual charts, aligned like
-            `style`: "background" mutes a chart, "highlight" bolds it, None
-            leaves it unchanged.
+            `style`: "background" mutes a chart, "highlight" brings it
+            to the front, lightly marked unless every other chart is muted,
+            None leaves it unchanged.
         figsize: The size of the figure.
         ymin: The minimum radial-axis value.
         ymax: The maximum radial-axis value.

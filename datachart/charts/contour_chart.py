@@ -184,8 +184,9 @@ def ContourChart(
         emphasis: The emphasis role(s) for individual line contours, aligned
             like `style`: "background" mutes a chart (theme muted color,
             lowered alpha, behind the others, no legend entry unless `legend`
-            sets `show_muted`), "highlight" bolds it and brings it to the
-            front, None leaves it unchanged.
+            sets `show_muted`), "highlight" brings it to the front,
+            slightly wider unless every other chart is muted, None leaves
+            it unchanged.
             Not supported for filled contours: passing a value with
             `fill=True` raises `ValueError`.
         emphasis_rule: A rule that highlights the line contours matching it and mutes

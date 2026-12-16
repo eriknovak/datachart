@@ -172,8 +172,8 @@ def BoxPlot(
             call in input order, whatever the `sort` (a single value applies
             to every box): "background" mutes
             a box and its whiskers, caps, median, and outliers,
-            "highlight" bolds the box edges and median, None leaves it
-            unchanged.
+            "highlight" widens the box edges and median slightly unless
+            every other box is muted, None leaves it unchanged.
         emphasis_rule: A rule that highlights the groups matching it and mutes the rest:
             `{"above": v}` or `{"below": v}` (strict), `{"between": (lo, hi)}`
             (inclusive), `{"top": n}` or `{"bottom": n}`, read against a summary of each
