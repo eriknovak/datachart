@@ -83,6 +83,7 @@ from .base import (
     _annotate_value,
     _draw_error_bars,
     _draw_scatter_marks,
+    _highlight_marker_width,
     _error_columns,
     _error_reach,
     _fill_role,
@@ -594,8 +595,6 @@ class SwarmLayer(UnclippedMarksMixin, PointLabelMixin, PackedMarksMixin, GroupLa
         size = self.settings.get("size")
         if size is not None and "plot_swarm_size" not in self.style:
             self.swarm_style["s"] = size
-        # a highlight edge contrasts in the theme's own text color
-        self.highlight_edge_color = config.get("font_general_color") or "#000000"
         # collections drawn per axes, packed by the panel after limits settle
         self._pending = {}
 
@@ -659,11 +658,7 @@ class SwarmLayer(UnclippedMarksMixin, PointLabelMixin, PackedMarksMixin, GroupLa
             style = dict(base_style)
             if group_index is not None and self.swarm_style.get("c") is None:
                 style["c"] = self.group_color(group_index, ctx.color)
-            self._apply_emphasis(
-                style, role, ctx, width_key="linewidths", color_key="c"
-            )
-            if role == EMPHASIS_HIGHLIGHT:
-                style["edgecolors"] = self.highlight_edge_color
+            self._apply_marker_emphasis(style, role, ctx)
             label = NO_LEGEND
             if self.may_key_role(role, ctx) and not legend_taken:
                 label = self.label(ctx)
@@ -676,7 +671,7 @@ class SwarmLayer(UnclippedMarksMixin, PointLabelMixin, PackedMarksMixin, GroupLa
             x, y = (values, centers) if self.is_horizontal else (centers, values)
             sizes = style.pop("s")
             collection = _draw_scatter_marks(
-                ax.scatter, x, y, sizes, style, label, role == EMPHASIS_HIGHLIGHT
+                ax.scatter, x, y, sizes, style, label, ctx.has_cue(role)
             )
             self.register_marks(ax, collection)
             positions = np.concatenate(
@@ -1006,8 +1001,6 @@ class DumbbellLayer(UnclippedMarksMixin, GroupLayer):
         self.labels_below_range = self.value_mode == DUMBBELL_VALUE.ENDPOINTS
         self.show_direction = bool(self.settings.get("show_direction"))
         self.grid_minor = int(self.dumbbell_style.get("grid_minor") or 0)
-        # a highlight edge contrasts in the theme's own text color
-        self.highlight_edge_color = config.get("font_general_color") or "#000000"
 
     def labels(self) -> list:
         return [record["label"] for record in self.records]
@@ -1089,11 +1082,7 @@ class DumbbellLayer(UnclippedMarksMixin, GroupLayer):
             )
             for k, (values, errors, mask, marker_key) in enumerate(endpoints):
                 marks = dict(dot_style, c=colors[k], marker=style.get(marker_key))
-                self._apply_emphasis(
-                    marks, role, ctx, width_key="linewidths", color_key="c"
-                )
-                if role == EMPHASIS_HIGHLIGHT:
-                    marks["edgecolors"] = self.highlight_edge_color
+                self._apply_marker_emphasis(marks, role, ctx)
                 _draw_error_bars(
                     ax,
                     positions[members],
@@ -1119,7 +1108,7 @@ class DumbbellLayer(UnclippedMarksMixin, GroupLayer):
                     size,
                     marks,
                     label,
-                    role == EMPHASIS_HIGHLIGHT,
+                    ctx.has_cue(role),
                 )
                 self.register_marks(ax, collection)
                 self.register_hover(
@@ -1519,8 +1508,6 @@ class ForestLayer(UnclippedMarksMixin, GroupLayer):
             for group, own in (self.settings.get("group_style") or {}).items()
         }
         self._resolve_value_labels()
-        # a highlight edge contrasts in the theme's own text color
-        self.highlight_edge_color = config.get("font_general_color") or "#000000"
         self.values_title = self.settings.get("values_title")
         # the names are measured in the family the panel snapshots at build
         self.name_family = resolve_font_family()
@@ -1657,9 +1644,14 @@ class ForestLayer(UnclippedMarksMixin, GroupLayer):
             color = line_color = self.muted_color
             alpha = look["text_alpha"] = self.muted_alpha
             look["width"] *= MUTED_WIDTH_SCALE
-        elif role == EMPHASIS_HIGHLIGHT:
+            look["edge_width"] *= MUTED_WIDTH_SCALE
+            if look["edge_color"] is not None:
+                look["edge_color"] = to_rgba(look["edge_color"], alpha)
+        elif ctx.has_cue(role):
             look["edge_color"] = self.highlight_edge_color
-            look["edge_width"] *= HIGHLIGHT_WIDTH_SCALE
+            look["edge_width"] = _highlight_marker_width(
+                {"marker": look["marker"], "linewidths": look["edge_width"]}
+            )
         look.update(
             mark=to_rgba(color, alpha), line=to_rgba(line_color, alpha), zorder=zorder
         )
@@ -1777,7 +1769,7 @@ class ForestLayer(UnclippedMarksMixin, GroupLayer):
                 [look["size"] for look in row_looks],
                 marks,
                 label,
-                role == EMPHASIS_HIGHLIGHT,
+                ctx.has_cue(role),
             )
             self.register_marks(ax, collection)
             self.register_hover(collection, self._hover(np.flatnonzero(rows)))

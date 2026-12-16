@@ -886,6 +886,15 @@ class TestForestEmphasis(unittest.TestCase):
         self.assertEqual(alphas[1], 1.0)
         self.assertEqual(alphas[0], config["muted_alpha"])
 
+    def test_muted_rows_fade_their_marker_edge(self):
+        style = {"plot_forest_edge_width": 1.0, "plot_forest_edge_color": "#000000"}
+        ax = ForestChart(records(), emphasis_rule={"below": -2}, style=style).axes[0]
+        alphas = {
+            y: c.get_edgecolors()[0][3] for c in markers(ax) for _, y in c.get_offsets()
+        }
+        self.assertEqual(alphas[0], config["muted_alpha"])
+        self.assertEqual(alphas[1], 1.0)
+
     def test_highlight_draws_over_the_muted_rows(self):
         ax = ForestChart(records(), emphasis_rule={"below": -2}).axes[0]
         by_row = {}

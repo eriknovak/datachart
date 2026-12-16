@@ -22,7 +22,6 @@ from ....constants import AXIS_SCALE, REGRESSION_MODE, SCATTER_PARETO_FRONT
 from ....config import config
 from .base import (
     EMPHASIS_BACKGROUND,
-    EMPHASIS_HIGHLIGHT,
     EMPHASIS_Z_OFFSET,
     ERROR_BAR_Z_STEP,
     Layer,
@@ -233,8 +232,6 @@ class ScatterLayer(
         self.pareto_front = self.settings.get("pareto_front")
         self.pareto_style = {"color": _reference_color(), **get_dline_style({})}
         self.default_size = config["plot_scatter_size"]
-        # a highlight edge contrasts in the theme's own text color
-        self.highlight_edge_color = config.get("font_general_color") or "#000000"
         # a front may restyle the line; a color it pins beats the group's
         regression_style = self.settings.get("regression_style") or {}
         self.regression_style = get_regression_style(regression_style)
@@ -837,13 +834,9 @@ class ScatterLayer(
                 if role == EMPHASIS_BACKGROUND
                 else _point_colors(color, picked)
             )
-            self._apply_emphasis(
-                style, role, ctx, width_key="linewidths", color_key=None
-            )
-            if role == EMPHASIS_HIGHLIGHT:
-                style["edgecolors"] = self.highlight_edge_color
-            elif role is None and self.hue_cmap is not None:
+            if role != EMPHASIS_BACKGROUND and self.hue_cmap is not None:
                 style["edgecolors"] = self.hue_edge_color
+            self._apply_marker_emphasis(style, role, ctx, color_key=None)
             role_sizes = sizes[picked] if np.ndim(sizes) else sizes
             role_errors = _masked_errors(errors, picked)
             _draw_error_bars(
@@ -863,7 +856,7 @@ class ScatterLayer(
                 role_sizes,
                 style,
                 legend_label if role != EMPHASIS_BACKGROUND else muted_label,
-                role == EMPHASIS_HIGHLIGHT,
+                ctx.has_cue(role),
             )
             if role != EMPHASIS_BACKGROUND:
                 legend_label = NO_LEGEND
