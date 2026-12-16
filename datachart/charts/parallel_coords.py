@@ -85,8 +85,9 @@ def ParallelCoords(
         emphasis: The emphasis role(s), aligned with the data rows (a single
             value applies to every row): "background" mutes a row (theme muted
             color, lowered alpha, thinner line, behind the others, no hue
-            legend entry), "highlight" bolds it and brings it to the front
-            among the data rows, None leaves it unchanged.
+            legend entry), "highlight" brings it to the front among the
+            data rows, slightly wider unless every other row is muted, None
+            leaves it unchanged.
         emphasis_rule: A rule that highlights the data rows matching it and mutes the
             rest: `{"above": v}` or `{"below": v}` (strict), `{"between": (lo, hi)}`
             (inclusive), `{"top": n}` or `{"bottom": n}`, read against each row's

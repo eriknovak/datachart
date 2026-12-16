@@ -175,8 +175,9 @@ def BarChart(
         emphasis: The emphasis role(s) for individual charts, aligned like
             `style`: "background" mutes a chart (theme muted color, lowered
             alpha, behind the others, no legend entry unless `legend` sets
-            `show_muted`), "highlight" bolds its edges and brings it to the
-            front, None leaves it unchanged.
+            `show_muted`), "highlight" brings it to the front, thinly
+            outlined unless every other bar is muted, None leaves it
+            unchanged.
             See [`EMPHASIS`][datachart.constants.EMPHASIS].
         figsize: The size of the figure as (width, height) in inches. See
             [`FIG_SIZE`][datachart.constants.FIG_SIZE].

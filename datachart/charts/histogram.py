@@ -167,8 +167,9 @@ def Histogram(
         emphasis: The emphasis role(s) for individual charts, aligned like
             `style`: "background" mutes a chart (theme muted color, lowered
             alpha, behind the others, no legend entry unless `legend` sets
-            `show_muted`), "highlight" bolds it and brings it to the front,
-            None leaves it unchanged. When
+            `show_muted`), "highlight" brings it to the front, thinly
+            outlined unless every other chart is muted, None leaves it
+            unchanged. When
             any chart carries a role, the histograms draw individually
             overlaid instead of stacked.
         emphasis_rule: A rule that highlights the histograms matching it and mutes the

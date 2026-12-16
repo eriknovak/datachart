@@ -181,7 +181,8 @@ def StackedAreaChart(
         emphasis: The emphasis role(s) for individual series, aligned like
             `style`: "background" mutes a band (theme muted color, lowered
             alpha, no legend entry unless `legend` sets `show_muted`),
-            "highlight" brings it to the front, None leaves it unchanged.
+            "highlight" brings it to the front, thinly outlined unless every
+            other band is muted, None leaves it unchanged.
         emphasis_rule: A rule that highlights the series matching it and mutes the rest:
             `{"above": v}` or `{"below": v}` (strict), `{"between": (lo, hi)}`
             (inclusive), `{"top": n}` or `{"bottom": n}`, read against a summary of each

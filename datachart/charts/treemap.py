@@ -78,8 +78,9 @@ def Treemap(
             records of the same shape, nesting up to four levels deep; a
             group then omits `value` or carries its children's sum. Any
             record may carry an `emphasis` role: `"background"` mutes the
-            tile or group, `"highlight"` strokes its border; the role applies
-            to the whole subtree, and a descendant's own role overrides it.
+            tile or group, `"highlight"` outlines it thinly unless every
+            other tile is muted; the role applies to the whole subtree, and a
+            descendant's own role overrides it.
         show_values: Whether to write each tile's value under its label. A
             value that does not fit is dropped before the label.
         value_format: The format of the tile values: a

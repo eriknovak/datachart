@@ -173,8 +173,9 @@ def BumpChart(
         subtitle: The subtitle(s) of the series. Used as end labels and
             legend labels.
         emphasis: The emphasis role(s) for individual series, aligned like
-            `style`: "background" mutes a series, "highlight" bolds it and
-            brings it to the front, None leaves it unchanged.
+            `style`: "background" mutes a series, "highlight" brings
+            it to the front, slightly wider unless every other series is
+            muted, None leaves it unchanged.
         emphasis_rule: A rule that highlights the series matching it and mutes the rest,
             read against a summary of each series' ranks, chosen by `by` (`"mean"` by
             default): `{"top": n}` picks the `n` best-ranked series, `{"bottom": n}` the

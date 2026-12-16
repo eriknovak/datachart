@@ -380,8 +380,9 @@ def Panel(
             - "emphasis": "background" or "highlight" role for every layer of
               this figure. Background layers are muted (theme muted color,
               lowered alpha, behind the others) and left out of the legend
-              unless `legend` sets `show_muted`; highlight layers are bolded
-              and brought to the front among the data layers. A nested
+              unless `legend` sets `show_muted`; highlight layers come
+              to the front among the data layers, with a slightly wider line
+              or a thin outline unless every other layer is muted. A nested
               panel's figures keep their own roles.
         title: Title for the combined chart.
         description: Quieter text under the title, for the measure and
