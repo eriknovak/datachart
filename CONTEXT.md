@@ -689,8 +689,8 @@ _Avoid_: tree map, tile chart, mosaic plot (that is a different encoding)
 
 **Per-record emphasis**:
 An `emphasis` key on a treemap record (group or leaf, leaf wins) or a network
-node carrying an `EMPHASIS` role. Roles stay explicit per item: `highlight` bolds the tile's
-border only, `background` mutes it (a node's edges with it), neither changes its
+node carrying an `EMPHASIS` role. Roles stay explicit per item: `highlight` gives the
+tile or node the highlight cue where one is needed, `background` mutes it (a node's edges with it), neither changes its
 siblings. The front's per-chart `emphasis` argument is rejected for treemaps
 and networks.
 _Avoid_: focus, selected group
@@ -920,8 +920,8 @@ _Avoid_: temporary config, config stack, style context
 A role — `"background"`, `"highlight"`, or unset — deciding how something
 reads relative to its siblings: background is muted and dropped from the
 legend unless the legend setting's `show_muted` asks for an entry (ADR 0104),
-highlight is nudged forward (front z-order, slightly bolder). Styling,
-not data. Set per chart, per figure in `Panel`, per group label on the group
+highlight moves to the front and takes a highlight cue where one is needed.
+Styling, not data. Set per chart, per figure in `Panel`, per group label on the group
 fronts, per record on the fronts whose records carry an `emphasis` key
 (treemap, network, bar, scatter, swarm), or per cell on a heatmap. A scatter or
 swarm record's own role wins over its series or group role.
@@ -936,6 +936,13 @@ a summary, chosen with an optional `by`. Sugar over the explicit roles, which
 win wherever one is set (ADR 0042, ADR 0045).
 _Avoid_: threshold, emphasis filter, highlight rule
 
+**Highlight cue**:
+The light mark of a highlight: a slightly wider stroke, or a thin outline in
+the theme's text color on a filled mark. It draws unless every other mark of
+the chart is muted, as the muting then singles the highlight out; heatmap
+cells and hexbin bins always keep it (ADR 0109).
+_Avoid_: bold style, highlight style, focus ring
+
 **Muted**:
 The style transform emphasis applies to a background layer: theme's muted color,
 lowered alpha, thinner strokes, pushed-back z-order, no legend entry unless
@@ -948,7 +955,7 @@ _Avoid_: greyed-out, background style
 A filled marker (scatter, bubble, swarm, radial scatter, network node) keeps
 its theme edge only while the stroke stays under a sixth of the marker
 diameter; a smaller marker draws with no edge, per marker for data-sized
-ones. A highlight edge is the emphasis cue and always stays. Hollow markers
+ones. An edge drawn as the highlight cue always stays. Hollow markers
 (box outliers) and unfilled ones (`"x"`, `"+"`) are exempt — their edge is
 the marker, drawn in the series color.
 _Avoid_: edge threshold, min marker size

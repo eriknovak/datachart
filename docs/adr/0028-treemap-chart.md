@@ -1,6 +1,6 @@
 ---
 status: accepted
-amended-by: [0032]
+amended-by: [0032, 0109]
 ---
 
 # Treemap tiles one level of nested part-of-whole data through one layer

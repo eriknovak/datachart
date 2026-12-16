@@ -67,12 +67,13 @@ adds no tag; one that reverses, narrows, widens or replaces a commitment does.
 
 ## Emphasis and category order
 
-- [0009](0009-emphasis-over-background-theme.md) — Emphasis replaces the background theme; themes are named for their look (amended by [0042](0042-category-sort-and-emphasis-rules.md), [0104](0104-legend-entries-for-muted-series.md))
+- [0009](0009-emphasis-over-background-theme.md) — Emphasis replaces the background theme; themes are named for their look (amended by [0042](0042-category-sort-and-emphasis-rules.md), [0104](0104-legend-entries-for-muted-series.md), [0109](0109-highlight-cue-only-when-needed.md))
 - [0042](0042-category-sort-and-emphasis-rules.md) — Bar-type fronts sort their categories, and a rule fills in per-record emphasis (amended by [0045](0045-emphasis-rules-on-every-front.md), [0079](0079-one-category-index-per-panel.md))
 - [0045](0045-emphasis-rules-on-every-front.md) — Emphasis rules reach every front, each selecting its own unit
 - [0079](0079-one-category-index-per-panel.md) — One category index per panel places bars, stacks, radial and group layers by label
 - [0094](0094-sample-size-on-category-labels.md) — Sample size is a second line of the category tick label, written by the panel
 - [0104](0104-legend-entries-for-muted-series.md) — Muted series may opt into the legend, drawn muted and listed last
+- [0109](0109-highlight-cue-only-when-needed.md) — A highlight is bolder only where muting does not single it out
 
 ## Themes and styling
 
@@ -132,7 +133,7 @@ theme faces out of the wheel.
 - [0014](0014-histogram-stacking-and-step-defaults.md) — Histogram stacking moves to bar_mode; step edges follow the series (amended by [0080](0080-per-axis-stacking.md))
 - [0015](0015-radial-chart.md) — RadialChart is one front with a visual switch, on a projection-aware Panel (amended by [0052](0052-chart-prefixed-constants.md))
 - [0017](0017-pyramid-chart.md) — PyramidChart is a mirrored two-series bar front speaking spatial axes (amended by [0107](0107-uneven-error-values.md))
-- [0019](0019-violin-plot.md) — ViolinPlot mirrors BoxPlot and draws its inner marks itself (amended by [0081](0081-violin-and-ridge-theme-defaults.md))
+- [0019](0019-violin-plot.md) — ViolinPlot mirrors BoxPlot and draws its inner marks itself (amended by [0081](0081-violin-and-ridge-theme-defaults.md), [0109](0109-highlight-cue-only-when-needed.md))
 - [0020](0020-swarm-plot-category-index.md) — SwarmPlot aligns with boxes through a panel category index, not bar slots (amended by [0079](0079-one-category-index-per-panel.md))
 - [0021](0021-raincloud-plot.md) — RaincloudPlot assembles the violin, swarm, and box layers with per-layer offsets (amended by [0081](0081-violin-and-ridge-theme-defaults.md))
 - [0022](0022-contour-chart.md) — ContourChart draws a gridded surface as lines or fills through one layer
@@ -140,13 +141,13 @@ theme faces out of the wheel.
 - [0024](0024-hexbin-chart.md) — HexbinChart bins dense scatter data into colormapped hexagons (amended by [0035](0035-colorbar-setting.md))
 - [0025](0025-stacked-area-chart.md) — StackedAreaChart stacks series over an ordered axis with a panel-computed baseline (amended by [0052](0052-chart-prefixed-constants.md), [0080](0080-per-axis-stacking.md))
 - [0026](0026-sankey-chart.md) — SankeyChart draws weighted flows between column-ordered nodes through one layer
-- [0028](0028-treemap-chart.md) — Treemap tiles one level of nested part-of-whole data through one layer (amended by [0032](0032-treemap-nesting-depth.md))
-- [0029](0029-network-chart.md) — NetworkChart draws node-link diagrams from a nodes/edges dict through one layer (amended by [0030](0030-network-weighted-and-grouped-layouts.md))
+- [0028](0028-treemap-chart.md) — Treemap tiles one level of nested part-of-whole data through one layer (amended by [0032](0032-treemap-nesting-depth.md), [0109](0109-highlight-cue-only-when-needed.md))
+- [0029](0029-network-chart.md) — NetworkChart draws node-link diagrams from a nodes/edges dict through one layer (amended by [0030](0030-network-weighted-and-grouped-layouts.md), [0109](0109-highlight-cue-only-when-needed.md))
 - [0030](0030-network-weighted-and-grouped-layouts.md) — NetworkChart gains the WEIGHTED and GROUPED layouts
 - [0032](0032-treemap-nesting-depth.md) — Treemap nests to four levels through the same group rules
 - [0044](0044-calendar-heatmap.md) — A calendar heatmap draws one panel per year through the heatmap's cell seam (amended by [0052](0052-chart-prefixed-constants.md), [0091](0091-readable-text-floor.md))
 - [0046](0046-bump-chart.md) — A bump chart ranks per period and draws through the line layer (amended by [0052](0052-chart-prefixed-constants.md), [0076](0076-line-end-labels.md))
-- [0047](0047-ridgeline-plot.md) — RidgelinePlot stacks per-label density ridges on the category index
+- [0047](0047-ridgeline-plot.md) — RidgelinePlot stacks per-label density ridges on the category index (amended by [0109](0109-highlight-cue-only-when-needed.md))
 - [0049](0049-gantt-chart.md) — A gantt chart puts time on the value axis and stays a bare figure (amended by [0052](0052-chart-prefixed-constants.md))
 - [0050](0050-dumbbell-chart.md) — A dumbbell chart is a group layer on the category index, not a bar (amended by [0105](0105-dumbbell-error-bars.md))
 - [0105](0105-dumbbell-error-bars.md) — Dumbbell endpoints carry error bars on the row's own line

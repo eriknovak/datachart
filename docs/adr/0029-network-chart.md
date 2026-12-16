@@ -1,6 +1,6 @@
 ---
 status: accepted
-amended-by: [0030]
+amended-by: [0030, 0109]
 ---
 
 # NetworkChart draws node-link diagrams from a nodes/edges dict through one layer
