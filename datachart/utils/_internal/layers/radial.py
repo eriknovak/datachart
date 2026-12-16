@@ -148,7 +148,7 @@ class RadialLineLayer(AreaFillMixin, LineStyleCycleMixin, OverprintMixin, Radial
         if ctx.z_order is not None:
             line_style["zorder"] = ctx.z_order
         self._apply_cycle_linestyle(line_style, ctx)
-        self._apply_emphasis(line_style, ctx.emphasis)
+        self._apply_emphasis(line_style, ctx.emphasis, ctx)
         self._stroke_halo(line_style)
 
         errors = None
@@ -216,7 +216,7 @@ class RadialBarLayer(BarSlotMixin, OverprintMixin, RadialLayer):
         if ctx.alpha is not None:
             bar_style["alpha"] = ctx.alpha
         _apply_cycle_hatch(bar_style, ctx)
-        self._apply_emphasis(bar_style, ctx.emphasis, width_key="linewidth")
+        self._apply_emphasis(bar_style, ctx.emphasis, ctx, width_key="linewidth")
 
         errors = self.errors
 
@@ -253,7 +253,7 @@ class RadialBarLayer(BarSlotMixin, OverprintMixin, RadialLayer):
         )
         self._etch(bars.patches)
         self._overprint(ctx, bars.patches)
-        self._apply_patch_emphasis(bars.patches, roles)
+        self._apply_patch_emphasis(bars.patches, roles, ctx)
         self._name_legend_patch(bars, roles)
         self.register_hover(
             bars,
@@ -282,7 +282,7 @@ class RadialScatterLayer(MarkerCycleMixin, OverprintMixin, RadialLayer):
             scatter_style["zorder"] = ctx.z_order
         self._apply_cycle_marker(scatter_style, ctx)
         self._apply_emphasis(
-            scatter_style, ctx.emphasis, width_key="linewidths", color_key=None
+            scatter_style, ctx.emphasis, ctx, width_key="linewidths", color_key=None
         )
         if ctx.emphasis == EMPHASIS_HIGHLIGHT:
             scatter_style["edgecolors"] = self.highlight_edge_color
@@ -355,7 +355,7 @@ class RadialHistogramLayer(BinnedMarksMixin, OverprintMixin, RadialLayer):
         if ctx.alpha is not None:
             hist_style["alpha"] = ctx.alpha
         _apply_cycle_hatch(hist_style, ctx)
-        self._apply_emphasis(hist_style, ctx.emphasis, width_key="linewidth")
+        self._apply_emphasis(hist_style, ctx.emphasis, ctx, width_key="linewidth")
 
         counts, edges = binned
         theta_edges = np.deg2rad(edges)

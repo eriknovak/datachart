@@ -22,7 +22,7 @@ from datachart.charts import (
 )
 from datachart.config import config
 from datachart.constants import THEME
-from datachart.utils import Panel
+from datachart.utils import Grid, Panel
 
 LINE1 = [{"x": i, "y": i} for i in range(5)]
 LINE2 = [{"x": i, "y": 2 * i} for i in range(5)]
@@ -157,10 +157,9 @@ class TestMutedTransform(unittest.TestCase):
         bg = data_lines(figure.axes[0])[0]
         self.assertEqual(bg.get_color(), "#ABCDEF")
 
-    def test_highlight_line_is_bolder_and_in_front(self):
+    def test_highlight_line_is_in_front(self):
         figure = LineChart([LINE1, LINE2], emphasis=[None, "highlight"])
         base, hi = data_lines(figure.axes[0])
-        self.assertAlmostEqual(hi.get_linewidth(), base.get_linewidth() * 2)
         self.assertGreater(hi.get_zorder(), base.get_zorder())
 
     def test_highlight_keeps_cycle_color_and_legend(self):
@@ -189,6 +188,70 @@ class TestMutedTransform(unittest.TestCase):
         figure = ScatterChart([SCAT1, SCAT2], emphasis=["background", None])
         bg = figure.axes[0].collections[0]
         self.assertEqual(bg.get_alpha(), config["muted_alpha"])
+
+
+class TestHighlightCue(unittest.TestCase):
+    """A highlight takes its cue unless every other mark is muted (ADR 0109)."""
+
+    def tearDown(self):
+        plt.close("all")
+
+    @staticmethod
+    def _width_scale(ax, index=-1):
+        """The stroke of the axes' line at `index`, over a plain line's."""
+
+        return data_lines(ax)[index].get_linewidth() / config["plot_line_width"]
+
+    def test_highlight_beside_muted_lines_keeps_its_stroke(self):
+        figure = LineChart([LINE1, LINE2], emphasis=["background", "highlight"])
+        self.assertAlmostEqual(self._width_scale(figure.axes[0]), 1.0)
+
+    def test_highlight_with_nothing_muted_is_wider(self):
+        figure = LineChart([LINE1, LINE2], emphasis=[None, "highlight"])
+        self.assertAlmostEqual(self._width_scale(figure.axes[0]), 1.4)
+
+    def test_highlight_beside_muted_and_unset_lines_is_wider(self):
+        figure = LineChart(
+            [LINE1, LINE2, LINE3], emphasis=["background", None, "highlight"]
+        )
+        self.assertAlmostEqual(self._width_scale(figure.axes[0]), 1.4)
+
+    def test_subplots_of_one_call_share_the_answer(self):
+        figure = LineChart(
+            [LINE1, LINE2], emphasis=["background", "highlight"], subplots=True
+        )
+        self.assertAlmostEqual(self._width_scale(figure.axes[1]), 1.0)
+
+    def test_panel_decides_over_all_its_figures(self):
+        bars, line = BarChart(BAR1), LineChart(LINE1)
+        for role, scale in (("background", 1.0), (None, 1.4)):
+            with self.subTest(bars=role):
+                panel = Panel(
+                    [
+                        {"figure": bars, "emphasis": role},
+                        {"figure": line, "emphasis": "highlight"},
+                    ]
+                )
+                (ax,) = [ax for ax in panel.axes if data_lines(ax)]
+                self.assertAlmostEqual(self._width_scale(ax), scale)
+
+    def test_record_roles_count_as_muted_marks(self):
+        rows = [dict(r, emphasis="background") for r in BAR1]
+        panel = Panel(
+            [
+                {"figure": BarChart(rows)},
+                {"figure": LineChart(LINE1), "emphasis": "highlight"},
+            ]
+        )
+        (ax,) = [ax for ax in panel.axes if data_lines(ax)]
+        self.assertAlmostEqual(self._width_scale(ax), 1.0)
+
+    def test_grid_cells_decide_for_themselves(self):
+        muted = LineChart([LINE1, LINE2], emphasis=["background", "highlight"])
+        unmuted = LineChart([LINE1, LINE2], emphasis=[None, "highlight"])
+        first, second = Grid([[muted, unmuted]]).axes
+        self.assertAlmostEqual(self._width_scale(first), 1.0)
+        self.assertAlmostEqual(self._width_scale(second), 1.4)
 
 
 class TestLegendAndCycle(unittest.TestCase):
@@ -273,7 +336,7 @@ class TestParallelEmphasis(unittest.TestCase):
         row_lines = ax.lines[: len(rows)]
         hi, bg = row_lines[0], row_lines[1]
         self.assertEqual(bg.get_color(), config["muted_color"])
-        self.assertAlmostEqual(hi.get_linewidth(), bg.get_linewidth() / 0.75 * 2)
+        self.assertAlmostEqual(hi.get_linewidth(), bg.get_linewidth() / 0.75)
         # highlight stays below the parallel axis furniture (zorder 2)
         self.assertLess(hi.get_zorder(), 2)
         self.assertGreater(hi.get_zorder(), bg.get_zorder())

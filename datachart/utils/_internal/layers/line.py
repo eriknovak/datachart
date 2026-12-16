@@ -136,7 +136,7 @@ class LineLayer(
         if ctx.z_order is not None:
             line_style["zorder"] = ctx.z_order
         self._apply_cycle_linestyle(line_style, ctx)
-        self._apply_emphasis(line_style, ctx.emphasis)
+        self._apply_emphasis(line_style, ctx.emphasis, ctx)
         self._stroke_halo(line_style)
 
         plot, fill, _ = _oriented(ax, ctx.transpose)
@@ -382,7 +382,7 @@ class BumpLayer(LineLayer):
         if ctx.z_order is not None:
             line_style["zorder"] = ctx.z_order
         self._apply_cycle_linestyle(line_style, ctx)
-        self._apply_emphasis(line_style, ctx.emphasis)
+        self._apply_emphasis(line_style, ctx.emphasis, ctx)
         self._stroke_halo(line_style)
 
         # periods draw as axis numbers so a curve can interpolate between them
@@ -467,7 +467,7 @@ class StackedAreaLayer(LengthFromZeroMixin, EndLabelMixin, OverprintMixin, Layer
         if ctx.z_order is not None:
             fill_style["zorder"] = ctx.z_order
         _apply_cycle_hatch(fill_style, ctx)
-        self._apply_emphasis(fill_style, ctx.emphasis)
+        self._apply_emphasis(fill_style, ctx.emphasis, ctx)
 
         plot, fill, _ = _oriented(ax, ctx.transpose)
         band = fill(
@@ -495,7 +495,7 @@ class StackedAreaLayer(LengthFromZeroMixin, EndLabelMixin, OverprintMixin, Layer
         if self.outline:
             line_style = self._merge_color("color", ctx.color, self.line_style)
             line_style["zorder"] = fill_style.get("zorder", 0) + 0.1
-            self._apply_emphasis(line_style, ctx.emphasis)
+            self._apply_emphasis(line_style, ctx.emphasis, ctx)
             plot(x, ctx.stack_slot.top, **line_style)
 
         if self.show_labels:

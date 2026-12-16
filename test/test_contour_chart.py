@@ -308,7 +308,7 @@ class TestContourDraw(unittest.TestCase):
         muted = matplotlib.colors.to_rgb(config["muted_color"])
         self.assertEqual(tuple(sets[0].get_edgecolor()[0][:3]), muted)
         self.assertEqual(sets[0].get_alpha(), config["muted_alpha"])
-        self.assertEqual(sets[1].get_linewidth()[0], config["plot_line_width"] * 2)
+        self.assertEqual(sets[1].get_linewidth()[0], config["plot_line_width"])
         legend = ax.get_legend()
         self.assertEqual([t.get_text() for t in legend.get_texts()], ["B"])
 

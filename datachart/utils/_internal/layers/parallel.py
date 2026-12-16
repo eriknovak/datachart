@@ -140,6 +140,9 @@ class ParallelCoordsLayer(Layer):
             return self.hue_cmap(t)
         return self.hue_colors.get(hue_val, self.default_color)
 
+    def mark_roles(self, panel_role):
+        return set(self.row_emphasis) if panel_role is None else {panel_role}
+
     def legend_handles(self):
         if not self.unique_hues:
             return None
@@ -195,7 +198,7 @@ class ParallelCoordsLayer(Layer):
             style = dict(line_style)
             if style.get("color") is None:
                 style["color"] = line_color
-            self._apply_emphasis(style, role)
+            self._apply_emphasis(style, role, ctx)
             (line,) = ax.plot(x_positions, y_vals, **style)
             self.register_hover(
                 line,

@@ -76,6 +76,7 @@ from .base import (
     DEFAULT_NUM_BINS,
     DEFAULT_VALUE_LABEL_FORMAT,
     DrawContext,
+    EMPHASIS_BACKGROUND,
     EndLabelMixin,
     Layer,
     LengthFromZeroMixin,
@@ -1698,6 +1699,19 @@ class LayerGroup:
         return np.histogram_bin_edges(pooled, bins=resolve_bins(pooled, self.num_bins))
 
 
+def highlight_cue_needed(groups: List[LayerGroup]) -> bool:
+    """Whether muting alone does not single the groups' highlights out (ADR 0109).
+
+    It does only when every mark that is not highlighted is muted.
+    """
+
+    roles = set()
+    for group in groups:
+        for layer in group.layers:
+            roles |= layer.mark_roles(group.emphasis)
+    return EMPHASIS_BACKGROUND not in roles or None in roles
+
+
 def group_from_chart(layers: List[Layer], settings: dict) -> LayerGroup:
     """Build a chart front's layer group; palettes are resolved here.
 
@@ -2510,6 +2524,10 @@ class Panel:
         scales = self._resolve_scales(ax_right, group_axes)
         self._validate_log_scales(scales, group_axes, ax_right)
         scalex, scaley, scale_right = scales
+        # subplots of one call share one answer, worked out over all of them
+        highlight_cue = s.get("highlight_cue_override")
+        if highlight_cue is None:
+            highlight_cue = highlight_cue_needed(self.groups)
         # draw the layers group by group, in order
         # user limits name the host axes, so only host marks are hidden past them
         limit_marks = []
@@ -2580,6 +2598,7 @@ class Panel:
                     ),
                     emphasis=role,
                     panel_emphasis=group.emphasis,
+                    highlight_cue=highlight_cue,
                     parallel_stats=parallel_stats,
                     parallel_axes=layer is parallel_axes_owner,
                     transpose=horizontal and layer.is_horizontal is None,
