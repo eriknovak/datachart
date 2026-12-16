@@ -1,5 +1,6 @@
 """Tests for the per-chart emphasis mechanism (ADR 0009) and theme renames."""
 
+from datetime import date
 import unittest
 
 import matplotlib
@@ -7,21 +8,27 @@ import matplotlib
 matplotlib.use("Agg")
 import matplotlib.pyplot as plt
 import numpy as np
-from matplotlib.colors import to_hex
+from matplotlib.collections import LineCollection
+from matplotlib.colors import to_hex, to_rgba, to_rgba_array
 
 from datachart.charts import (
     BarChart,
     BoxPlot,
+    GanttChart,
     Heatmap,
     Histogram,
     LineChart,
     ParallelCoords,
+    RadialChart,
     RaincloudPlot,
+    RidgelinePlot,
     ScatterChart,
+    StackedAreaChart,
     SwarmPlot,
+    ViolinPlot,
 )
 from datachart.config import config
-from datachart.constants import THEME
+from datachart.constants import BAR_MARK, RADIAL_TYPE, THEME
 from datachart.utils import Grid, Panel
 
 LINE1 = [{"x": i, "y": i} for i in range(5)]
@@ -252,6 +259,144 @@ class TestHighlightCue(unittest.TestCase):
         first, second = Grid([[muted, unmuted]]).axes
         self.assertAlmostEqual(self._width_scale(first), 1.0)
         self.assertAlmostEqual(self._width_scale(second), 1.4)
+
+
+def _outlines(artist) -> bool:
+    """Whether a filled artist is outlined in the theme's text color."""
+
+    edge = np.atleast_2d(to_rgba_array(artist.get_edgecolor()))
+    ink = to_rgba(config["font_general_color"])[:3]
+    width = np.max(artist.get_linewidth())
+    return bool(len(edge) and width > 0 and np.allclose(edge[0][:3], ink))
+
+
+def _filled_pairs(role) -> dict:
+    """Per filled front: the fills of a mark with `role`, then a highlighted one."""
+
+    roles = [role, "highlight"]
+    records = [{"label": c, "y": 2.0, "emphasis": r} for c, r in zip("AB", roles)]
+    groups = [
+        {"label": c, "value": float(v)} for c in "AB" for v in [1, 2, 2, 3, 3, 3, 4]
+    ]
+    tasks = [
+        {
+            "task": c,
+            "start": date(2024, 1, 1),
+            "end": date(2024, 1, 9),
+            "progress": 0.5,
+            "emphasis": r,
+        }
+        for c, r in zip("AB", roles)
+    ]
+
+    def containers(figure):
+        return [c.patches[0] for c in figure.axes[0].containers]
+
+    return {
+        "bar": containers(BarChart([BAR1, BAR2], emphasis=roles)),
+        "bar records": BarChart(records).axes[0].containers[0].patches,
+        "histogram": containers(Histogram([HIST1, HIST2], emphasis=roles)),
+        "area": StackedAreaChart([LINE1, LINE2], emphasis=roles).axes[0].collections,
+        "violin": ViolinPlot(groups, emphasis=roles).axes[0].collections,
+        "radial bar": containers(
+            RadialChart([BAR1, BAR2], mark=RADIAL_TYPE.BAR, emphasis=roles)
+        ),
+        "gantt": GanttChart(tasks).axes[0].containers[0].patches,
+    }
+
+
+class TestFilledHighlight(unittest.TestCase):
+    """A filled highlight is outlined unless every other mark is muted (ADR 0109)."""
+
+    def tearDown(self):
+        config.set_theme(THEME.DEFAULT)
+        plt.close("all")
+
+    def test_outline_only_beside_marks_that_are_not_muted(self):
+        for role, outlined in (("background", False), (None, True)):
+            for front, marks in _filled_pairs(role).items():
+                with self.subTest(front=front, beside=role):
+                    self.assertFalse(_outlines(marks[0]))
+                    self.assertEqual(_outlines(marks[1]), outlined)
+
+    def test_outline_shows_in_a_theme_that_draws_marks_edgeless(self):
+        config.set_theme(THEME.MATERIAL)
+        for front, marks in _filled_pairs(None).items():
+            with self.subTest(front=front):
+                self.assertTrue(_outlines(marks[1]))
+
+    def test_ridge_outline_only_beside_rows_that_are_not_muted(self):
+        rows = [{"label": c, "value": float(v)} for c in "AB" for v in range(5)]
+        ink = to_hex(config["font_general_color"])
+        for role, outlined in (("background", False), (None, True)):
+            with self.subTest(beside=role):
+                figure = RidgelinePlot(rows, emphasis=[role, "highlight"])
+                colors = {to_hex(line.get_color()) for line in figure.axes[0].lines}
+                self.assertEqual(ink in colors, outlined)
+
+    def test_ridge_without_a_curve_outlines_its_fill(self):
+        rows = [{"label": c, "value": float(v)} for c in "AB" for v in range(5)]
+        figure = RidgelinePlot(rows, show_outline=False, emphasis=[None, "highlight"])
+        plain, highlighted = figure.axes[0].collections
+        self.assertEqual(plain.get_linewidth()[0], 0)
+        self.assertTrue(_outlines(highlighted))
+
+    def test_ridge_without_a_fill_widens_its_curve(self):
+        rows = [{"label": c, "value": float(v)} for c in "AB" for v in range(5)]
+        figure = RidgelinePlot(
+            rows, fill=False, inner=None, emphasis=[None, "highlight"]
+        )
+        plain, highlighted = figure.axes[0].lines
+        self.assertEqual(highlighted.get_color(), plain.get_color())
+        self.assertAlmostEqual(highlighted.get_linewidth(), plain.get_linewidth() * 1.4)
+
+    def test_flat_ridge_widens_its_lines_in_their_color(self):
+        rows = [{"label": "A", "value": float(v)} for v in range(5)]
+        rows += [{"label": c, "value": 2.0} for c in "BC" for _ in range(5)]
+        figure = RidgelinePlot(rows, inner=None, emphasis=[None, None, "highlight"])
+        # a flat row draws its spike and its baseline
+        lines = figure.axes[0].lines
+        plain, highlighted = lines[1:3], lines[3:5]
+        for before, after in zip(plain, highlighted):
+            self.assertEqual(after.get_color(), before.get_color())
+            self.assertAlmostEqual(after.get_linewidth(), before.get_linewidth() * 1.4)
+
+    def test_flat_violin_widens_its_line_in_its_color(self):
+        rows = [{"label": c, "value": 2.0} for c in "AB" for _ in range(5)]
+        figure = ViolinPlot(rows, inner=None, emphasis=[None, "highlight"])
+        plain, highlighted = figure.axes[0].collections
+        np.testing.assert_allclose(highlighted.get_edgecolor(), plain.get_edgecolor())
+        self.assertAlmostEqual(
+            highlighted.get_linewidth()[0], plain.get_linewidth()[0] * 1.4
+        )
+
+    def test_legend_key_leaves_the_outline_out(self):
+        records = [dict(r) for r in BAR1]
+        records[0]["emphasis"] = "highlight"
+        figure = BarChart(records, subtitle="s", show_legend=True)
+        (key,) = figure.axes[0].get_legend().get_patches()
+        self.assertFalse(_outlines(key))
+
+    def test_gantt_progress_bar_takes_no_outline(self):
+        task = {"task": "A", "start": date(2024, 1, 1), "end": date(2024, 1, 9)}
+        figure = GanttChart(
+            [{**task, "progress": 0.5, "emphasis": "highlight"}, {**task, "task": "B"}]
+        )
+        tasks, progress = figure.axes[0].containers
+        self.assertTrue(_outlines(tasks.patches[0]))
+        self.assertEqual(progress.patches[0].get_linewidth(), 0)
+
+    def test_highlighted_lollipop_stem_is_wider(self):
+        records = [dict(r) for r in BAR1]
+        records[0]["emphasis"] = "highlight"
+        plain, highlighted = [
+            c
+            for c in BarChart(records, bar_mark=BAR_MARK.LOLLIPOP).axes[0].collections
+            if isinstance(c, LineCollection)
+        ]
+        self.assertAlmostEqual(
+            highlighted.get_linewidth()[0], plain.get_linewidth()[0] * 1.4
+        )
 
 
 class TestLegendAndCycle(unittest.TestCase):

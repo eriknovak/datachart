@@ -208,11 +208,30 @@ def _hollow_marker(style: dict) -> dict:
 MARKER_ROLE_ORDER = (None, EMPHASIS_HIGHLIGHT, EMPHASIS_BACKGROUND)
 
 
+def _legend_mark(marks, roles):
+    """The mark that keys its series: the first unset one, else the first highlighted.
+
+    A highlighted mark may wear the cue, which the key should not repeat.
+    """
+
+    for wanted in (None, EMPHASIS_HIGHLIGHT):
+        for mark, role in zip(marks, roles):
+            if role == wanted:
+                return mark
+    return None
+
+
 def _is_stroked_marker(style: dict) -> bool:
     """Whether a scatter style's marker is all outline: hollow, or unfilled."""
 
     marker = style.get("marker") or mpl.rcParams["scatter.marker"]
     return bool(style.get("hollow")) or not MarkerStyle(marker).is_filled()
+
+
+def _highlight_outline_width(width: Optional[float]) -> float:
+    """The outline of a filled mark with the edge `width` under the highlight cue."""
+
+    return max((width or 0) * HIGHLIGHT_WIDTH_SCALE, HIGHLIGHT_OUTLINE_WIDTH)
 
 
 def _highlight_marker_width(style: dict) -> float:
@@ -221,7 +240,7 @@ def _highlight_marker_width(style: dict) -> float:
     width = float(np.max(style.get("linewidths") or 0))
     if _is_stroked_marker(style):
         return max(width, HOLLOW_MARKER_EDGE_WIDTH) * HIGHLIGHT_WIDTH_SCALE
-    return max(width * HIGHLIGHT_WIDTH_SCALE, HIGHLIGHT_OUTLINE_WIDTH)
+    return _highlight_outline_width(width)
 
 
 def _draw_scatter_marks(scatter, x, y, sizes, style: dict, label, has_cue: bool):
@@ -1333,7 +1352,8 @@ class Layer:
     ) -> None:
         """Apply an emphasis role's color/stroke/alpha/z transform to a style dict.
 
-        Scatter marks pass through `_apply_marker_emphasis`, whose cue is an outline.
+        The cue widens the stroke. Filled marks pass through `_apply_fill_emphasis`
+        and scatter marks through `_apply_marker_emphasis`, whose cue is an outline.
         """
 
         if role is None:
@@ -1348,6 +1368,17 @@ class Layer:
                 style[width_key] = width * MUTED_WIDTH_SCALE
         elif ctx.highlight_cue and width is not None:
             style[width_key] = width * HIGHLIGHT_WIDTH_SCALE
+
+    def _apply_fill_emphasis(
+        self, style: dict, role: Optional[str], ctx: DrawContext
+    ) -> None:
+        """Apply an emphasis role to a filled mark's style; the cue is a thin outline."""
+
+        width = style.get("linewidth")
+        self._apply_emphasis(style, role, ctx)
+        if ctx.has_cue(role):
+            style["edgecolor"] = self.highlight_edge_color
+            style["linewidth"] = _highlight_outline_width(width)
 
     def _apply_marker_emphasis(
         self,
@@ -1435,12 +1466,9 @@ class Layer:
 
     @staticmethod
     def _name_legend_patch(bars, roles: list) -> None:
-        """Let the series' first unmuted bar stand for it in the legend."""
+        """Let one unmuted bar stand for the series in the legend."""
 
-        unmuted = next(
-            (p for p, role in zip(bars.patches, roles) if role != EMPHASIS_BACKGROUND),
-            None,
-        )
+        unmuted = _legend_mark(bars.patches, roles)
         if unmuted is not None:
             bars.legend_patch = unmuted
 
@@ -1461,7 +1489,8 @@ class Layer:
                 patch.set_alpha(self.muted_alpha)
                 patch.set_linewidth(patch.get_linewidth() * MUTED_WIDTH_SCALE)
             elif ctx.highlight_cue:
-                patch.set_linewidth(patch.get_linewidth() * HIGHLIGHT_WIDTH_SCALE)
+                patch.set_edgecolor(self.highlight_edge_color)
+                patch.set_linewidth(_highlight_outline_width(patch.get_linewidth()))
 
 
 def _is_bar_record(record, y_key: str) -> bool:

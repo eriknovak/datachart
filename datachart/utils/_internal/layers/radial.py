@@ -215,7 +215,7 @@ class RadialBarLayer(BarSlotMixin, OverprintMixin, RadialLayer):
         if ctx.alpha is not None:
             bar_style["alpha"] = ctx.alpha
         _apply_cycle_hatch(bar_style, ctx)
-        self._apply_emphasis(bar_style, ctx.emphasis, ctx, width_key="linewidth")
+        self._apply_fill_emphasis(bar_style, ctx.emphasis, ctx)
 
         errors = self.errors
 
@@ -348,7 +348,7 @@ class RadialHistogramLayer(BinnedMarksMixin, OverprintMixin, RadialLayer):
         if ctx.alpha is not None:
             hist_style["alpha"] = ctx.alpha
         _apply_cycle_hatch(hist_style, ctx)
-        self._apply_emphasis(hist_style, ctx.emphasis, ctx, width_key="linewidth")
+        self._apply_fill_emphasis(hist_style, ctx.emphasis, ctx)
 
         counts, edges = binned
         theta_edges = np.deg2rad(edges)
