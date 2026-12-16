@@ -1,5 +1,6 @@
 ---
 status: accepted
+amended-by: [0109]
 ---
 
 # RidgelinePlot stacks per-label density ridges on the category index
