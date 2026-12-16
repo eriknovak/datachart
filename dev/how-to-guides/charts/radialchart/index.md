@@ -441,7 +441,7 @@ RadialChart(
 
 ### Error bands and filled areas
 
-The line visual takes the enrichments of the line chart. An average hides the spread behind it: `show_yerr=True` draws a band of `yerr` around the line, so the gusty western directions show a wide band and the calm eastern ones a narrow one. The band, like the area below, uses the `plot_area_*` style attributes.
+The line visual takes the enrichments of the line chart. An average hides the spread behind it: `show_yerr=True` draws a band of `yerr` around the line, so the gusty western directions show a wide band and the calm eastern ones a narrow one. An uneven spread takes a `[low, high]` pair of distances instead of one number, reaching `low` inwards and `high` outwards. The bar visual draws the same `yerr` as error bars. The band, like the area below, uses the `plot_area_*` style attributes.
 
 ```
 RadialChart(

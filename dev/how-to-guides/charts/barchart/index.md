@@ -58,6 +58,7 @@ Every customization is either a keyword argument of `BarChart` or a `plot_bar_*`
 | title and place the legend                  | `legend`                                               | [Legend](#legend)                                                                                       |
 | draw each series in its own subplot         | `subplots`, `sharex`, `sharey`, `max_cols`             | [Subplots](#subplots)                                                                                   |
 | show the uncertainty of each bar            | `yerr` in `data`, `show_yerr`                          | [Error bars](#error-bars)                                                                               |
+| draw an interval uneven around the bar end  | `yerr` as a `[low, high]` pair, `show_yerr`            | [Error bars](#error-bars)                                                                               |
 | use a logarithmic axis                      | `scaley`, `scalex`                                     | [Axis scales](#axis-scales)                                                                             |
 | plot data with other key names              | `label`, `y`, `yerr`                                   | [Custom data keys](#custom-data-keys)                                                                   |
 | save the chart to a file                    | `save_figure`                                          | [Saving Figures](https://eriknovak.github.io/datachart/dev/how-to-guides/utility/saving/index.md) guide |
@@ -660,6 +661,36 @@ BarChart(
     figsize=FIG_SIZE.FULL_SHORT,
     show_grid=SHOW_GRID.Y,
     # draw the error bars
+    show_yerr=True,
+    ymin=0,
+).show()
+```
+
+An interval is not always even around its estimate. A small share cannot fall below zero, so its interval reaches farther up than down. Give `yerr` a `[low, high]` pair, and the error bar reaches `low` below the bar's end and `high` above it. Both are distances from `y`, not the ends of the interval. Records may mix pairs and single numbers, and a record without a `yerr` draws no error bar. `small_poll` is an illustrative survey of 80 people with 95% Wilson intervals; the symmetric margin of error would put the low end for Party E below zero.
+
+```
+# support in % among 80 people, with the distances to the two ends of the interval
+SMALL_POLL = [
+    ("Party A", 31.2, [9.1, 10.8]),
+    ("Party B", 27.5, [8.6, 10.6]),
+    ("Party C", 15.0, [6.2, 9.4]),
+    ("Party D", 8.8, [4.4, 8.2]),
+    ("Party E", 3.8, [2.5, 6.7]),
+]
+small_poll = [
+    # one distance below the value and one above it
+    {"label": party, "y": support, "yerr": [low, high]}
+    for party, support, (low, high) in SMALL_POLL
+]
+
+BarChart(
+    data=small_poll,
+    style={"plot_bar_error_color": "#333333"},
+    title="Voting intention among 80 people, with the 95% interval",
+    xlabel="Party",
+    ylabel="Support (%)",
+    figsize=FIG_SIZE.FULL_SHORT,
+    show_grid=SHOW_GRID.Y,
     show_yerr=True,
     ymin=0,
 ).show()

@@ -473,7 +473,7 @@ LineChart(
 
 ### Confidence interval
 
-A mean without its spread overstates what is known. When each data point carries a `yerr`, `show_yerr` draws a band from `y - yerr` to `y + yerr` around the line, styled with the same `plot_area_*` attributes as the area under the line. The hemisphere series carry the spread of each five-year window as `yerr`, and the bands show that the two hemispheres are indistinguishable until the late twentieth century, when the bands part.
+A mean without its spread overstates what is known. When each data point carries a `yerr`, `show_yerr` draws a band from `y - yerr` to `y + yerr` around the line, styled with the same `plot_area_*` attributes as the area under the line. An uneven interval takes a `[low, high]` pair of distances instead of one number, and the band then runs from `y - low` to `y + high`; at a point without a `yerr` the band breaks. The hemisphere series carry the spread of each five-year window as `yerr`, and the bands show that the two hemispheres are indistinguishable until the late twentieth century, when the bands part.
 
 ```
 LineChart(
@@ -549,7 +549,7 @@ LineChart(
 ).show()
 ```
 
-On a time axis everything that takes an x position takes a date: `xticks`, `xmin` and `xmax`, reference lines and bands, and annotation targets. `xticks_format` labels the ticks with a [DATE_FORMAT](https://eriknovak.github.io/datachart/dev/references/constants/#datachart.constants.DATE_FORMAT) member or any `strftime` pattern instead of the automatic labels. The example fixes the ticks to the first and the fifteenth of each month, marks a rebalancing date, and shades an earnings season.
+On a time axis everything that takes an x position takes a date: `xticks`, `xmin` and `xmax`, reference lines and bands, and annotation targets. `xticks_format` labels the ticks with a [DATE_FORMAT](https://eriknovak.github.io/datachart/dev/references/constants/#datachart.constants.DATE_FORMAT) member or any `strftime` pattern instead of the automatic labels. Dates work as `y` too: the axis labels them the same way, `yticks_format` and `value_format` take the same date formats. The example fixes the ticks to the first and the fifteenth of each month, marks a rebalancing date, and shades an earnings season.
 
 ```
 from datachart.constants import DATE_FORMAT

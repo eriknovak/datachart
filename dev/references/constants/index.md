@@ -52,24 +52,24 @@ Each class and what reads it: a chart parameter, a style attribute, or the confi
 
 **Chart Constants**
 
-| CLASS               | DESCRIPTION                                              |
-| ------------------- | -------------------------------------------------------- |
-| `BAR_MODE`          | bar_mode of BarChart, Histogram, RadialChart, and Panel. |
-| `SORT`              | sort of the bar and group charts.                        |
-| `COLOR_NORM`        | norm of the colormapped charts.                          |
-| `ORIENTATION`       | orientation; the orientation of the colorbar setting.    |
-| `VIOLIN_INNER`      | inner of ViolinPlot and RidgelinePlot.                   |
-| `BANDWIDTH`         | bandwidth of the density charts.                         |
-| `SWARM_MODE`        | swarm_mode of SwarmPlot and RaincloudPlot.               |
-| `VALUE_FORMAT`      | value_format, xticks_format, and yticks_format.          |
-| `DATE_FORMAT`       | xticks_format and yticks_format on a date axis.          |
-| `SHOW_GRID`         | show_grid.                                               |
-| `AXIS_SCALE`        | scalex and scaley; scaley_right of Panel.                |
-| `ASPECT_RATIO`      | aspect_ratio.                                            |
-| `COLORBAR_LOCATION` | The location of the colorbar setting.                    |
-| `DRAW_POSITION`     | position of ImageChart and BasemapChart.                 |
-| `HISTOGRAM_TYPE`    | The plot_hist_type style attribute.                      |
-| `HISTOGRAM_BINS`    | num_bins of Histogram and RadialChart.                   |
+| CLASS               | DESCRIPTION                                                                              |
+| ------------------- | ---------------------------------------------------------------------------------------- |
+| `BAR_MODE`          | bar_mode of BarChart, Histogram, RadialChart, and Panel.                                 |
+| `SORT`              | sort of the bar and group charts.                                                        |
+| `COLOR_NORM`        | norm of the colormapped charts.                                                          |
+| `ORIENTATION`       | orientation; the orientation of the colorbar setting.                                    |
+| `VIOLIN_INNER`      | inner of ViolinPlot and RidgelinePlot.                                                   |
+| `BANDWIDTH`         | bandwidth of the density charts.                                                         |
+| `SWARM_MODE`        | swarm_mode of SwarmPlot and RaincloudPlot.                                               |
+| `VALUE_FORMAT`      | value_format, xticks_format, and yticks_format.                                          |
+| `DATE_FORMAT`       | xticks_format and yticks_format on a date axis; value_format where the values are dates. |
+| `SHOW_GRID`         | show_grid.                                                                               |
+| `AXIS_SCALE`        | scalex and scaley; scaley_right of Panel.                                                |
+| `ASPECT_RATIO`      | aspect_ratio.                                                                            |
+| `COLORBAR_LOCATION` | The location of the colorbar setting.                                                    |
+| `DRAW_POSITION`     | position of ImageChart and BasemapChart.                                                 |
+| `HISTOGRAM_TYPE`    | The plot_hist_type style attribute.                                                      |
+| `HISTOGRAM_BINS`    | num_bins of Histogram and RadialChart.                                                   |
 
 **Chart-Specific Constants**
 
@@ -930,7 +930,7 @@ Bases: `Domain`
 
 The predefined date formats.
 
-Passed as the `xticks_format` or `yticks_format` attribute of a chart whose axis holds datetime values, to label its ticks. Every member but `AUTO` is a `strftime` pattern; any other pattern is accepted as well. On a time axis `AUTO` picks concise, non-repeating labels for the visible span; on a category axis with date labels it prints the ISO date, plus the time when any label carries one.
+Passed as the `xticks_format` or `yticks_format` attribute of a chart whose axis holds datetime values, to label its ticks. A pattern also works as `value_format`, to print the date values of a line or scatter chart beside its points; unset, it prints the full date. Every member but `AUTO` is a `strftime` pattern; any other pattern is accepted as well. On a time axis `AUTO` picks concise, non-repeating labels for the visible span; on a category axis with date labels it prints the ISO date, plus the time when any label carries one.
 
 Examples:
 

@@ -5817,7 +5817,10 @@ categories, with an optional text such as a p-value.</p>
             </td>
             <td class="doc-param-details">
               <div class="doc-md-description">
-                <p>The key name in data for y-axis error values (default: "yerr").</p>
+                <p>The key name in data for y-axis error values (default: "yerr").
+The value is a distance from <code>y</code>: one number reaches the same
+distance both ways, a <code>(low, high)</code> pair reaches <code>low</code> below and
+<code>high</code> above. A record without the key draws no error bar.</p>
               </div>
               <p>
                   <span class="doc-param-annotation">
@@ -5925,12 +5928,14 @@ categories, with an optional text such as a p-value.</p>
             <td><code><span title="datachart.typings.BarRecordAttrs.yerr">yerr</span></code></td>
             <td class="doc-attribute-details">
               <div class="doc-md-description">
-                <p>The y-axis error value.</p>
+                <p>The y-axis error, as a
+distance from <code>y</code>: one number reaches the same distance both ways,
+a <code>(low, high)</code> pair reaches <code>low</code> below and <code>high</code> above.</p>
               </div>
               <p>
                   <span class="doc-attribute-annotation">
                     <b>TYPE:</b>
-                      <code><span title="int">int</span> | <span title="float">float</span> | None</code>
+                      <code><span title="float">float</span> | <span title="tuple">tuple</span>[<span title="float">float</span>, <span title="float">float</span>] | None</code>
                   </span>
               </p>
             </td>

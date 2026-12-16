@@ -5431,7 +5431,9 @@ value.</p>
               <div class="doc-md-description">
                 <p>Format string for the value labels: a
 <a class="autorefs autorefs-internal" title="&lt;code class=&quot;doc-symbol doc-symbol-heading doc-symbol-class&quot;&gt;&lt;/code&gt;            &lt;span class=&quot;doc doc-object-name doc-class-name&quot;&gt;datachart.constants.VALUE_FORMAT&lt;/span&gt;" href="../../constants/#datachart.constants.VALUE_FORMAT"><code>VALUE_FORMAT</code></a> constant or any
-<code>"{x:.1f}"</code>, <code>"{:.1f}%"</code>, or <code>"%g"</code> style string.</p>
+<code>"{x:.1f}"</code>, <code>"{:.1f}%"</code>, or <code>"%g"</code> style string. Dates take a
+<a class="autorefs autorefs-internal" title="&lt;code class=&quot;doc-symbol doc-symbol-heading doc-symbol-class&quot;&gt;&lt;/code&gt;            &lt;span class=&quot;doc doc-object-name doc-class-name&quot;&gt;datachart.constants.DATE_FORMAT&lt;/span&gt;" href="../../constants/#datachart.constants.DATE_FORMAT"><code>DATE_FORMAT</code></a> pattern or any other
+<code>strftime</code> pattern instead; without one they print the full date.</p>
               </div>
               <p>
                   <span class="doc-param-annotation">
@@ -6168,7 +6170,8 @@ The value is a distance from the point: one number reaches the same
 distance both ways, a <code>(low, high)</code> pair reaches <code>low</code> left and
 <code>high</code> right. A point without the key draws no bar. Each bar runs
 from the edge of its marker outward, in the point's own color,
-which <code>plot_scatter_error_color</code> overrides.</p>
+which <code>plot_scatter_error_color</code> overrides. Where the points hold
+dates, the distance is a number of days.</p>
               </div>
               <p>
                   <span class="doc-param-annotation">
@@ -6304,7 +6307,7 @@ larger one of its group.</p>
               <p>
                   <span class="doc-attribute-annotation">
                     <b>TYPE:</b>
-                      <code><span title="int">int</span> | <span title="float">float</span></code>
+                      <code><span title="int">int</span> | <span title="float">float</span> | <span title="datetime.date">date</span> | <span title="datetime.datetime">datetime</span></code>
                   </span>
               </p>
             </td>
@@ -6318,7 +6321,7 @@ larger one of its group.</p>
               <p>
                   <span class="doc-attribute-annotation">
                     <b>TYPE:</b>
-                      <code><span title="int">int</span> | <span title="float">float</span></code>
+                      <code><span title="int">int</span> | <span title="float">float</span> | <span title="datetime.date">date</span> | <span title="datetime.datetime">datetime</span></code>
                   </span>
               </p>
             </td>

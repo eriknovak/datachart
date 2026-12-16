@@ -5446,7 +5446,11 @@ categories, with an optional text such as a p-value.</p>
             </td>
             <td class="doc-param-details">
               <div class="doc-md-description">
-                <p>The key name in data for the bar error values (default: "yerr").</p>
+                <p>The key name in data for the bar error values (default: "yerr").
+The value is a distance from <code>y</code>: one number reaches the same
+distance both ways, a <code>(low, high)</code> pair reaches <code>low</code> towards the
+centre and <code>high</code> away from it. A record without the key draws no
+error bar.</p>
               </div>
               <p>
                   <span class="doc-param-annotation">

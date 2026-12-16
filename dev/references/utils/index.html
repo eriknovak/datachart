@@ -4635,7 +4635,9 @@ primary axis against a log line on the secondary one is one panel.</p>
 <p>Each axis keeps the ticks its figures were built with. The panel's own
 tick parameters override them per setting: the <code>x</code> ones on the category
 axis, the <code>y</code> ones on the primary value axis. The secondary value axis
-keeps its figures' ticks.</p>
+keeps its figures' ticks, unless <code>yticks_format</code> fits only that axis.</p>
+<p>Dates and numbers never share a value axis: "auto" figures of dates go to
+one side and figures of numbers to the other.</p>
 <p>Panel figures nest: <code>Panel([Panel([f1, f2]), f3])</code> is equivalent to
 <code>Panel([f1, f2, f3])</code>, to any depth. A nested panel contributes its
 figures with their per-figure options, axis scales and <code>bar_mode</code>
@@ -5308,8 +5310,12 @@ that was built with one. See
             </td>
             <td class="doc-param-details">
               <div class="doc-md-description">
-                <p>The primary value-axis tick format. Default: the format
-of the first figure that was built with one.</p>
+                <p>The value-axis tick format, as <code>xticks_format</code>. It lands
+on the primary value axis, or on the secondary one when only that
+axis holds what it formats: dates or numbers. Beside dates, a <code>%d</code>
+style string is a date format; format numbers with <code>"{x:.1f}"</code>.
+Default: on each value axis, the format of the first figure on it
+that was built with one.</p>
               </div>
               <p>
                   <span class="doc-param-annotation">
@@ -5449,8 +5455,9 @@ a non-integer <code>z_order</code>), the legend location is unknown, a figure
 cannot be overlaid (missing metadata, Grid figure), the figures
 mix horizontal and vertical orientations, the panel stacks a
 lollipop bar figure, a figure built with a <code>stack_group</code> meets the
-"stack" or "overlay" bar mode, or <code>xticks</code> is given where the
-figures have labelled categories.</p>
+"stack" or "overlay" bar mode, <code>xticks</code> is given where the
+figures have labelled categories, or a <code>y_axis</code> puts dates and
+numbers on one value axis.</p>
               </div>
             </td>
           </tr>
@@ -6050,8 +6057,9 @@ Default: each cell's own. See
                 <p>If charts is empty, rows are mixed with flat items, a cell
 is invalid, two <code>layout_spec</code> cells overlap, <code>max_cols</code> is not a
 positive integer, the legend location is unknown, a figure
-cannot be composed (missing metadata), or a log scale meets a
-non-positive value.</p>
+cannot be composed (missing metadata), a log scale meets a
+non-positive value, or cells that share an axis give it dates and
+numbers.</p>
               </div>
             </td>
           </tr>

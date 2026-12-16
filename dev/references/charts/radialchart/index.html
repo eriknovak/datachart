@@ -4988,7 +4988,8 @@ in the faint grid color; the other stays a darker grey.</p>
             </td>
             <td class="doc-param-details">
               <div class="doc-md-description">
-                <p>Whether to show the radial error band (line visual).</p>
+                <p>Whether to show the radial error: a band (line visual) or
+error bars (bar visual).</p>
               </div>
               <p>
                   <span class="doc-param-annotation">
@@ -5638,7 +5639,10 @@ limit.</p>
             </td>
             <td class="doc-param-details">
               <div class="doc-md-description">
-                <p>The key name in data for radial error values (default: "yerr").</p>
+                <p>The key name in data for radial error values (default: "yerr").
+The value is a distance from <code>y</code>: one number reaches the same
+distance both ways, a <code>(low, high)</code> pair reaches <code>low</code> inwards and
+<code>high</code> outwards. A record without the key draws none.</p>
               </div>
               <p>
                   <span class="doc-param-annotation">
@@ -5749,12 +5753,15 @@ are placed evenly around the circle; the histogram visual takes numeric
             <td><code><span title="datachart.typings.RadialRecordAttrs.yerr">yerr</span></code></td>
             <td class="doc-attribute-details">
               <div class="doc-md-description">
-                <p>The radial error value.</p>
+                <p>The radial error, as a
+distance from <code>y</code>: one number reaches the same distance both ways,
+a <code>(low, high)</code> pair reaches <code>low</code> inwards and <code>high</code> outwards
+(line and bar visuals).</p>
               </div>
               <p>
                   <span class="doc-attribute-annotation">
                     <b>TYPE:</b>
-                      <code><span title="int">int</span> | <span title="float">float</span> | None</code>
+                      <code><span title="float">float</span> | <span title="tuple">tuple</span>[<span title="float">float</span>, <span title="float">float</span>] | None</code>
                   </span>
               </p>
             </td>

@@ -6485,7 +6485,8 @@ config.</p>
             <td><code><a class="autorefs autorefs-internal" title="&lt;code class=&quot;doc-symbol doc-symbol-heading doc-symbol-class&quot;&gt;&lt;/code&gt;            &lt;span class=&quot;doc doc-object-name doc-class-name&quot;&gt;datachart.constants.DATE_FORMAT&lt;/span&gt;" href="#datachart.constants.DATE_FORMAT">DATE_FORMAT</a></code></td>
             <td class="doc-class-details">
               <div class="doc-md-description">
-                <p><code>xticks_format</code> and <code>yticks_format</code> on a date axis.</p>
+                <p><code>xticks_format</code> and <code>yticks_format</code> on a date axis;
+               <code>value_format</code> where the values are dates.</p>
               </div>
             </td>
           </tr>
@@ -12112,7 +12113,9 @@ hexbin colorbar ticks keep matplotlib's own format.</p>
 
         <p>The predefined date formats.</p>
 <p>Passed as the <code>xticks_format</code> or <code>yticks_format</code> attribute of a chart
-whose axis holds datetime values, to label its ticks. Every member but
+whose axis holds datetime values, to label its ticks. A pattern also works
+as <code>value_format</code>, to print the date values of a line or scatter chart beside
+its points; unset, it prints the full date. Every member but
 <code>AUTO</code> is a <code>strftime</code> pattern; any other pattern is accepted as well.
 On a time axis <code>AUTO</code> picks concise, non-repeating labels for the visible
 span; on a category axis with date labels it prints the ISO date, plus

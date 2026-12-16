@@ -5113,7 +5113,7 @@ alignment and <code>show_muted</code>; each field falls back to the theme. See
             </td>
             <td class="doc-param-details">
               <div class="doc-md-description">
-                <p>Whether to show y-axis error bars.</p>
+                <p>Whether to show the y-axis error band.</p>
               </div>
               <p>
                   <span class="doc-param-annotation">
@@ -5219,7 +5219,9 @@ member: <code>START</code>, <code>END</code> (default), or <code>BOTH</code>.</p
               <div class="doc-md-description">
                 <p>Format string for the value labels: a
 <a class="autorefs autorefs-internal" title="&lt;code class=&quot;doc-symbol doc-symbol-heading doc-symbol-class&quot;&gt;&lt;/code&gt;            &lt;span class=&quot;doc doc-object-name doc-class-name&quot;&gt;datachart.constants.VALUE_FORMAT&lt;/span&gt;" href="../../constants/#datachart.constants.VALUE_FORMAT"><code>VALUE_FORMAT</code></a> constant or any
-<code>"{x:.1f}"</code>, <code>"{:.1f}%"</code>, or <code>"%g"</code> style string.</p>
+<code>"{x:.1f}"</code>, <code>"{:.1f}%"</code>, or <code>"%g"</code> style string. Dates take a
+<a class="autorefs autorefs-internal" title="&lt;code class=&quot;doc-symbol doc-symbol-heading doc-symbol-class&quot;&gt;&lt;/code&gt;            &lt;span class=&quot;doc doc-object-name doc-class-name&quot;&gt;datachart.constants.DATE_FORMAT&lt;/span&gt;" href="../../constants/#datachart.constants.DATE_FORMAT"><code>DATE_FORMAT</code></a> pattern or any other
+<code>strftime</code> pattern instead; without one they print the full date.</p>
               </div>
               <p>
                   <span class="doc-param-annotation">
@@ -5766,7 +5768,11 @@ categories, with an optional text such as a p-value.</p>
             </td>
             <td class="doc-param-details">
               <div class="doc-md-description">
-                <p>The key name in data for y-axis error values (default: "yerr").</p>
+                <p>The key name in data for y-axis error values (default: "yerr").
+The value is a distance from <code>y</code>: one number reaches the same
+distance both ways, a <code>(low, high)</code> pair reaches <code>low</code> below and
+<code>high</code> above. The band breaks at a record without one. Where <code>y</code>
+holds dates, the distance is a number of days.</p>
               </div>
               <p>
                   <span class="doc-param-annotation">
@@ -5851,7 +5857,7 @@ categories, with an optional text such as a p-value.</p>
               <p>
                   <span class="doc-attribute-annotation">
                     <b>TYPE:</b>
-                      <code><span title="int">int</span> | <span title="float">float</span></code>
+                      <code><span title="int">int</span> | <span title="float">float</span> | <span title="datetime.date">date</span> | <span title="datetime.datetime">datetime</span></code>
                   </span>
               </p>
             </td>
@@ -5865,7 +5871,7 @@ categories, with an optional text such as a p-value.</p>
               <p>
                   <span class="doc-attribute-annotation">
                     <b>TYPE:</b>
-                      <code><span title="int">int</span> | <span title="float">float</span></code>
+                      <code><span title="int">int</span> | <span title="float">float</span> | <span title="datetime.date">date</span> | <span title="datetime.datetime">datetime</span></code>
                   </span>
               </p>
             </td>
@@ -5874,12 +5880,14 @@ categories, with an optional text such as a p-value.</p>
             <td><code><span title="datachart.typings.LineRecordAttrs.yerr">yerr</span></code></td>
             <td class="doc-attribute-details">
               <div class="doc-md-description">
-                <p>The y-axis error value.</p>
+                <p>The y-axis error, as a
+distance from <code>y</code>: one number reaches the same distance both ways,
+a <code>(low, high)</code> pair reaches <code>low</code> below and <code>high</code> above.</p>
               </div>
               <p>
                   <span class="doc-attribute-annotation">
                     <b>TYPE:</b>
-                      <code><span title="int">int</span> | <span title="float">float</span> | None</code>
+                      <code><span title="float">float</span> | <span title="tuple">tuple</span>[<span title="float">float</span>, <span title="float">float</span>] | None</code>
                   </span>
               </p>
             </td>

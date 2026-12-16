@@ -212,7 +212,7 @@ Examples:
 | `texts`         | Text annotation(s) to draw. **TYPE:** \`TextSettingAttrs                                                                                                                                                                                                                                                                         |
 | `label`         | The key name in data for label values (default: "label"). **TYPE:** \`str                                                                                                                                                                                                                                                        |
 | `y`             | The key name in data for y-axis values (default: "y"). **TYPE:** \`str                                                                                                                                                                                                                                                           |
-| `yerr`          | The key name in data for y-axis error values (default: "yerr"). **TYPE:** \`str                                                                                                                                                                                                                                                  |
+| `yerr`          | The key name in data for y-axis error values (default: "yerr"). The value is a distance from y: one number reaches the same distance both ways, a (low, high) pair reaches low below and high above. A record without the key draws no error bar. **TYPE:** \`str                                                                |
 
 | RETURNS           | DESCRIPTION                          |
 | ----------------- | ------------------------------------ |
@@ -228,12 +228,12 @@ Bases: `TypedDict`
 
 One record of the bar chart.
 
-| ATTRIBUTE  | DESCRIPTION                                                                                                          |
-| ---------- | -------------------------------------------------------------------------------------------------------------------- |
-| `label`    | The label. **TYPE:** `str`                                                                                           |
-| `y`        | The y-axis value. **TYPE:** \`int                                                                                    |
-| `yerr`     | The y-axis error value. **TYPE:** \`int                                                                              |
-| `emphasis` | The bar's own emphasis role ("background" or "highlight"); wins over the chart's emphasis_rule. **TYPE:** \`EMPHASIS |
+| ATTRIBUTE  | DESCRIPTION                                                                                                                                                    |
+| ---------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `label`    | The label. **TYPE:** `str`                                                                                                                                     |
+| `y`        | The y-axis value. **TYPE:** \`int                                                                                                                              |
+| `yerr`     | The y-axis error, as a distance from y: one number reaches the same distance both ways, a (low, high) pair reaches low below and high above. **TYPE:** \`float |
+| `emphasis` | The bar's own emphasis role ("background" or "highlight"); wins over the chart's emphasis_rule. **TYPE:** \`EMPHASIS                                           |
 
 ## Style
 

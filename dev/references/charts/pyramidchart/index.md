@@ -187,7 +187,7 @@ Examples:
 | `texts`         | Text annotation(s) to draw. **TYPE:** \`TextSettingAttrs                                                                                                                                                                                                                                      |
 | `label`         | The key name in data for label values (default: "label"). **TYPE:** \`str                                                                                                                                                                                                                     |
 | `y`             | The key name in data for the bar values (default: "y"). **TYPE:** \`str                                                                                                                                                                                                                       |
-| `yerr`          | The key name in data for the bar error values (default: "yerr"). **TYPE:** \`str                                                                                                                                                                                                              |
+| `yerr`          | The key name in data for the bar error values (default: "yerr"). The value is a distance from y: one number reaches the same distance both ways, a (low, high) pair reaches low towards the centre and high away from it. A record without the key draws no error bar. **TYPE:** \`str        |
 
 | RETURNS           | DESCRIPTION                              |
 | ----------------- | ---------------------------------------- |

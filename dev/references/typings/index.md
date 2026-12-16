@@ -134,7 +134,7 @@ BracketSettingAttrs = TypedDict(
         "from": Union[str, int, float],
         "to": Union[str, int, float],
         "text": Union[str, None],
-        "y": Union[int, float, None],
+        "y": Union[int, float, date, datetime, None],
         "style": Union[BracketStyleAttrs, None],
     },
     total=False,

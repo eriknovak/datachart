@@ -7338,7 +7338,7 @@ LineChart(
 </div>
 <div class="jp-InputArea jp-Cell-inputArea"><div class="jp-InputPrompt jp-InputArea-prompt">
 </div><div class="jp-RenderedHTMLCommon jp-RenderedMarkdown jp-MarkdownOutput" data-mime-type="text/markdown">
-<h3 id="confidence-interval">Confidence interval<a class="anchor-link" href="#confidence-interval">¶</a></h3><p>A mean without its spread overstates what is known. When each data point carries a <code>yerr</code>, <code>show_yerr</code> draws a band from <code>y - yerr</code> to <code>y + yerr</code> around the line, styled with the same <code>plot_area_*</code> attributes as the area under the line. The hemisphere series carry the spread of each five-year window as <code>yerr</code>, and the bands show that the two hemispheres are indistinguishable until the late twentieth century, when the bands part.</p>
+<h3 id="confidence-interval">Confidence interval<a class="anchor-link" href="#confidence-interval">¶</a></h3><p>A mean without its spread overstates what is known. When each data point carries a <code>yerr</code>, <code>show_yerr</code> draws a band from <code>y - yerr</code> to <code>y + yerr</code> around the line, styled with the same <code>plot_area_*</code> attributes as the area under the line. An uneven interval takes a <code>[low, high]</code> pair of distances instead of one number, and the band then runs from <code>y - low</code> to <code>y + high</code>; at a point without a <code>yerr</code> the band breaks. The hemisphere series carry the spread of each five-year window as <code>yerr</code>, and the bands show that the two hemispheres are indistinguishable until the late twentieth century, when the bands part.</p>
 </div>
 </div>
 </div>
@@ -7603,7 +7603,7 @@ LineChart(
 </div>
 <div class="jp-InputArea jp-Cell-inputArea"><div class="jp-InputPrompt jp-InputArea-prompt">
 </div><div class="jp-RenderedHTMLCommon jp-RenderedMarkdown jp-MarkdownOutput" data-mime-type="text/markdown">
-<p>On a time axis everything that takes an x position takes a date: <code>xticks</code>, <code>xmin</code> and <code>xmax</code>, reference lines and bands, and annotation targets. <code>xticks_format</code> labels the ticks with a <a href="../../../references/constants/#datachart.constants.DATE_FORMAT">DATE_FORMAT</a> member or any <code>strftime</code> pattern instead of the automatic labels. The example fixes the ticks to the first and the fifteenth of each month, marks a rebalancing date, and shades an earnings season.</p>
+<p>On a time axis everything that takes an x position takes a date: <code>xticks</code>, <code>xmin</code> and <code>xmax</code>, reference lines and bands, and annotation targets. <code>xticks_format</code> labels the ticks with a <a href="../../../references/constants/#datachart.constants.DATE_FORMAT">DATE_FORMAT</a> member or any <code>strftime</code> pattern instead of the automatic labels. Dates work as <code>y</code> too: the axis labels them the same way, <code>yticks_format</code> and <code>value_format</code> take the same date formats. The example fixes the ticks to the first and the fifteenth of each month, marks a rebalancing date, and shades an earnings season.</p>
 </div>
 </div>
 </div>
