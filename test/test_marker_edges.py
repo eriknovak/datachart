@@ -8,9 +8,16 @@ matplotlib.use("Agg")
 import matplotlib.pyplot as plt
 import numpy as np
 
-from datachart.charts import NetworkChart, RadialChart, ScatterChart, SwarmPlot
+from datachart.charts import (
+    DumbbellChart,
+    ForestChart,
+    NetworkChart,
+    RadialChart,
+    ScatterChart,
+    SwarmPlot,
+)
 from datachart.config import config
-from datachart.constants import EMPHASIS, RADIAL_TYPE
+from datachart.constants import EMPHASIS, RADIAL_TYPE, THEME
 from datachart.utils._internal.layers import (
     HOLLOW_MARKER_EDGE_WIDTH,
     MARKER_EDGE_MAX_SHARE,
@@ -91,6 +98,83 @@ class TestMarkerEdgeWidths(unittest.TestCase):
         small, large = nodes.get_linewidths()
         self.assertEqual(small, 0.0)
         self.assertEqual(large, config["plot_network_node_edge_width"])
+
+
+def _pair(role) -> dict:
+    """One chart per marker front: a mark with `role` beside a highlighted one."""
+
+    roles = {"a": role, "b": EMPHASIS.HIGHLIGHT}
+    spokes = [[{"label": s, "y": y} for s in "xyz"] for y in (1, 2)]
+    return {
+        "scatter": ScatterChart(
+            [{"x": i, "y": i, "emphasis": r} for i, r in enumerate(roles.values())]
+        ),
+        "swarm": SwarmPlot(
+            [{"label": k, "value": 1.0, "emphasis": r} for k, r in roles.items()]
+        ),
+        "dumbbell": DumbbellChart(
+            [
+                {"label": k, "start": 1, "end": 2, "emphasis": r}
+                for k, r in roles.items()
+            ]
+        ),
+        "forest": ForestChart(
+            [
+                {"label": k, "estimate": 2, "low": 1, "high": 3, "emphasis": r}
+                for k, r in roles.items()
+            ]
+        ),
+        "radial": RadialChart(
+            spokes, mark=RADIAL_TYPE.SCATTER, emphasis=list(roles.values())
+        ),
+    }
+
+
+def _outlined(ax) -> list:
+    """The axes' filled marker collections outlined in the theme's text color."""
+
+    edge = to_rgba(config["font_general_color"])[:3]
+    return [
+        c
+        for c in _points(ax)
+        if len(c.get_facecolors())
+        and len(c.get_edgecolors())
+        and np.allclose(c.get_edgecolors()[0][:3], edge)
+        and c.get_linewidths()[0] > 0
+    ]
+
+
+class TestHighlightOutline(unittest.TestCase):
+    """A highlighted marker is outlined unless every other mark is muted."""
+
+    def tearDown(self):
+        plt.close("all")
+        config.reset()
+
+    def test_no_outline_beside_muted_marks(self):
+        for name, figure in _pair(EMPHASIS.BACKGROUND).items():
+            with self.subTest(front=name):
+                self.assertEqual(_outlined(figure.axes[0]), [])
+
+    def test_outline_beside_unset_marks(self):
+        for name, figure in _pair(None).items():
+            with self.subTest(front=name):
+                self.assertTrue(_outlined(figure.axes[0]))
+
+    def test_outline_shows_in_a_theme_that_draws_marks_edgeless(self):
+        config.set_theme(THEME.MATERIAL)
+        for name, figure in _pair(None).items():
+            with self.subTest(front=name):
+                self.assertTrue(_outlined(figure.axes[0]))
+
+    def test_unfilled_marker_takes_a_wider_stroke(self):
+        figure = ScatterChart(
+            [POINTS, POINTS],
+            emphasis=[None, EMPHASIS.HIGHLIGHT],
+            style={"plot_scatter_marker": "x"},
+        )
+        plain, highlighted = _points(figure.axes[0])
+        self.assertGreater(highlighted.get_linewidths()[0], plain.get_linewidths()[0])
 
 
 class TestUnfilledMarkers(unittest.TestCase):

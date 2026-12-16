@@ -259,7 +259,7 @@ class TestEmphasis(unittest.TestCase):
         high = figure.axes[0].collections[1].get_facecolors()
         np.testing.assert_allclose(high[:, :3], np.tile(muted, (len(high), 1)))
 
-    def test_muted_records_draw_grey_and_highlighted_keep_the_edge(self):
+    def test_muted_records_draw_grey_and_highlighted_keep_the_normal_edge(self):
         rows = [
             dict(row, emphasis="highlight" if row["t"] >= 30 else "background")
             for row in self.HIGH
@@ -274,7 +274,7 @@ class TestEmphasis(unittest.TestCase):
         muted = tuple(np.round(mcolors.to_rgb(config["muted_color"]), 6))
         self.assertIn(muted, by_face)
         highlighted = [p for face, p in by_face.items() if face != muted]
-        edge = mcolors.to_rgb(config["font_general_color"])
+        edge = mcolors.to_rgb(config["plot_scatter_hue_edge_color"])
         np.testing.assert_allclose(highlighted[0].get_edgecolors()[0][:3], edge)
 
 

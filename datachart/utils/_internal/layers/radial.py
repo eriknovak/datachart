@@ -17,7 +17,6 @@ from .base import (
     BinnedMarksMixin,
     DEFAULT_NUM_BINS,
     EMPHASIS_BACKGROUND,
-    EMPHASIS_HIGHLIGHT,
     Layer,
     LineStyleCycleMixin,
     MarkerCycleMixin,
@@ -268,8 +267,6 @@ class RadialScatterLayer(MarkerCycleMixin, OverprintMixin, RadialLayer):
 
     def _resolve_style(self):
         self.scatter_style = get_scatter_style(self.style)
-        # a highlight edge contrasts in the theme's own text color
-        self.highlight_edge_color = config.get("font_general_color") or "#000000"
 
     def draw(self, ax, ctx):
         y = get_chart_data("y", self.chart)
@@ -281,12 +278,8 @@ class RadialScatterLayer(MarkerCycleMixin, OverprintMixin, RadialLayer):
         if ctx.z_order is not None:
             scatter_style["zorder"] = ctx.z_order
         self._apply_cycle_marker(scatter_style, ctx)
-        self._apply_emphasis(
-            scatter_style, ctx.emphasis, ctx, width_key="linewidths", color_key=None
-        )
-        if ctx.emphasis == EMPHASIS_HIGHLIGHT:
-            scatter_style["edgecolors"] = self.highlight_edge_color
-        else:
+        self._apply_marker_emphasis(scatter_style, ctx.emphasis, ctx, color_key=None)
+        if not ctx.has_cue(ctx.emphasis):
             scatter_style["linewidths"] = _marker_edge_widths(
                 scatter_style.get("linewidths"), scatter_style.get("s")
             )

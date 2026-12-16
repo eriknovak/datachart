@@ -112,6 +112,10 @@ MUTED_WIDTH_SCALE = 0.75
 HIGHLIGHT_WIDTH_SCALE = 1.4
 
 
+# the cue's thinnest outline on a filled mark: some themes draw marks edgeless
+HIGHLIGHT_OUTLINE_WIDTH = 0.7
+
+
 DEFAULT_MUTED_COLOR = "#CFCFCF"
 
 
@@ -169,7 +173,7 @@ def _marker_edge_widths(width, sizes):
     """`width` for markers of area `sizes` the stroke fits, 0 for the rest.
 
     Scalar in, scalar out; per-marker areas give per-marker widths. A highlight
-    edge never passes through here — it is the emphasis cue, not a rim.
+    outline never passes through here — it is the emphasis cue, not a rim.
     """
 
     if not width or sizes is None:
@@ -204,7 +208,23 @@ def _hollow_marker(style: dict) -> dict:
 MARKER_ROLE_ORDER = (None, EMPHASIS_HIGHLIGHT, EMPHASIS_BACKGROUND)
 
 
-def _draw_scatter_marks(scatter, x, y, sizes, style: dict, label, highlighted: bool):
+def _is_stroked_marker(style: dict) -> bool:
+    """Whether a scatter style's marker is all outline: hollow, or unfilled."""
+
+    marker = style.get("marker") or mpl.rcParams["scatter.marker"]
+    return bool(style.get("hollow")) or not MarkerStyle(marker).is_filled()
+
+
+def _highlight_marker_width(style: dict) -> float:
+    """The edge width of a scatter style's marker under the highlight cue."""
+
+    width = float(np.max(style.get("linewidths") or 0))
+    if _is_stroked_marker(style):
+        return max(width, HOLLOW_MARKER_EDGE_WIDTH) * HIGHLIGHT_WIDTH_SCALE
+    return max(width * HIGHLIGHT_WIDTH_SCALE, HIGHLIGHT_OUTLINE_WIDTH)
+
+
+def _draw_scatter_marks(scatter, x, y, sizes, style: dict, label, has_cue: bool):
     """One marker collection; the edge fits its markers unless it is the highlight cue.
 
     An unfilled marker (`"x"`, `"+"`) is all stroke: matplotlib strokes it in
@@ -219,7 +239,7 @@ def _draw_scatter_marks(scatter, x, y, sizes, style: dict, label, highlighted: b
         style.pop("edgecolors", None)
         width = np.max(style.get("linewidths") or 0)
         style["linewidths"] = max(float(width), HOLLOW_MARKER_EDGE_WIDTH)
-    elif not highlighted:
+    elif not has_cue:
         style["linewidths"] = _marker_edge_widths(style.get("linewidths"), sizes)
     return scatter(x, y, s=sizes, label=label, **_hollow_marker(style))
 
@@ -667,6 +687,11 @@ class DrawContext:
     # the panel overprints the layer's fills (ADR 0102)
     overprint: bool = False
 
+    def has_cue(self, role: Optional[str]) -> bool:
+        """Whether a mark with the emphasis `role` draws the highlight cue."""
+
+        return self.highlight_cue and role == EMPHASIS_HIGHLIGHT
+
 
 # ================================================
 # Layers
@@ -817,6 +842,8 @@ class Layer:
         self.vspans = _resolve_ref_spans(chart, "vspans", self.muted_color)
         self.hspans = _resolve_ref_spans(chart, "hspans", self.muted_color)
         self.muted_alpha = DEFAULT_MUTED_ALPHA if muted_alpha is None else muted_alpha
+        # a highlight outline contrasts in the theme's own text color
+        self.highlight_edge_color = config.get("font_general_color") or "#000000"
         # the sketch halo around a series line (ADR 0027); None means off
         self.halo = get_sketch_halo(self.style)
         # the ink stroke on the same series lines (ADR 0048); None means off
@@ -1304,7 +1331,10 @@ class Layer:
         width_key: str = "linewidth",
         color_key: Optional[str] = "color",
     ) -> None:
-        """Apply an emphasis role's color/stroke/alpha/z transform to a style dict."""
+        """Apply an emphasis role's color/stroke/alpha/z transform to a style dict.
+
+        Scatter marks pass through `_apply_marker_emphasis`, whose cue is an outline.
+        """
 
         if role is None:
             return
@@ -1318,6 +1348,21 @@ class Layer:
                 style[width_key] = width * MUTED_WIDTH_SCALE
         elif ctx.highlight_cue and width is not None:
             style[width_key] = width * HIGHLIGHT_WIDTH_SCALE
+
+    def _apply_marker_emphasis(
+        self,
+        style: dict,
+        role: Optional[str],
+        ctx: DrawContext,
+        color_key: Optional[str] = "c",
+    ) -> None:
+        """Apply an emphasis role to a scatter style; the cue is a thin outline."""
+
+        cue_width = _highlight_marker_width(style)
+        self._apply_emphasis(style, role, ctx, "linewidths", color_key)
+        if ctx.has_cue(role):
+            style["edgecolors"] = self.highlight_edge_color
+            style["linewidths"] = cue_width
 
     def mark_roles(self, panel_role: Optional[str]) -> set:
         """The emphasis roles the layer's marks draw in, None for an unset mark."""
