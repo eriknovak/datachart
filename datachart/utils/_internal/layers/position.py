@@ -64,6 +64,7 @@ class DrawPositionLayer(Layer):
     """
 
     takes_color = False
+    has_sibling_marks = False
     position: str = DRAW_POSITION.DEFAULT
 
     @property

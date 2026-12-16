@@ -247,7 +247,7 @@ class BarLayer(LengthFromZeroMixin, BarSlotMixin, OverprintMixin, Layer):
         if ctx.alpha is not None:
             bar_style["alpha"] = ctx.alpha
         _apply_cycle_hatch(bar_style, ctx)
-        self._apply_emphasis(bar_style, ctx.emphasis)
+        self._apply_emphasis(bar_style, ctx.emphasis, ctx)
 
         slot = ctx.bar_slot
         x_offset = 0.0
@@ -279,7 +279,7 @@ class BarLayer(LengthFromZeroMixin, BarSlotMixin, OverprintMixin, Layer):
         self._etch(bars.patches)
         self._overprint(ctx, bars.patches)
         roles = self._record_roles(ctx.emphasis, len(bars))
-        self._apply_patch_emphasis(bars.patches, roles)
+        self._apply_patch_emphasis(bars.patches, roles, ctx)
         self._name_legend_patch(bars, roles)
         # each bar reports its category position (the axis names it) and its
         # own value, never the stack total; a pyramid side draws negative
@@ -938,7 +938,7 @@ class GanttLayer(BarLayer):
         if not self.groups:
             _apply_cycle_hatch(bar_style, ctx)
         colors = [self.task_color(task, ctx.color) for task in self.tasks]
-        self._apply_emphasis(bar_style, ctx.emphasis)
+        self._apply_emphasis(bar_style, ctx.emphasis, ctx)
         if "color" in bar_style:
             colors = [bar_style.pop("color")] * len(self.tasks)
 
@@ -969,11 +969,11 @@ class GanttLayer(BarLayer):
                 patch.sticky_edges.x.clear()
         roles = self._record_roles(ctx.emphasis, len(bars))
         self._task_patches = bars.patches
-        self._draw_progress(ax, rows, height, colors, bar_style, roles)
+        self._draw_progress(ax, rows, height, colors, bar_style, roles, ctx)
         self._draw_summaries(ax, bar_style, ctx)
         self._draw_milestones(ax, rows, colors, bar_style, roles)
         self._etch(bars.patches)
-        self._apply_patch_emphasis(bars.patches, roles)
+        self._apply_patch_emphasis(bars.patches, roles, ctx)
         self._name_legend_patch(bars, roles)
         self.register_hover(bars, self._task_resolver(self.label(ctx)))
 
@@ -1002,7 +1002,7 @@ class GanttLayer(BarLayer):
                 stacked=False,
             )
 
-    def _draw_progress(self, ax, rows, height, colors, bar_style, roles):
+    def _draw_progress(self, ax, rows, height, colors, bar_style, roles, ctx):
         """The inner bars over each task's done fraction."""
 
         indices = [
@@ -1039,7 +1039,7 @@ class GanttLayer(BarLayer):
             patch.set_transform(ax.transData + shift(inset))
             patch.set_clip_path(task.get_path(), task.get_transform() + shift(-inset))
         self._etch(bars.patches)
-        self._apply_patch_emphasis(bars.patches, [roles[i] for i in indices])
+        self._apply_patch_emphasis(bars.patches, [roles[i] for i in indices], ctx)
 
     def _draw_summaries(self, ax, bar_style, ctx) -> None:
         """A bar over each group header, from the group's first start to its last end."""
@@ -1260,7 +1260,7 @@ class HistogramLayer(LengthFromZeroMixin, BinnedMarksMixin, OverprintMixin, Laye
         if ctx.alpha is not None:
             hist_style["alpha"] = ctx.alpha
         _apply_cycle_hatch(hist_style, ctx)
-        self._apply_emphasis(hist_style, ctx.emphasis)
+        self._apply_emphasis(hist_style, ctx.emphasis, ctx)
 
         if ctx.hist_slot is not None:
             # weighted bin centers reproduce the precomputed stack heights

@@ -30,7 +30,14 @@ from .chart_kinds import (
     check_domains,
     splits_datasets,
 )
-from .layers import Layer, Panel, LayerGroup, group_from_chart, layers_per_chart
+from .layers import (
+    Layer,
+    Panel,
+    LayerGroup,
+    group_from_chart,
+    highlight_cue_needed,
+    layers_per_chart,
+)
 from .validate import validate_figure_text
 from ...constants import COLORBAR_LOCATION, FIG_SIZE, ORIENTATION
 
@@ -274,6 +281,7 @@ def render_chart(
         if settings.get("show_legend") and kind.warns_subplot_legend:
             warnings.warn("The `show_legend` flag will be ignored for multi-subplots.")
 
+        highlight_cue = highlight_cue_needed([group_from_chart(layers, settings)])
         hist_bins = None
         if kind.shared_bins:
             hist_bins = LayerGroup(
@@ -312,6 +320,7 @@ def render_chart(
                 chart_type, settings, "subplot", layer.style
             )
             panel_settings["hist_bins_override"] = hist_bins
+            panel_settings["highlight_cue_override"] = highlight_cue
             panel = Panel(
                 [group_from_chart(chart_layers, settings)],
                 panel_settings,
@@ -351,6 +360,7 @@ def render_chart(
             sub_settings["bar_slotting"] = False
             sub_settings["bar_ticks"] = "subplot"
             sub_settings["hist_bins_override"] = hist_bins
+            sub_settings["highlight_cue_override"] = highlight_cue
             sub_settings["title"] = layer.chart.get("subtitle")
             xlabel, ylabel = layer.chart.get("xlabel"), layer.chart.get("ylabel")
             if is_horizontal_bar:

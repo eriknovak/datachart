@@ -433,6 +433,7 @@ def _view_limits(ax: plt.Axes, limits: Optional[dict]) -> dict:
 class HeatmapLayer(Layer):
     ticks_at_axis_ends = False
     kind = "heatmap"
+    has_sibling_marks = False
     overlayable = False
     # the theme keys the cells, values, and borders read
     style_prefix = "plot_heatmap"
@@ -1356,7 +1357,7 @@ class ContourLayer(Layer):
             and ctx.emphasis != EMPHASIS_BACKGROUND
         )
         style = self._merge_color("color", ctx.color, style)
-        self._apply_emphasis(style, ctx.emphasis, width_key="linewidths")
+        self._apply_emphasis(style, ctx.emphasis, ctx, width_key="linewidths")
         color = style.pop("color", None)
         if by_level:
             palette = {"cmap": self.line_cmap, **scaling}
@@ -1517,6 +1518,7 @@ class HexbinLayer(Layer):
     ticks_at_axis_ends = False
 
     kind = "hexbin"
+    has_sibling_marks = False
     surface = True
 
     def _resolve_style(self):

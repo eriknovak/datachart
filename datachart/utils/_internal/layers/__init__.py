@@ -122,5 +122,6 @@ from .panel import (
     determine_axis_assignment,
     grid_label_colors,
     group_from_chart,
+    highlight_cue_needed,
     layers_per_chart,
 )

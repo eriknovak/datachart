@@ -14,6 +14,7 @@ class TextLayer(Layer):
     kind = "text"
     projection = None
     takes_color = False
+    has_sibling_marks = False
 
     def __init__(self, texts):
         super().__init__({"texts": texts}, {})

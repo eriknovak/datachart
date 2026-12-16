@@ -620,6 +620,17 @@ class TileFrame(NamedTuple):
     group: Optional[str] = None
 
 
+def _leaf_roles(records: list, inherited: Optional[str]) -> set:
+    """The roles the leaf tiles draw in; a leaf takes its group's unless it has one."""
+
+    roles = set()
+    for record in records:
+        role = record.get("emphasis") or inherited
+        children = record.get("children")
+        roles |= _leaf_roles(children, role) if children else {role}
+    return roles
+
+
 class TreemapLayer(Layer):
     """One treemap: every record of a chart as tiles and group boxes (ADR 0028).
 
@@ -730,6 +741,9 @@ class TreemapLayer(Layer):
             )
         # tiles and bands never overlap, so one containment pick names one
         self.register_patch_hover(frame.marks)
+
+    def mark_roles(self, panel_role):
+        return _leaf_roles(self.groups, None)
 
     def _draw_record(self, ax, record, box, color, role, level, frame):
         """A record in its box: a group when it carries `children`, else a tile."""
@@ -1565,6 +1579,9 @@ class NetworkLayer(PointLabelMixin, Layer):
         roles = [node.get("emphasis") for node in self.nodes]
         self.muted = [role == EMPHASIS_BACKGROUND for role in roles]
         self.highlighted = [role == EMPHASIS_HIGHLIGHT for role in roles]
+
+    def mark_roles(self, panel_role):
+        return {node.get("emphasis") for node in self.nodes}
 
     def _layout(self) -> np.ndarray:
         if self.layout == NETWORK_LAYOUT.FIXED:

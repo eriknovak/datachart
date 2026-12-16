@@ -837,7 +837,9 @@ class ScatterLayer(
                 if role == EMPHASIS_BACKGROUND
                 else _point_colors(color, picked)
             )
-            self._apply_emphasis(style, role, width_key="linewidths", color_key=None)
+            self._apply_emphasis(
+                style, role, ctx, width_key="linewidths", color_key=None
+            )
             if role == EMPHASIS_HIGHLIGHT:
                 style["edgecolors"] = self.highlight_edge_color
             elif role is None and self.hue_cmap is not None:

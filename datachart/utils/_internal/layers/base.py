@@ -94,7 +94,7 @@ TICK_PARTS = ("ticks", "ticklabels", "tickrotate")
 VALUE_LABEL_SIGNIFICANT_FIGURES = 3
 
 
-# emphasis roles (ADR 0009): background mutes, highlight bolds, None is today
+# emphasis roles (ADR 0009): background mutes, highlight comes to the front
 EMPHASIS_BACKGROUND = EMPHASIS.BACKGROUND
 
 
@@ -108,7 +108,8 @@ EMPHASIS_Z_OFFSET = {EMPHASIS_BACKGROUND: -0.5, EMPHASIS_HIGHLIGHT: 0.5}
 MUTED_WIDTH_SCALE = 0.75
 
 
-HIGHLIGHT_WIDTH_SCALE = 2.0
+# the highlight cue on a stroked mark (ADR 0109)
+HIGHLIGHT_WIDTH_SCALE = 1.4
 
 
 DEFAULT_MUTED_COLOR = "#CFCFCF"
@@ -638,6 +639,8 @@ class DrawContext:
     emphasis: Optional[str] = None
     # the role a composition sets on the layer's figure; beats record roles
     panel_emphasis: Optional[str] = None
+    # highlights take their cue: muting alone does not single them out (ADR 0109)
+    highlight_cue: bool = True
     parallel_stats: Optional[dict] = None
     parallel_axes: bool = True
     transpose: bool = False
@@ -746,6 +749,9 @@ class Layer:
     labels_below_range: bool = False
     # one emphasis role per drawn record, on the layers whose records carry one
     record_roles: list = ()
+    # the layer's marks stand beside a highlight as its siblings; a cell grid,
+    # a backdrop and text do not (ADR 0109)
+    has_sibling_marks: bool = True
     # marker records outrank the layer's own role; bar records yield to it
     record_roles_beat_layer = False
     # the zone of a temporal x column a layer draws as date numbers
@@ -1294,6 +1300,7 @@ class Layer:
         self,
         style: dict,
         role: Optional[str],
+        ctx: DrawContext,
         width_key: str = "linewidth",
         color_key: Optional[str] = "color",
     ) -> None:
@@ -1309,8 +1316,20 @@ class Layer:
                 style[color_key] = self.muted_color
             if width is not None:
                 style[width_key] = width * MUTED_WIDTH_SCALE
-        elif width is not None:
+        elif ctx.highlight_cue and width is not None:
             style[width_key] = width * HIGHLIGHT_WIDTH_SCALE
+
+    def mark_roles(self, panel_role: Optional[str]) -> set:
+        """The emphasis roles the layer's marks draw in, None for an unset mark."""
+
+        if panel_role is not None:
+            return {panel_role}
+        if not self.has_sibling_marks:
+            return set()
+        own = self.emphasis if isinstance(self.emphasis, str) else None
+        if not len(self.record_roles) or (own and not self.record_roles_beat_layer):
+            return {own}
+        return {role or own for role in self.record_roles}
 
     def own_color(self) -> Optional[str]:
         """The color the layer's style sets for its primary mark, if any."""
@@ -1380,12 +1399,12 @@ class Layer:
         if unmuted is not None:
             bars.legend_patch = unmuted
 
-    def _apply_patch_emphasis(self, patches, roles: list) -> None:
+    def _apply_patch_emphasis(self, patches, roles: list, ctx: DrawContext) -> None:
         """Apply per-record roles to drawn patches (ADR 0042).
 
         The patches were drawn in the layer's style; a muted one takes the
-        muted color, alpha, and stroke, a highlighted one the bolder stroke,
-        and both step in z like a whole layer would.
+        muted color, alpha, and stroke, a highlighted one its cue where the
+        panel asks for it, and both step in z like a whole layer would.
         """
 
         for patch, role in zip(patches, roles):
@@ -1396,7 +1415,7 @@ class Layer:
                 patch.set_facecolor(self.muted_color)
                 patch.set_alpha(self.muted_alpha)
                 patch.set_linewidth(patch.get_linewidth() * MUTED_WIDTH_SCALE)
-            else:
+            elif ctx.highlight_cue:
                 patch.set_linewidth(patch.get_linewidth() * HIGHLIGHT_WIDTH_SCALE)
 
 

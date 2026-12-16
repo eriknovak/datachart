@@ -149,6 +149,8 @@ class GroupLayer(CategoryGroupMixin, Layer):
     # the first body that may key the series and the subtitle, for the legend
     legend_body = None
     legend_label = None
+    # each row is one record, which carries its own role
+    has_row_records = False
 
     def warn_without_records(self, name: str) -> None:
         """Warn that the layer was given no records.
@@ -326,6 +328,23 @@ class GroupLayer(CategoryGroupMixin, Layer):
             )
         return list(roles)
 
+    def _row_roles(self, panel_role: Optional[str] = None) -> list:
+        """Each row's role, one record a row: the panel's or chart's, else its own."""
+
+        return [
+            chart_role or record_role
+            for chart_role, record_role in zip(
+                self._group_roles(self.labels(), panel_role), self.record_roles
+            )
+        ]
+
+    def mark_roles(self, panel_role):
+        if panel_role is not None:
+            return {panel_role}
+        if self.has_row_records:
+            return set(self._row_roles())
+        return set(self.label_roles().values())
+
 
 class BoxLayer(GroupLayer):
     kind = "box"
@@ -435,7 +454,7 @@ class BoxLayer(GroupLayer):
             self._clip_to_side(bp, positions)
         label_roles = self.label_roles(ctx.emphasis)
         roles = [label_roles[lbl] for lbl in labels]
-        self._apply_box_emphasis(bp, roles)
+        self._apply_box_emphasis(bp, roles, ctx)
         self.keep_legend_body(bp["boxes"], roles, ctx)
         if self.show_values:
             # the median is the number a reader takes from a box (ADR 0033)
@@ -468,7 +487,7 @@ class BoxLayer(GroupLayer):
                 data = np.asarray(line.get_xdata() if axis == 0 else line.get_ydata())
                 (line.set_xdata if axis == 0 else line.set_ydata)(clip(data, center))
 
-    def _apply_box_emphasis(self, bp: dict, roles: list) -> None:
+    def _apply_box_emphasis(self, bp: dict, roles: list, ctx) -> None:
         """Apply per-label roles; whiskers, caps, medians, and outliers follow the box."""
 
         for i, role in enumerate(roles):
@@ -490,7 +509,7 @@ class BoxLayer(GroupLayer):
                     flier.set_markerfacecolor(self.muted_color)
                     flier.set_markeredgecolor(self.muted_color)
                     flier.set_alpha(self.muted_alpha)
-            else:
+            elif ctx.highlight_cue:
                 box.set_linewidth(box.get_linewidth() * HIGHLIGHT_WIDTH_SCALE)
                 median.set_linewidth(median.get_linewidth() * HIGHLIGHT_WIDTH_SCALE)
 
@@ -640,7 +659,9 @@ class SwarmLayer(UnclippedMarksMixin, PointLabelMixin, PackedMarksMixin, GroupLa
             style = dict(base_style)
             if group_index is not None and self.swarm_style.get("c") is None:
                 style["c"] = self.group_color(group_index, ctx.color)
-            self._apply_emphasis(style, role, width_key="linewidths", color_key="c")
+            self._apply_emphasis(
+                style, role, ctx, width_key="linewidths", color_key="c"
+            )
             if role == EMPHASIS_HIGHLIGHT:
                 style["edgecolors"] = self.highlight_edge_color
             label = NO_LEGEND
@@ -678,6 +699,16 @@ class SwarmLayer(UnclippedMarksMixin, PointLabelMixin, PackedMarksMixin, GroupLa
             self._pending.setdefault(id(ax), []).append((collection, groups, texts))
         interval = ax.dataLim.intervaly if self.is_horizontal else ax.dataLim.intervalx
         interval[:] = (min(interval[0], lo), max(interval[1], hi))
+
+    def mark_roles(self, panel_role):
+        if panel_role is not None:
+            return {panel_role}
+        roles = self.label_roles()
+        return {
+            record.get("emphasis") or roles[label]
+            for label, records in grouped_records(self.chart).items()
+            for record in records
+        }
 
     def _split_by_role(self, labels: list, grouped: dict, ctx: DrawContext) -> dict:
         """Each group's (values, value texts) keyed by (label, role).
@@ -922,6 +953,7 @@ class DumbbellLayer(UnclippedMarksMixin, GroupLayer):
     """
 
     kind = "dumbbell"
+    has_row_records = True
     labels_past_mark = True
 
     def _resolve_style(self):
@@ -1018,12 +1050,7 @@ class DumbbellLayer(UnclippedMarksMixin, GroupLayer):
             return
         index = ctx.category_index
         positions = np.array([index[label] for label in self.labels()], dtype=float)
-        roles = [
-            panel_role or record_role
-            for panel_role, record_role in zip(
-                self._group_roles(self.labels(), ctx.emphasis), self.record_roles
-            )
-        ]
+        roles = self._row_roles(ctx.emphasis)
         style = self.dumbbell_style
         dot_style = {
             k: style[k]
@@ -1052,7 +1079,9 @@ class DumbbellLayer(UnclippedMarksMixin, GroupLayer):
                 continue
             named = self.may_key_role(role, ctx) and not legend_taken
             legend_taken = legend_taken or named
-            self._draw_connectors(ax, positions, members & distinct, line_style, role)
+            self._draw_connectors(
+                ax, positions, members & distinct, line_style, role, ctx
+            )
             # coincident endpoints draw the end dot alone, with both error bars
             endpoints = (
                 (self.starts, self.start_errors, members & distinct, "start_marker"),
@@ -1060,7 +1089,9 @@ class DumbbellLayer(UnclippedMarksMixin, GroupLayer):
             )
             for k, (values, errors, mask, marker_key) in enumerate(endpoints):
                 marks = dict(dot_style, c=colors[k], marker=style.get(marker_key))
-                self._apply_emphasis(marks, role, width_key="linewidths", color_key="c")
+                self._apply_emphasis(
+                    marks, role, ctx, width_key="linewidths", color_key="c"
+                )
                 if role == EMPHASIS_HIGHLIGHT:
                     marks["edgecolors"] = self.highlight_edge_color
                 _draw_error_bars(
@@ -1113,7 +1144,7 @@ class DumbbellLayer(UnclippedMarksMixin, GroupLayer):
 
         radius = np.sqrt(size) / 2
         if self.show_direction:
-            self._draw_arrows(ax, positions, roles, radius)
+            self._draw_arrows(ax, positions, roles, radius, ctx)
         if self.show_values:
             self._label_values(ax, positions, roles, radius)
 
@@ -1122,7 +1153,7 @@ class DumbbellLayer(UnclippedMarksMixin, GroupLayer):
 
         return radius + self.dumbbell_style.get("arrow_gap", 0)
 
-    def _draw_arrows(self, ax, positions, roles, radius: float) -> None:
+    def _draw_arrows(self, ax, positions, roles, radius: float, ctx) -> None:
         """A thin arrow beside each distinct record, from its start to its end.
 
         It runs above a horizontal dumbbell and right of a vertical one.
@@ -1142,7 +1173,7 @@ class DumbbellLayer(UnclippedMarksMixin, GroupLayer):
                 "shrinkA": 0,
                 "shrinkB": 0,
             }
-            self._apply_emphasis(props, role)
+            self._apply_emphasis(props, role, ctx)
             zorder = props.pop("zorder", 0) + style.get("connector_zorder", 0)
             tail, head = (start, position), (end, position)
             if not self.is_horizontal:
@@ -1158,7 +1189,7 @@ class DumbbellLayer(UnclippedMarksMixin, GroupLayer):
                 annotation_clip=False,
             )
 
-    def _draw_connectors(self, ax, positions, mask, line_style, role) -> None:
+    def _draw_connectors(self, ax, positions, mask, line_style, role, ctx) -> None:
         """One line per masked record from its start to its end."""
 
         if not mask.any():
@@ -1174,7 +1205,7 @@ class DumbbellLayer(UnclippedMarksMixin, GroupLayer):
             )
         ]
         style = dict(line_style)
-        self._apply_emphasis(style, role)
+        self._apply_emphasis(style, role, ctx)
         ax.add_collection(LineCollection(segments, **style))
 
     def _label_values(self, ax, positions, roles, radius: float) -> None:
@@ -1469,6 +1500,7 @@ class ForestLayer(UnclippedMarksMixin, GroupLayer):
     """
 
     kind = "forest"
+    has_row_records = True
 
     def _resolve_style(self):
         # the front validated the records, their roles included
@@ -1565,7 +1597,7 @@ class ForestLayer(UnclippedMarksMixin, GroupLayer):
         positions = np.array([index[label] for label in self.labels()], dtype=float)
         drawn = np.isfinite(self.estimates)
         drawn_before = len(ax.collections)
-        roles = self._row_roles(ctx)
+        roles = self._row_roles(ctx.emphasis)
         looks = [self._row_look(r, role, ctx) for r, role in zip(self.records, roles)]
         view = self._value_view(ctx)
         # the first marks that may key the series carry the legend label
@@ -1599,16 +1631,6 @@ class ForestLayer(UnclippedMarksMixin, GroupLayer):
             edges[:] = [first, last]
         interval = ax.dataLim.intervaly if self.is_horizontal else ax.dataLim.intervalx
         interval[:] = (min(interval[0], first), max(interval[1], last))
-
-    def _row_roles(self, ctx: DrawContext) -> list:
-        """Each row's emphasis role: the panel's or chart's, else its record's."""
-
-        return [
-            chart_role or record_role
-            for chart_role, record_role in zip(
-                self._group_roles(self.labels(), ctx.emphasis), self.record_roles
-            )
-        ]
 
     def _row_look(self, record: dict, role: Optional[str], ctx: DrawContext) -> dict:
         """How one row draws: its group's style under its emphasis role."""
@@ -2240,7 +2262,7 @@ class ViolinLayer(GroupLayer):
                 drawn_bodies.append(artists[0])
                 drawn_roles.append(roles[i])
                 artists += self._draw_inner(ax, values, position, width, side)
-                self._apply_violin_emphasis(artists, roles[i])
+                self._apply_violin_emphasis(artists, roles[i], ctx)
                 if self.show_values and roles[i] != EMPHASIS_BACKGROUND:
                     # a half body carries its label at the middle of its half
                     self._label_median(ax, position + side * width / 4, values)
@@ -2367,7 +2389,7 @@ class ViolinLayer(GroupLayer):
 
         return [span(v, style) for v, style in inner_line_marks(self.inner, values)]
 
-    def _apply_violin_emphasis(self, artists: list, role: Optional[str]) -> None:
+    def _apply_violin_emphasis(self, artists: list, role: Optional[str], ctx) -> None:
         if role is None:
             return
         body, marks = artists[0], artists[1:]
@@ -2381,7 +2403,7 @@ class ViolinLayer(GroupLayer):
                 mark.set_markerfacecolor(self.muted_color)
                 mark.set_alpha(self.muted_alpha)
                 mark.set_linewidth(mark.get_linewidth() * MUTED_WIDTH_SCALE)
-        else:
+        elif ctx.highlight_cue:
             body.set_linewidth(body.get_linewidth()[0] * HIGHLIGHT_WIDTH_SCALE)
 
 
@@ -2585,7 +2607,7 @@ class RidgelineLayer(OverprintMixin, GroupLayer):
                     else outline.sticky_edges.y
                 )[:] = [grid[0], grid[-1]]
                 artists.append(("outline", outline))
-            self._apply_ridge_emphasis(artists, roles[label])
+            self._apply_ridge_emphasis(artists, roles[label], ctx)
             datum = self.summary_datum(self.label(ctx), position, values)
             self.register_hover(artists[0][1], lambda _, datum=datum: datum)
 
@@ -2619,12 +2641,12 @@ class RidgelineLayer(OverprintMixin, GroupLayer):
             )
         return lines
 
-    def _apply_ridge_emphasis(self, artists: list, role: Optional[str]) -> None:
+    def _apply_ridge_emphasis(self, artists: list, role: Optional[str], ctx) -> None:
         if role is None:
             return
         for part, artist in artists:
             if role == EMPHASIS_HIGHLIGHT:
-                if part == "outline":
+                if part == "outline" and ctx.highlight_cue:
                     artist.set_linewidth(artist.get_linewidth() * HIGHLIGHT_WIDTH_SCALE)
                 continue
             artist.set_alpha(self.muted_alpha)
