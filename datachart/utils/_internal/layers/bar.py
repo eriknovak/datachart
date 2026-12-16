@@ -1,6 +1,7 @@
 """Bar family layers: bar, gantt, histogram, and KDE."""
 
 from collections import defaultdict
+from dataclasses import replace
 from datetime import date
 import math
 from typing import Callable, List, Optional
@@ -52,6 +53,7 @@ from .base import (
     DEFAULT_ORIENTATION,
     EMPHASIS_BACKGROUND,
     EMPHASIS_Z_OFFSET,
+    HIGHLIGHT_WIDTH_SCALE,
     HistSlot,
     Layer,
     LengthFromZeroMixin,
@@ -71,6 +73,7 @@ from .base import (
     _format_value,
     _interval_texts,
     _is_bar_record,
+    _legend_mark,
     _point_resolver,
     _present_range,
     _reference_color,
@@ -247,7 +250,7 @@ class BarLayer(LengthFromZeroMixin, BarSlotMixin, OverprintMixin, Layer):
         if ctx.alpha is not None:
             bar_style["alpha"] = ctx.alpha
         _apply_cycle_hatch(bar_style, ctx)
-        self._apply_emphasis(bar_style, ctx.emphasis, ctx)
+        self._apply_fill_emphasis(bar_style, ctx.emphasis, ctx)
 
         slot = ctx.bar_slot
         x_offset = 0.0
@@ -516,6 +519,7 @@ class LollipopLayer(UnclippedMarksMixin, BarLayer):
                 label=legend_label if named else NO_LEGEND,
                 # a muted lollipop prints no value, as a muted bar does
                 show_values=self.show_values and role != EMPHASIS_BACKGROUND,
+                width_scale=HIGHLIGHT_WIDTH_SCALE if ctx.has_cue(role) else 1,
             )
             if named:
                 legend_label = None
@@ -531,7 +535,16 @@ class LollipopLayer(UnclippedMarksMixin, BarLayer):
             )
 
     def _draw_lollipops(
-        self, ax, ends, errors, color, face, z: float, label, show_values: bool
+        self,
+        ax,
+        ends,
+        errors,
+        color,
+        face,
+        z: float,
+        label,
+        show_values: bool,
+        width_scale: float,
     ):
         """Draw one stem, dot and optional error bar per (position, value) in `ends`.
 
@@ -539,7 +552,9 @@ class LollipopLayer(UnclippedMarksMixin, BarLayer):
         """
 
         # the stems rise from zero, so the value axis ends there, as bars do
-        style = self.lollipop_style
+        style = dict(self.lollipop_style)
+        for key in ("stem_width", "dot_edge_width"):
+            style[key] *= width_scale
         values = ends[:, 1].copy()
         starts = np.column_stack([ends[:, 0], np.zeros(len(ends))])
         segments = np.stack([starts, ends], axis=1)
@@ -900,23 +915,14 @@ class GanttLayer(BarLayer):
             return None
         handles = []
         for group in self.groups:
-            members = [
-                (role, patch, milestone)
-                for task, role, patch, milestone in zip(
-                    self.tasks, self.record_roles, self._task_patches, self.milestones
-                )
-                if task.get("group") == group
-            ]
-            if all(role == EMPHASIS_BACKGROUND for role, _, _ in members):
+            members = [i for i, t in enumerate(self.tasks) if t.get("group") == group]
+            if all(self.record_roles[i] == EMPHASIS_BACKGROUND for i in members):
                 continue
-            # the group's first unmuted bar, so the key shows its hatch and etch
-            patch = next(
-                (
-                    patch
-                    for role, patch, milestone in members
-                    if role != EMPHASIS_BACKGROUND and not milestone
-                ),
-                None,
+            # an unmuted bar of the group, so the key shows its hatch and etch
+            bars = [i for i in members if not self.milestones[i]]
+            patch = _legend_mark(
+                [self._task_patches[i] for i in bars],
+                [self.record_roles[i] for i in bars],
             )
             handle = Patch(facecolor=self.task_color({"group": group}, None))
             if patch is not None:
@@ -938,7 +944,7 @@ class GanttLayer(BarLayer):
         if not self.groups:
             _apply_cycle_hatch(bar_style, ctx)
         colors = [self.task_color(task, ctx.color) for task in self.tasks]
-        self._apply_emphasis(bar_style, ctx.emphasis, ctx)
+        self._apply_fill_emphasis(bar_style, ctx.emphasis, ctx)
         if "color" in bar_style:
             colors = [bar_style.pop("color")] * len(self.tasks)
 
@@ -969,11 +975,12 @@ class GanttLayer(BarLayer):
                 patch.sticky_edges.x.clear()
         roles = self._record_roles(ctx.emphasis, len(bars))
         self._task_patches = bars.patches
+        # the progress bars inset by the edge their task ends up with
+        self._apply_patch_emphasis(bars.patches, roles, ctx)
         self._draw_progress(ax, rows, height, colors, bar_style, roles, ctx)
         self._draw_summaries(ax, bar_style, ctx)
-        self._draw_milestones(ax, rows, colors, bar_style, roles)
+        self._draw_milestones(ax, rows, colors, bar_style, roles, ctx)
         self._etch(bars.patches)
-        self._apply_patch_emphasis(bars.patches, roles, ctx)
         self._name_legend_patch(bars, roles)
         self.register_hover(bars, self._task_resolver(self.label(ctx)))
 
@@ -1039,7 +1046,10 @@ class GanttLayer(BarLayer):
             patch.set_transform(ax.transData + shift(inset))
             patch.set_clip_path(task.get_path(), task.get_transform() + shift(-inset))
         self._etch(bars.patches)
-        self._apply_patch_emphasis(bars.patches, [roles[i] for i in indices], ctx)
+        # the task bar carries the highlight outline, not the bar inside it
+        self._apply_patch_emphasis(
+            bars.patches, [roles[i] for i in indices], replace(ctx, highlight_cue=False)
+        )
 
     def _draw_summaries(self, ax, bar_style, ctx) -> None:
         """A bar over each group header, from the group's first start to its last end."""
@@ -1067,7 +1077,7 @@ class GanttLayer(BarLayer):
                 label=NO_LEGEND,
             )
 
-    def _draw_milestones(self, ax, rows, colors, bar_style, roles) -> None:
+    def _draw_milestones(self, ax, rows, colors, bar_style, roles, ctx) -> None:
         """A marker at each milestone; under value labels, its date beside it."""
 
         style = self.gantt_style
@@ -1075,6 +1085,9 @@ class GanttLayer(BarLayer):
         for i in np.flatnonzero(self.milestones):
             muted = roles[i] == EMPHASIS_BACKGROUND
             anchor = (self.starts[i], rows[i])
+            edge = dict(bar_style)
+            if ctx.has_cue(roles[i]):
+                self._apply_fill_emphasis(edge, roles[i], ctx)
             (marker,) = ax.plot(
                 [self.starts[i]],
                 [rows[i]],
@@ -1082,8 +1095,8 @@ class GanttLayer(BarLayer):
                 marker=style.get("milestone_marker"),
                 markersize=size,
                 color=self.muted_color if muted else colors[i],
-                markeredgecolor=bar_style.get("edgecolor"),
-                markeredgewidth=bar_style.get("linewidth"),
+                markeredgecolor=edge.get("edgecolor"),
+                markeredgewidth=edge.get("linewidth"),
                 alpha=self.muted_alpha if muted else None,
                 zorder=bar_style.get("zorder", 0) + GANTT_MILESTONE_Z_OFFSET,
                 label=NO_LEGEND,
@@ -1260,7 +1273,11 @@ class HistogramLayer(LengthFromZeroMixin, BinnedMarksMixin, OverprintMixin, Laye
         if ctx.alpha is not None:
             hist_style["alpha"] = ctx.alpha
         _apply_cycle_hatch(hist_style, ctx)
-        self._apply_emphasis(hist_style, ctx.emphasis, ctx)
+        # an unstacked step draws a line, which widens; a fill takes the outline
+        if hist_style.get("histtype") == HISTOGRAM_TYPE.STEP:
+            self._apply_emphasis(hist_style, ctx.emphasis, ctx)
+        else:
+            self._apply_fill_emphasis(hist_style, ctx.emphasis, ctx)
 
         if ctx.hist_slot is not None:
             # weighted bin centers reproduce the precomputed stack heights

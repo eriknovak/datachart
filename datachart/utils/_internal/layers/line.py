@@ -467,7 +467,7 @@ class StackedAreaLayer(LengthFromZeroMixin, EndLabelMixin, OverprintMixin, Layer
         if ctx.z_order is not None:
             fill_style["zorder"] = ctx.z_order
         _apply_cycle_hatch(fill_style, ctx)
-        self._apply_emphasis(fill_style, ctx.emphasis, ctx)
+        self._apply_fill_emphasis(fill_style, ctx.emphasis, ctx)
 
         plot, fill, _ = _oriented(ax, ctx.transpose)
         band = fill(

@@ -84,6 +84,8 @@ from .base import (
     _draw_error_bars,
     _draw_scatter_marks,
     _highlight_marker_width,
+    _highlight_outline_width,
+    _legend_mark,
     _error_columns,
     _error_reach,
     _fill_role,
@@ -215,18 +217,17 @@ class GroupLayer(CategoryGroupMixin, Layer):
         ]
 
     def keep_legend_body(self, bodies: list, roles: list, ctx: DrawContext) -> None:
-        """Remember the first body that may key the subtitle in the legend.
+        """Remember the body that may key the subtitle in the legend.
 
-        An unmuted body, or a muted one of a series muted as a whole whose
+        An unmuted body, or the first of a series muted as a whole whose
         panel passed it a label (ADR 0104).
         """
 
         # a group-colored layer keys its groups instead
         self.legend_label = None if self.color_by_group else self.label(ctx)
-        self.legend_body = next(
-            (b for b, role in zip(bodies, roles) if self.may_key_role(role, ctx)),
-            None,
-        )
+        self.legend_body = _legend_mark(bodies, roles)
+        if self.legend_body is None and bodies and self.may_key_role(roles[0], ctx):
+            self.legend_body = bodies[0]
 
     def body_legend_handles(self) -> Optional[list]:
         """One key named by the subtitle, drawn like the body it stands for."""
@@ -2254,7 +2255,8 @@ class ViolinLayer(GroupLayer):
                 drawn_bodies.append(artists[0])
                 drawn_roles.append(roles[i])
                 artists += self._draw_inner(ax, values, position, width, side)
-                self._apply_violin_emphasis(artists, roles[i], ctx)
+                is_flat = np.ptp(values) == 0
+                self._apply_violin_emphasis(artists, roles[i], ctx, is_flat)
                 if self.show_values and roles[i] != EMPHASIS_BACKGROUND:
                     # a half body carries its label at the middle of its half
                     self._label_median(ax, position + side * width / 4, values)
@@ -2381,7 +2383,9 @@ class ViolinLayer(GroupLayer):
 
         return [span(v, style) for v, style in inner_line_marks(self.inner, values)]
 
-    def _apply_violin_emphasis(self, artists: list, role: Optional[str], ctx) -> None:
+    def _apply_violin_emphasis(
+        self, artists: list, role: Optional[str], ctx, is_flat: bool
+    ) -> None:
         if role is None:
             return
         body, marks = artists[0], artists[1:]
@@ -2395,8 +2399,12 @@ class ViolinLayer(GroupLayer):
                 mark.set_markerfacecolor(self.muted_color)
                 mark.set_alpha(self.muted_alpha)
                 mark.set_linewidth(mark.get_linewidth() * MUTED_WIDTH_SCALE)
-        elif ctx.highlight_cue:
+        elif ctx.highlight_cue and is_flat:
+            # a flat body is a line, so it widens
             body.set_linewidth(body.get_linewidth()[0] * HIGHLIGHT_WIDTH_SCALE)
+        elif ctx.highlight_cue:
+            body.set_edgecolor(self.highlight_edge_color)
+            body.set_linewidth(_highlight_outline_width(body.get_linewidth()[0]))
 
 
 # the points each ridge's density is evaluated on
@@ -2599,7 +2607,7 @@ class RidgelineLayer(OverprintMixin, GroupLayer):
                     else outline.sticky_edges.y
                 )[:] = [grid[0], grid[-1]]
                 artists.append(("outline", outline))
-            self._apply_ridge_emphasis(artists, roles[label], ctx)
+            self._apply_ridge_emphasis(artists, roles[label], ctx, flat)
             datum = self.summary_datum(self.label(ctx), position, values)
             self.register_hover(artists[0][1], lambda _, datum=datum: datum)
 
@@ -2633,20 +2641,39 @@ class RidgelineLayer(OverprintMixin, GroupLayer):
             )
         return lines
 
-    def _apply_ridge_emphasis(self, artists: list, role: Optional[str], ctx) -> None:
+    def _apply_ridge_emphasis(
+        self, artists: list, role: Optional[str], ctx, is_flat: bool
+    ) -> None:
         if role is None:
             return
+        if role == EMPHASIS_HIGHLIGHT:
+            if ctx.highlight_cue:
+                self._cue_ridge(artists, is_flat)
+            return
         for part, artist in artists:
-            if role == EMPHASIS_HIGHLIGHT:
-                if part == "outline" and ctx.highlight_cue:
-                    artist.set_linewidth(artist.get_linewidth() * HIGHLIGHT_WIDTH_SCALE)
-                continue
             artist.set_alpha(self.muted_alpha)
             if part == "fill":
                 artist.set_facecolor(self.muted_color)
             else:
                 artist.set_color(self.muted_color)
                 artist.set_linewidth(artist.get_linewidth() * MUTED_WIDTH_SCALE)
+
+    def _cue_ridge(self, artists: list, is_flat: bool) -> None:
+        """Draw the highlight cue: an outline on a filled ridge, else wider curves."""
+
+        curves = [artist for part, artist in artists if part == "outline"]
+        # a flat row has no area to outline: its lines stand for the ridge
+        if is_flat or not self.fill:
+            for curve in curves:
+                curve.set_linewidth(curve.get_linewidth() * HIGHLIGHT_WIDTH_SCALE)
+        elif curves:
+            for curve in curves:
+                curve.set_color(self.highlight_edge_color)
+                curve.set_linewidth(_highlight_outline_width(curve.get_linewidth()))
+        else:
+            body = dict(artists)["fill"]
+            body.set_edgecolor(self.highlight_edge_color)
+            body.set_linewidth(_highlight_outline_width(None))
 
 
 def dumbbell_units(charts: List[dict], settings: dict, by) -> tuple:
