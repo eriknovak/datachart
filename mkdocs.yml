@@ -21,6 +21,8 @@ hooks:
   - docs/hooks/llmstxt_guard.py
   # notebook kernels read docs/hooks/jupyter_nbconvert_config.py
   - docs/hooks/nbconvert_config.py
+  # moves embedded charts and large inline styles into extracted files (ADR 0110)
+  - docs/hooks/site_size.py
 
 theme:
   name: material
