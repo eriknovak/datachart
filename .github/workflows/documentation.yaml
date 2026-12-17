@@ -41,19 +41,22 @@ jobs:
       - run: |
           git config user.name github-actions[bot]
           git config user.email 41898282+github-actions[bot]@users.noreply.github.com
+      # the deploy commits locally; one push at the end, once the size is checked
       - if: github.event_name == 'push'
-        run: uv run mike deploy --push dev
+        run: uv run mike deploy dev
       - if: github.event_name == 'release'
         run: |
-          uv run mike deploy --push --update-aliases "${GITHUB_REF_NAME#v}" latest
-          uv run mike set-default --push latest
+          uv run mike deploy --update-aliases "${GITHUB_REF_NAME#v}" latest
+          uv run mike set-default latest
       # mike writes only version dirs at the root; GitHub Pages serves 404.html
       # from the root alone, and llms.txt is expected at the site root (ADR 0016)
       - name: Copy latest 404 page and llms files to site root
         run: |
-          git fetch origin gh-pages
-          git checkout gh-pages
+          git worktree add ../pages gh-pages
+          cd ../pages
           cp latest/404.html latest/llms.txt latest/llms-full.txt .
           git add 404.html llms.txt llms-full.txt
           git diff --cached --quiet || git commit -m "Copy latest 404 page and llms files to site root"
-          git push origin gh-pages
+      - name: Check that the whole site fits on GitHub Pages
+        run: uv run python docs/hooks/site_size.py ../pages
+      - run: git push origin gh-pages

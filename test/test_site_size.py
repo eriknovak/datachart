@@ -1,4 +1,4 @@
-"""Tests for the docs build step that shrinks the built site (ADR 0110)."""
+"""Tests for shrinking the built docs site and checking its size (ADR 0110)."""
 
 import base64
 import io
@@ -14,15 +14,17 @@ from PIL import Image
 
 # the docs hooks are scripts, not a package
 HOOK_FILE = Path(__file__).parents[1] / "docs" / "hooks" / "site_size.py"
-shrink_site = runpy.run_path(str(HOOK_FILE))["shrink_site"]
+hook = runpy.run_path(str(HOOK_FILE))
+check_site_size, shrink_site = hook["check_site_size"], hook["shrink_site"]
 
+MEGABYTE = 10**6
 # long enough to be moved out of the page
 LARGE_CSS = ".cell{color:#123456}\n" * 300
 
 
-def png_bytes(seed=0):
+def png_bytes():
     """A PNG of random colours, with colour kept under its transparent pixels."""
-    pixels = np.random.default_rng(seed).integers(0, 256, (12, 9, 4), dtype=np.uint8)
+    pixels = np.random.default_rng(0).integers(0, 256, (12, 9, 4), dtype=np.uint8)
     pixels[:4, :, 3] = 0
     buffer = io.BytesIO()
     Image.fromarray(pixels, "RGBA").save(buffer, "PNG")
@@ -138,6 +140,38 @@ class TestShrinkSite(unittest.TestCase):
 
     def snapshot(self):
         return {p: p.read_bytes() for p in self.site.rglob("*") if p.is_file()}
+
+
+class TestCheckSiteSize(unittest.TestCase):
+    def setUp(self):
+        folder = tempfile.TemporaryDirectory()
+        self.addCleanup(folder.cleanup)
+        self.pages = Path(folder.name)
+
+    def write_version(self, name, megabytes):
+        """A version folder holding one sparse file, which takes no disk space."""
+        folder = self.pages / name / "assets"
+        folder.mkdir(parents=True)
+        with open(folder / "chart.webp", "wb") as file:
+            file.truncate(megabytes * MEGABYTE)
+
+    def test_symlinked_version_counts_as_a_full_copy(self):
+        self.write_version("1.2.0", 300)
+        (self.pages / "latest").symlink_to("1.2.0")
+
+        self.assertEqual(check_site_size(self.pages), 600 * MEGABYTE)
+
+    def test_rejects_a_site_over_the_cap_and_names_each_size(self):
+        self.write_version("1.2.0", 400)
+        self.write_version("dev", 150)
+        (self.pages / "latest").symlink_to("1.2.0")
+
+        with self.assertRaises(ValueError) as caught:
+            check_site_size(self.pages)
+
+        message = str(caught.exception)
+        for part in ("950.0 MB", "1.2.0: 400.0 MB", "latest: 400.0", "dev: 150.0"):
+            self.assertIn(part, message)
 
 
 if __name__ == "__main__":
