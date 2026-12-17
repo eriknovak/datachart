@@ -451,7 +451,7 @@ ContourChart(
 
 ### Emphasis
 
-A chart usually makes one point, and emphasis makes it visible. `emphasis` takes one role per surface, aligned with `data`: `"highlight"` bolds the iso-lines and brings them to the front, `"background"` mutes them into the theme's muted color and drops them from the legend, and `None` leaves them as they are. The roles are also the [EMPHASIS](https://eriknovak.github.io/datachart/dev/references/constants/#datachart.constants.EMPHASIS) constants, and the [Highlighting](https://eriknovak.github.io/datachart/dev/how-to-guides/styling/highlighting/index.md) guide covers emphasis across every chart type. Emphasis bolds and mutes lines, so it applies to iso-lines only: with `fill=True` it raises a `ValueError`. Asking where the herd spends the winter turns the other seasons into context:
+A chart usually makes one point, and emphasis makes it visible. `emphasis` takes one role per surface, aligned with `data`: `"highlight"` brings the iso-lines to the front, slightly wider unless every other surface is muted, `"background"` mutes them into the theme's muted color and drops them from the legend, and `None` leaves them as they are. The roles are also the [EMPHASIS](https://eriknovak.github.io/datachart/dev/references/constants/#datachart.constants.EMPHASIS) constants, and the [Highlighting](https://eriknovak.github.io/datachart/dev/how-to-guides/styling/highlighting/index.md) guide covers emphasis across every chart type. Emphasis widens and mutes lines, so it applies to iso-lines only: with `fill=True` it raises a `ValueError`. Asking where the herd spends the winter turns the other seasons into context:
 
 ```
 from datachart.constants import EMPHASIS
@@ -742,7 +742,7 @@ background = ContourChart(
 thresholds = ContourChart(
     data=wind_chill,
     subtitle="frostbite risk thresholds",
-    # only the three thresholds, bold and labeled
+    # only the three thresholds, in front and labeled
     levels=FROSTBITE,
     emphasis=EMPHASIS.HIGHLIGHT,
     show_labels=True,

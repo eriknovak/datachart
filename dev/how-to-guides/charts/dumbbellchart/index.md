@@ -314,7 +314,7 @@ DumbbellChart(
 
 ### Emphasis
 
-A chart usually makes one point, and emphasis makes it visible. A record can carry its own `"emphasis"` key: `"highlight"` rims the dots in the text color and thickens the connector, `"background"` mutes the dots and the connector in the theme's muted color and drops their labels. The roles are also available as the [EMPHASIS](https://eriknovak.github.io/datachart/dev/references/constants/#datachart.constants.EMPHASIS) constants, and the [Highlighting](https://eriknovak.github.io/datachart/dev/how-to-guides/styling/highlighting/index.md) guide covers emphasis across every chart type and theme. Asking only about Slovenia is a matter of tagging one record and muting the rest:
+A chart usually makes one point, and emphasis makes it visible. A record can carry its own `"emphasis"` key: `"highlight"` rims the dots thinly in the text color, or puts a soft halo around them where the rim would not show, and widens the connector slightly unless every other record is muted, `"background"` mutes the dots and the connector in the theme's muted color and drops their labels. The roles are also available as the [EMPHASIS](https://eriknovak.github.io/datachart/dev/references/constants/#datachart.constants.EMPHASIS) constants, and the [Highlighting](https://eriknovak.github.io/datachart/dev/how-to-guides/styling/highlighting/index.md) guide covers emphasis across every chart type and theme. Asking only about Slovenia is a matter of tagging one record and muting the rest:
 
 ```
 # tag Slovenia, mute the rest
@@ -454,7 +454,7 @@ DumbbellChart(
 ).show()
 ```
 
-When the question is about one of the groups, `emphasis` takes one role per chart, aligned with `data` like `subtitle` and `style`: `"highlight"` bolds a chart, `"background"` mutes it and drops it from the legend, `None` leaves it as it is. Asking about men turns the women's rows into context, and it shows that men in Russia, Switzerland and Norway gained almost twice as many years as women:
+When the question is about one of the groups, `emphasis` takes one role per chart, aligned with `data` like `subtitle` and `style`: `"highlight"` brings a chart to the front, lightly marked unless every other chart is muted, `"background"` mutes it and drops it from the legend, `None` leaves it as it is. Asking about men turns the women's rows into context, and it shows that men in Russia, Switzerland and Norway gained almost twice as many years as women:
 
 ```
 DumbbellChart(

@@ -270,7 +270,7 @@ BumpChart(
 
 ### Emphasis
 
-A bump chart with ten lines usually tells the story of two or three of them. `emphasis` takes one role per series, aligned with `data`: `"highlight"` brings a line to the front, `"background"` mutes it (the theme's muted color at a lower alpha, with a muted end label), and `None` leaves it as it is. The roles are also available as the [EMPHASIS](https://eriknovak.github.io/datachart/dev/references/constants/#datachart.constants.EMPHASIS) constants, and the [Highlighting](https://eriknovak.github.io/datachart/dev/how-to-guides/styling/highlighting/index.md) guide covers emphasis across every chart type and theme. Highlighting the two climbers and the country they passed picks one story out of ten lines.
+A bump chart with ten lines usually tells the story of two or three of them. `emphasis` takes one role per series, aligned with `data`: `"highlight"` brings a line to the front, slightly wider unless every other line is muted, `"background"` mutes it (the theme's muted color at a lower alpha, with a muted end label), and `None` leaves it as it is. The roles are also available as the [EMPHASIS](https://eriknovak.github.io/datachart/dev/references/constants/#datachart.constants.EMPHASIS) constants, and the [Highlighting](https://eriknovak.github.io/datachart/dev/how-to-guides/styling/highlighting/index.md) guide covers emphasis across every chart type and theme. Highlighting the two climbers and the country they passed picks one story out of ten lines.
 
 ```
 from datachart.constants import EMPHASIS

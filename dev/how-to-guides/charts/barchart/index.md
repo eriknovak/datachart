@@ -336,7 +336,7 @@ Grid(
 
 ### Emphasis
 
-A chart usually makes one point, and emphasis makes it visible. A data point can carry its own `"emphasis"` key: `"highlight"` bolds the bar's edges and brings it to the front, `"background"` mutes it (the theme's muted color at a lower alpha), so marking the host nation is a matter of tagging one record and muting the rest. The roles are also available as the [EMPHASIS](https://eriknovak.github.io/datachart/dev/references/constants/#datachart.constants.EMPHASIS) constants, and the [Highlighting](https://eriknovak.github.io/datachart/dev/how-to-guides/styling/highlighting/index.md) guide covers emphasis across every chart type and theme.
+A chart usually makes one point, and emphasis makes it visible. A data point can carry its own `"emphasis"` key: `"highlight"` brings the bar to the front, with a thin outline, or a soft halo where the outline would not show, unless every other bar is muted, `"background"` mutes it (the theme's muted color at a lower alpha), so marking the host nation is a matter of tagging one record and muting the rest. The roles are also available as the [EMPHASIS](https://eriknovak.github.io/datachart/dev/references/constants/#datachart.constants.EMPHASIS) constants, and the [Highlighting](https://eriknovak.github.io/datachart/dev/how-to-guides/styling/highlighting/index.md) guide covers emphasis across every chart type and theme.
 
 ```
 # tag the host nation, mute the rest
@@ -515,7 +515,7 @@ BarChart(
 ).show()
 ```
 
-When the question is about one of the series, `emphasis` takes one role per series, aligned with `data` like `subtitle` and `style`: `"highlight"` bolds a series, `"background"` mutes it and drops it from the legend, `None` leaves it as it is. Asking only about gold turns the silver and bronze bars into context:
+When the question is about one of the series, `emphasis` takes one role per series, aligned with `data` like `subtitle` and `style`: `"highlight"` brings a series to the front, with a thin outline, or a soft halo where the outline would not show, unless every other series is muted, `"background"` mutes it and drops it from the legend, `None` leaves it as it is. Asking only about gold turns the silver and bronze bars into context:
 
 ```
 BarChart(

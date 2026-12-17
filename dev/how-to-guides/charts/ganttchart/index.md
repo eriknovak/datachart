@@ -466,7 +466,7 @@ GanttChart(
 
 ### Emphasis
 
-A schedule makes a point when it shows only the tasks that matter to the question. A task record's own `"emphasis"` key takes a role from [EMPHASIS](https://eriknovak.github.io/datachart/dev/references/constants/#datachart.constants.EMPHASIS): `"highlight"` strokes the bar bolder and brings it to the front, `"background"` mutes it in the theme's muted color; a group whose every task is muted leaves the legend. Tagging the critical path, the chain of tasks with no slack, answers *which delays move the handover?* The [Highlighting](https://eriknovak.github.io/datachart/dev/how-to-guides/styling/highlighting/index.md) guide covers emphasis across every chart type and theme.
+A schedule makes a point when it shows only the tasks that matter to the question. A task record's own `"emphasis"` key takes a role from [EMPHASIS](https://eriknovak.github.io/datachart/dev/references/constants/#datachart.constants.EMPHASIS): `"highlight"` brings the bar to the front, with a thin outline, or a soft halo where the outline would not show, unless every other task is muted, `"background"` mutes it in the theme's muted color; a group whose every task is muted leaves the legend. Tagging the critical path, the chain of tasks with no slack, answers *which delays move the handover?* The [Highlighting](https://eriknovak.github.io/datachart/dev/how-to-guides/styling/highlighting/index.md) guide covers emphasis across every chart type and theme.
 
 ```
 # the critical path highlighted, the rest muted

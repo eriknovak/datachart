@@ -276,7 +276,7 @@ RidgelinePlot(
 
 ### Emphasis
 
-A chart usually makes one point, and emphasis makes it visible. `emphasis` takes one role per row, aligned with the row labels in the order they first appear in the data (here January to December), whatever the `sort`: `"highlight"` bolds a ridge's outline, `"background"` mutes the ridge and its inner marks into the theme's muted color, and `None` leaves it as it is; a single value applies to every row. The roles are also available as the [EMPHASIS](https://eriknovak.github.io/datachart/dev/references/constants/#datachart.constants.EMPHASIS) constants, and the [Highlighting](https://eriknovak.github.io/datachart/dev/how-to-guides/styling/highlighting/index.md) guide covers emphasis across chart types and themes. Muting every month but July points at the warmest month:
+A chart usually makes one point, and emphasis makes it visible. `emphasis` takes one role per row, aligned with the row labels in the order they first appear in the data (here January to December), whatever the `sort`: `"highlight"` outlines a ridge thinly unless every other ridge is muted, `"background"` mutes the ridge and its inner marks into the theme's muted color, and `None` leaves it as it is; a single value applies to every row. The roles are also available as the [EMPHASIS](https://eriknovak.github.io/datachart/dev/references/constants/#datachart.constants.EMPHASIS) constants, and the [Highlighting](https://eriknovak.github.io/datachart/dev/how-to-guides/styling/highlighting/index.md) guide covers emphasis across chart types and themes. Muting every month but July points at the warmest month:
 
 ```
 from datachart.constants import EMPHASIS

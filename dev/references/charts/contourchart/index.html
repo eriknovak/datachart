@@ -4918,8 +4918,9 @@ and notes.</p>
                 <p>The emphasis role(s) for individual line contours, aligned
 like <code>style</code>: "background" mutes a chart (theme muted color,
 lowered alpha, behind the others, no legend entry unless <code>legend</code>
-sets <code>show_muted</code>), "highlight" bolds it and brings it to the
-front, None leaves it unchanged.
+sets <code>show_muted</code>), "highlight" brings it to the front,
+slightly wider unless every other chart is muted, None leaves
+it unchanged.
 Not supported for filled contours: passing a value with
 <code>fill=True</code> raises <code>ValueError</code>.</p>
               </div>

@@ -236,7 +236,7 @@ The three lines leave the same point and the high-dose band has cleared the plac
 
 ### Did every subject follow the mean?
 
-A mean course can hide a split population: half the arm responding fully and half not at all averages to the same line as everyone responding by half. The check is to draw every subject's own course, one line each, and the mean over them. With more than a hundred lines the figure needs a hierarchy, and `emphasis` supplies it: the subject lines take the `"background"` role, drawn thin and muted with no legend entry, and the three arm means take `"highlight"`, drawn bold and in front. The [line chart](https://eriknovak.github.io/datachart/dev/how-to-guides/charts/linechart/index.md) is otherwise the same call as above.
+A mean course can hide a split population: half the arm responding fully and half not at all averages to the same line as everyone responding by half. The check is to draw every subject's own course, one line each, and the mean over them. With more than a hundred lines the figure needs a hierarchy, and `emphasis` supplies it: the subject lines take the `"background"` role, drawn thin and muted with no legend entry, and the three arm means take `"highlight"`, drawn in full color and in front. The [line chart](https://eriknovak.github.io/datachart/dev/how-to-guides/charts/linechart/index.md) is otherwise the same call as above.
 
 ```
 subject_lines = [

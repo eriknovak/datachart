@@ -258,7 +258,7 @@ RaincloudPlot(
 
 ### Emphasis
 
-A chart usually makes one point, and emphasis makes it visible. `emphasis` takes one role per group, aligned with the group labels in the order they first appear (here Adelie, Chinstrap, Gentoo), and applies to the cloud, the rain and the box together: `"highlight"` bolds the edges, `"background"` mutes the group, `None` leaves it as it is, and a single value applies to every group. The roles are the [EMPHASIS](https://eriknovak.github.io/datachart/dev/references/constants/#datachart.constants.EMPHASIS) constants; the [Highlighting](https://eriknovak.github.io/datachart/dev/how-to-guides/styling/highlighting/index.md) guide covers emphasis across chart types and themes. Asking only about Gentoo penguins turns the other two species into context:
+A chart usually makes one point, and emphasis makes it visible. `emphasis` takes one role per group, aligned with the group labels in the order they first appear (here Adelie, Chinstrap, Gentoo), and applies to the cloud, the rain and the box together: `"highlight"` puts a soft halo around the cloud, the rain and the box unless every other group is muted, `"background"` mutes the group, `None` leaves it as it is, and a single value applies to every group. The roles are the [EMPHASIS](https://eriknovak.github.io/datachart/dev/references/constants/#datachart.constants.EMPHASIS) constants; the [Highlighting](https://eriknovak.github.io/datachart/dev/how-to-guides/styling/highlighting/index.md) guide covers emphasis across chart types and themes. Asking only about Gentoo penguins turns the other two species into context:
 
 ```
 from datachart.constants import EMPHASIS

@@ -213,7 +213,7 @@ SwarmPlot(
 
 ### Emphasis
 
-A chart usually makes one point, and emphasis makes it visible. `emphasis` takes one role per group, aligned with the group labels in the order they first appear: `"highlight"` bolds the edges of a group's points, `"background"` mutes them into the theme's muted color, and `None` leaves them as they are; a single value applies to every group. The roles are also available as the [EMPHASIS](https://eriknovak.github.io/datachart/dev/references/constants/#datachart.constants.EMPHASIS) constants, and the [Highlighting](https://eriknovak.github.io/datachart/dev/how-to-guides/styling/highlighting/index.md) guide covers emphasis across every chart type and theme. Highlighting the last era and muting the others asks the question of the chart: are recent presidents older?
+A chart usually makes one point, and emphasis makes it visible. `emphasis` takes one role per group, aligned with the group labels in the order they first appear: `"highlight"` outlines a group's points thinly, or puts a soft halo around them where the outline would not show, unless every other group is muted, `"background"` mutes them into the theme's muted color, and `None` leaves them as they are; a single value applies to every group. The roles are also available as the [EMPHASIS](https://eriknovak.github.io/datachart/dev/references/constants/#datachart.constants.EMPHASIS) constants, and the [Highlighting](https://eriknovak.github.io/datachart/dev/how-to-guides/styling/highlighting/index.md) guide covers emphasis across every chart type and theme. Highlighting the last era and muting the others asks the question of the chart: are recent presidents older?
 
 ```
 from datachart.constants import EMPHASIS

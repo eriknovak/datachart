@@ -309,7 +309,7 @@ ViolinPlot(
 
 ### Emphasis
 
-A chart usually makes one point, and emphasis makes it visible. `emphasis` takes one role per violin, aligned with the groups in the order they first appear in the data (here Adelie, Chinstrap, Gentoo): `"highlight"` bolds the body edge, `"background"` mutes the body and its inner marks, `None` leaves it as it is. A single role applies to every violin. The roles are also available as the [EMPHASIS](https://eriknovak.github.io/datachart/dev/references/constants/#datachart.constants.EMPHASIS) constants, and the [Highlighting](https://eriknovak.github.io/datachart/dev/how-to-guides/styling/highlighting/index.md) guide covers emphasis across every chart type and theme. Adelie and Chinstrap penguins weigh about the same, and muting the Gentoo makes that the point.
+A chart usually makes one point, and emphasis makes it visible. `emphasis` takes one role per violin, aligned with the groups in the order they first appear in the data (here Adelie, Chinstrap, Gentoo): `"highlight"` outlines the body thinly, or puts a soft halo around it where the outline would not show, unless every other violin is muted, `"background"` mutes the body and its inner marks, `None` leaves it as it is. A single role applies to every violin. The roles are also available as the [EMPHASIS](https://eriknovak.github.io/datachart/dev/references/constants/#datachart.constants.EMPHASIS) constants, and the [Highlighting](https://eriknovak.github.io/datachart/dev/how-to-guides/styling/highlighting/index.md) guide covers emphasis across every chart type and theme. Adelie and Chinstrap penguins weigh about the same, and muting the Gentoo makes that the point.
 
 ```
 from datachart.constants import EMPHASIS

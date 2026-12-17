@@ -4695,8 +4695,9 @@ treemap per subplot. A record may carry <code>children</code>, a list of
 records of the same shape, nesting up to four levels deep; a
 group then omits <code>value</code> or carries its children's sum. Any
 record may carry an <code>emphasis</code> role: <code>"background"</code> mutes the
-tile or group, <code>"highlight"</code> strokes its border; the role applies
-to the whole subtree, and a descendant's own role overrides it.</p>
+tile or group, <code>"highlight"</code> outlines it thinly unless every
+other tile is muted; the role applies to the whole subtree, and a
+descendant's own role overrides it.</p>
               </div>
               <p>
                   <span class="doc-param-annotation">
@@ -5449,7 +5450,7 @@ levels, a group value that is not its children's sum), or a record's
             <td><code><span title="datachart.typings.TreemapStyleAttrs.plot_treemap_highlight_edge_width">plot_treemap_highlight_edge_width</span></code></td>
             <td class="doc-attribute-details">
               <div class="doc-md-description">
-                <p>The border width of a highlighted record.</p>
+                <p>The least outline width of a highlighted record; at least 1.4 times its normal border, and not drawn while every other record is muted.</p>
               </div>
               <p>
                   <span class="doc-attribute-annotation">

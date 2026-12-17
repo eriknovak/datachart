@@ -389,7 +389,7 @@ Histogram(
 
 ### Emphasis
 
-When the question is about one of the series, `emphasis` takes one role per series, aligned with `data`: `"highlight"` bolds a series and brings it to the front, `"background"` mutes it and drops it from the legend, `None` leaves it as it is ([EMPHASIS](https://eriknovak.github.io/datachart/dev/references/constants/#datachart.constants.EMPHASIS)). As soon as any series carries a role, the histograms are overlaid rather than stacked, since a muted series stacked under a highlighted one would lift it off the axis. Asking *how do the Gentoo penguins differ* turns the other two species into context. The [Highlighting](https://eriknovak.github.io/datachart/dev/how-to-guides/styling/highlighting/index.md) guide covers emphasis across every chart type and theme.
+When the question is about one of the series, `emphasis` takes one role per series, aligned with `data`: `"highlight"` brings a series to the front, with a thin outline unless every other series is muted, `"background"` mutes it and drops it from the legend, `None` leaves it as it is ([EMPHASIS](https://eriknovak.github.io/datachart/dev/references/constants/#datachart.constants.EMPHASIS)). As soon as any series carries a role, the histograms are overlaid rather than stacked, since a muted series stacked under a highlighted one would lift it off the axis. Asking *how do the Gentoo penguins differ* turns the other two species into context. The [Highlighting](https://eriknovak.github.io/datachart/dev/how-to-guides/styling/highlighting/index.md) guide covers emphasis across every chart type and theme.
 
 ```
 Histogram(

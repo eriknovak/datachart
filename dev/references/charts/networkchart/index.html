@@ -4730,9 +4730,10 @@ list of such dicts drawing one network per subplot. An edge is a
 <code>label</code> (defaults to the id; an empty string draws nothing),
 <code>size</code> above zero, <code>group</code> (a node without one draws in the edge
 color beside grouped nodes), and <code>emphasis</code> role: <code>"background"</code>
-mutes the node, its label, and its edges, <code>"highlight"</code> strokes
-its border. <code>nodes</code> may be omitted; the node set is then read
-from the edges in first-seen order.</p>
+mutes the node, its label, and its edges, <code>"highlight"</code> outlines
+the node thinly, or puts a soft halo around a dark one, unless
+every other node is muted. <code>nodes</code> may be omitted; the node set
+is then read from the edges in first-seen order.</p>
               </div>
               <p>
                   <span class="doc-param-annotation">
@@ -5848,7 +5849,7 @@ role), or <code>plot_network_edge_style</code> is a headed connector look.</p>
             <td><code><span title="datachart.typings.NetworkStyleAttrs.plot_network_highlight_edge_width">plot_network_highlight_edge_width</span></code></td>
             <td class="doc-attribute-details">
               <div class="doc-md-description">
-                <p>The stroke width of a highlighted node.</p>
+                <p>The least outline width of a highlighted node; at least 1.4 times its normal border, and not drawn while every other node is muted or where a dark node takes a halo instead.</p>
               </div>
               <p>
                   <span class="doc-attribute-annotation">

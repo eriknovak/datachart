@@ -289,7 +289,7 @@ RaincloudPlot(
 
 ### Emphasis
 
-A chart usually makes one point, and emphasis makes it visible. `emphasis` takes one role per box, in the order the labels first appear in the data (here Adelie, Chinstrap, Gentoo): `"highlight"` bolds the box edges and the median, `"background"` mutes the box together with its whiskers, caps, median and outliers, and `None` leaves it as it is; a single value applies to every box. The roles are also available as the [EMPHASIS](https://eriknovak.github.io/datachart/dev/references/constants/#datachart.constants.EMPHASIS) constants, and the [Highlighting](https://eriknovak.github.io/datachart/dev/how-to-guides/styling/highlighting/index.md) guide covers emphasis across every chart type and theme. The example puts the heavy Gentoo penguins in front.
+A chart usually makes one point, and emphasis makes it visible. `emphasis` takes one role per box, in the order the labels first appear in the data (here Adelie, Chinstrap, Gentoo): `"highlight"` puts a soft halo around the box unless every other box is muted, `"background"` mutes the box together with its whiskers, caps, median and outliers, and `None` leaves it as it is; a single value applies to every box. The roles are also available as the [EMPHASIS](https://eriknovak.github.io/datachart/dev/references/constants/#datachart.constants.EMPHASIS) constants, and the [Highlighting](https://eriknovak.github.io/datachart/dev/how-to-guides/styling/highlighting/index.md) guide covers emphasis across every chart type and theme. The example puts the heavy Gentoo penguins in front.
 
 ```
 from datachart.constants import EMPHASIS

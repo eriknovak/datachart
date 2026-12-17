@@ -349,7 +349,7 @@ RadialChart(
 ).show()
 ```
 
-When the question is about one of the series, `emphasis` takes one role per series, aligned with `data` like `subtitle` and `style`: `"highlight"` bolds a series and brings it to the front, `"background"` mutes it and drops it from the legend, `None` leaves it as it is. This year is the story; last year becomes the context:
+When the question is about one of the series, `emphasis` takes one role per series, aligned with `data` like `subtitle` and `style`: `"highlight"` brings a series to the front, lightly marked unless every other series is muted, `"background"` mutes it and drops it from the legend, `None` leaves it as it is. This year is the story; last year becomes the context:
 
 ```
 RadialChart(

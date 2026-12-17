@@ -34,7 +34,7 @@ The hidden cell below holds the numbers. `GROWTH` is the yearly GDP growth of fi
 
 ### How did the big economies grow, and when did they shrink?
 
-The first figure of an economic report is growth over time, one line per economy, and the years that matter are the ones below zero. A [line chart](https://eriknovak.github.io/datachart/dev/how-to-guides/charts/linechart/index.md) draws the five series over the same years, an `hlines` mark at zero is the line a contraction crosses, and the two global recessions are `vspans`, shaded bands with a `label` that enters the legend, so the reader sees at once which lines dipped into them and which did not. The world line takes the `"highlight"` role through `emphasis`, drawn bold in front of the others, because it is the one the rest are read against.
+The first figure of an economic report is growth over time, one line per economy, and the years that matter are the ones below zero. A [line chart](https://eriknovak.github.io/datachart/dev/how-to-guides/charts/linechart/index.md) draws the five series over the same years, an `hlines` mark at zero is the line a contraction crosses, and the two global recessions are `vspans`, shaded bands with a `label` that enters the legend, so the reader sees at once which lines dipped into them and which did not. The world line takes the `"highlight"` role through `emphasis`, drawn slightly wider and in front of the others, because it is the one the rest are read against.
 
 ```
 ECONOMIES = list(GROWTH)
@@ -53,7 +53,7 @@ growth_figure = LineChart(
     xlabel="Year",
     ylabel="GDP growth (%)",
     subtitle=ECONOMIES,
-    # the world line bold and in front, the rest at normal weight
+    # the world line slightly wider and in front, the rest at normal weight
     emphasis=[None if economy != "World" else EMPHASIS.HIGHLIGHT for economy in ECONOMIES],
     hlines={"y": 0, "style": ZERO_LINE},
     vspans=RECESSIONS,
@@ -69,7 +69,7 @@ The world line runs between 2 and 5% for four decades and dips below zero only t
 
 ### Which economies are the largest, and how has the order changed?
 
-The size of an economy is a ranking: a report says "the second-largest economy", not its dollar figure. A [bump chart](https://eriknovak.github.io/datachart/dev/how-to-guides/charts/bumpchart/index.md) draws rankings over time: one line per country, its vertical position each benchmark year is its rank by nominal GDP, and a line that climbs is a country overtaking the others. The chart ranks the raw values itself, so the records carry GDP in trillions and `subtitle` names the lines at their ends. Fourteen lines crossing is a tangle, and `emphasis` cuts it: the two lines the section is about take the `"highlight"` role and the rest the `"background"` role, drawn thin and grey, so the two bold lines carry the story and the others are the context they climb through. A series starts when the country's data does, so Russia's line begins in 1990.
+The size of an economy is a ranking: a report says "the second-largest economy", not its dollar figure. A [bump chart](https://eriknovak.github.io/datachart/dev/how-to-guides/charts/bumpchart/index.md) draws rankings over time: one line per country, its vertical position each benchmark year is its rank by nominal GDP, and a line that climbs is a country overtaking the others. The chart ranks the raw values itself, so the records carry GDP in trillions and `subtitle` names the lines at their ends. Fourteen lines crossing is a tangle, and `emphasis` cuts it: the two lines the section is about take the `"highlight"` role and the rest the `"background"` role, drawn thin and grey, so the two colored lines carry the story and the others are the context they climb through. A series starts when the country's data does, so Russia's line begins in 1990.
 
 ```
 COUNTRIES = list(GDP_RANK)
@@ -80,7 +80,7 @@ rank_figure = BumpChart(
     xlabel="Year",
     ylabel="Rank by nominal GDP",
     subtitle=COUNTRIES,
-    # the two climbers bold, everyone else as grey context
+    # the two climbers in color, everyone else as grey context
     emphasis=[
         EMPHASIS.HIGHLIGHT if country in ("China", "India") else EMPHASIS.BACKGROUND
         for country in COUNTRIES

@@ -3,7 +3,7 @@
 When a figure carries many series, the story is usually about one of them: one model run among its competitors, one cohort inside the population, one trend over raw observations. The `emphasis` parameter expresses that relationship directly — per chart, not via global styling:
 
 - `"background"` mutes a series: it takes the active theme's `muted_color` at `muted_alpha`, gets thinner strokes, drops behind the other series, claims no color-cycle slot, and is excluded from the legend unless the legend's `show_muted` asks for it (see [Naming the Muted Series](#naming-the-muted-series)).
-- `"highlight"` bolds a series and brings it to the front of the data layers (never above axes or reference lines). It keeps its theme-assigned color and legend entry.
+- `"highlight"` brings a series to the front of the data layers (never above axes or reference lines). It keeps its theme-assigned color and legend entry. When every other series is muted, the muting alone singles it out and it draws at its normal weight; otherwise it also takes a light cue, a slightly wider line or a thin outline. A box, and a mark whose own color or edge would hide the outline, takes a soft halo in its own color instead, and so do the other highlights of that chart.
 - Leaving it unset (`None`) draws the series exactly as before.
 
 `emphasis` is accepted by `LineChart`, `BarChart`, `ScatterChart`, `Histogram`, `ParallelCoords` (per data row), and `BoxPlot` (per box label), and as a per-figure `"emphasis"` option in `Panel`. Bar records — in `BarChart`, `PyramidChart`, and the `RadialChart` bar visual — also carry their own `"emphasis"` key. Every chart that carries emphasis, plus `Heatmap` and `HexbinChart`, also takes an `emphasis_rule` that fills the roles in from the values — see [Emphasis picked by a rule](#emphasis-picked-by-a-rule). Because muting derives from the theme's `muted_color`/`muted_alpha` attributes, background series harmonize with whatever theme is active. The role strings are also available as constants: `datachart.constants.EMPHASIS.BACKGROUND` and `EMPHASIS.HIGHLIGHT`.
@@ -28,7 +28,7 @@ from datachart.constants import SORT, THEME
 
 ## One Walk Among Many
 
-The `emphasis` list aligns with the charts, like `style` and `subtitle`. Background walks fade into context; the highlighted walk keeps its cycle color and doubles its line width. Only emphasized-or-unset series appear in the legend, unless you ask for the muted ones too (below).
+The `emphasis` list aligns with the charts, like `style` and `subtitle`. Background walks fade into context; the highlighted walk keeps its cycle color and, because `run 3` is not muted, draws slightly wider. Only emphasized-or-unset series appear in the legend, unless you ask for the muted ones too (below).
 
 ```
 def walk(seed, n=60):
@@ -68,7 +68,7 @@ config.reset()
 
 ## A Cohort Inside a Scatter Cloud
 
-A highlighted scatter series keeps its marker size but gains a contrasting edge; the background cloud recedes without disappearing.
+The background cloud recedes without disappearing, and the highlighted cohort keeps its color and marker size. Beside a series that is not muted, its markers would also gain a thin contrasting edge.
 
 ```
 rng = np.random.RandomState(3)
@@ -166,7 +166,7 @@ figure.show()
 
 ## Per-Label Emphasis in a Box Plot
 
-Box charts never overlay, so their `emphasis` aligns with the box **labels** of one call. Whiskers, caps, medians, and outliers mute together with their box; a highlighted box gets bolder edges and a bolder median.
+Box charts never overlay, so their `emphasis` aligns with the box **labels** of one call. Whiskers, caps, medians, and outliers mute together with their box; a highlighted box gets a soft halo here, because box B is not muted.
 
 ```
 rng = np.random.RandomState(9)
@@ -276,7 +276,7 @@ figure.show()
 
 ### Cells and Bins
 
-A heatmap cell fades to the theme's `muted_alpha` when muted, so it still reads on the colormap, and a highlighted cell is outlined; a missing cell never matches. Cells also take explicit roles through an `emphasis` grid aligned with `z`, which wins over the rule. A hexbin's bins exist only once they are drawn, so `HexbinChart` takes the rule alone, read against each bin's count (or its reduced `c` value).
+A heatmap cell fades to the theme's `muted_alpha` when muted, so it still reads on the colormap, and a highlighted cell always keeps a thin outline, because a faded dark cell can look like a light one; a missing cell never matches. Cells also take explicit roles through an `emphasis` grid aligned with `z`, which wins over the rule. A hexbin's bins exist only once they are drawn, so `HexbinChart` takes the rule alone, read against each bin's count (or its reduced `c` value).
 
 ```
 rng = np.random.RandomState(21)
