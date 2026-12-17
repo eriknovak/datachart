@@ -4553,9 +4553,11 @@
 <div class="highlight"><pre><span></span><code><a id="__codelineno-5-1" name="__codelineno-5-1" href="#__codelineno-5-1"></a>mkdocs<span class="w"> </span>serve<span class="w"> </span><span class="o">[</span>-a<span class="w"> </span>localhost:9999<span class="o">]</span>
 </code></pre></div>
 <p>The notebooks execute at build time and their runs are cached by content in <code>.cache/mkdocs-jupyter</code>; after changing the package, delete that directory so the outputs re-render.</p>
+<p>Each build ends by moving the charts and the large inline styles of the pages into extracted files under <code>assets/embedded</code>, which halves the size of the site. The charts become lossless WebP images, so they look the same. The step is <code>docs/hooks/site_size.py</code>.</p>
 <p>When suggesting changes, please refer to the <a href="https://squidfunk.github.io/mkdocs-material/getting-started/">Material for MkDocs</a> documentation.</p>
 <h3 id="deployment">Deployment</h3>
 <p>The documentation is versioned with <code>mike</code> and deployed by GitHub Actions: every push to <code>main</code> publishes the <code>dev</code> version, and every GitHub release publishes its version and moves the <code>latest</code> alias, the site default. Never deploy the site by hand.</p>
+<p>GitHub Pages allows at most 1 GB for all versions together. Before it pushes, the deploy measures the whole site and fails above 900 MB, naming the size of each version.</p>
 
 
 
