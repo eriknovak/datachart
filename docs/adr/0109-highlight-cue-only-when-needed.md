@@ -24,6 +24,17 @@ otherwise.
   and network nodes the floor is the theme's highlight edge width (1 pt in the
   base theme) instead of the fixed width ADRs 0028 and 0029 gave it: a theme
   with dark borders would draw a fixed 1 pt outline no wider than a plain one.
+- **A halo stands in for an outline that would not show.** When the outline's
+  contrast with the mark's fill, or with the edge the mark has anyway, is under
+  2 to 1, the mark keeps its edge and glows instead: a pale band of its own
+  color, 4.5 pt wide. A box always does, as its edge is close to the outline's
+  color in every theme. The halo is one flat tint under every mark of the
+  layer, so crowded halos neither add up nor cover other data.
+- **One chart shows one look.** Once a highlight takes the halo, every highlight
+  of the chart with room for it does, its subplots included, so two highlights
+  never read as two kinds. A raincloud's cloud and rain glow with its box.
+- **Marks that touch keep the outline.** Treemap tiles, histogram bins, stacked
+  bars and areas, and ridges have no free space around them to glow in.
 - **Heatmap cells and hexbin bins always keep the thin outline.** A muted cell
   fades but stays on the colormap, and its color is its value, so a fade
   alone does not say which middling cells were picked.
@@ -37,5 +48,8 @@ otherwise.
   invisible.
 - *A softer stroke and outline everywhere.* Rejected: a chart that mutes its
   context would still carry an outline it does not need.
+- *Heavier strokes, or a ring set off by a gap, where the outline is hidden.*
+  Rejected for the halo: strokes at twice the width bring the old weight back
+  and only enlarge a dark node, and a ring adds a second frame around a box.
 - *The normal style as soon as any mark is muted.* Rejected: a highlight beside
   both muted and unset series would look the same as the unset ones.

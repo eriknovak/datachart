@@ -381,9 +381,9 @@ def Panel(
               this figure. Background layers are muted (theme muted color,
               lowered alpha, behind the others) and left out of the legend
               unless `legend` sets `show_muted`; highlight layers come
-              to the front among the data layers, with a slightly wider line
-              or a thin outline unless every other layer is muted. A nested
-              panel's figures keep their own roles.
+              to the front among the data layers, with a slightly wider
+              line, a thin outline or a soft halo unless every other layer
+              is muted. A nested panel's figures keep their own roles.
         title: Title for the combined chart.
         description: Quieter text under the title, for the measure and
             unit, wrapped to the width the layout gives the plot; it takes

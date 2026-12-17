@@ -36,6 +36,7 @@ from .layers import (
     LayerGroup,
     group_from_chart,
     highlight_cue_needed,
+    share_highlight_look,
     layers_per_chart,
 )
 from .validate import validate_figure_text
@@ -293,6 +294,7 @@ def render_chart(
             and settings.get("orientation") == ORIENTATION.HORIZONTAL
         )
 
+        panels = []
         # one dataset per axes; a raincloud dataset is three layers
         for chart_layers, ax in zip(layers_per_chart(layers), axes):
             layer = chart_layers[0]
@@ -326,6 +328,8 @@ def render_chart(
                 panel_settings,
             )
             panel.render(ax)
+            panels.append(panel)
+        highlight_halo = share_highlight_look(panels)
 
     # global figure labels, less those a single plot carries on its axes
     figure_labels = [
@@ -361,6 +365,7 @@ def render_chart(
             sub_settings["bar_ticks"] = "subplot"
             sub_settings["hist_bins_override"] = hist_bins
             sub_settings["highlight_cue_override"] = highlight_cue
+            sub_settings["highlight_halo_override"] = highlight_halo
             sub_settings["title"] = layer.chart.get("subtitle")
             xlabel, ylabel = layer.chart.get("xlabel"), layer.chart.get("ylabel")
             if is_horizontal_bar:

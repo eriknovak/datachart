@@ -35,7 +35,6 @@ from .base import (
     UnclippedMarksMixin,
     _axis_values,
     _draw_error_bars,
-    _draw_scatter_marks,
     _drawn_numbers,
     _error_columns,
     _error_reach,
@@ -836,7 +835,7 @@ class ScatterLayer(
             )
             if role != EMPHASIS_BACKGROUND and self.hue_cmap is not None:
                 style["edgecolors"] = self.hue_edge_color
-            self._apply_marker_emphasis(style, role, ctx, color_key=None)
+            cue = self._apply_marker_emphasis(style, role, ctx, color_key=None)
             role_sizes = sizes[picked] if np.ndim(sizes) else sizes
             role_errors = _masked_errors(errors, picked)
             _draw_error_bars(
@@ -849,14 +848,14 @@ class ScatterLayer(
                 self.error_style,
                 ctx.transpose,
             )
-            collection = _draw_scatter_marks(
+            collection = self._draw_markers(
                 scatter,
                 x[picked],
                 drawn[picked],
                 role_sizes,
                 style,
                 legend_label if role != EMPHASIS_BACKGROUND else muted_label,
-                ctx.has_cue(role),
+                cue,
             )
             if role != EMPHASIS_BACKGROUND:
                 legend_label = NO_LEGEND

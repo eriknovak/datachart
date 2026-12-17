@@ -82,7 +82,6 @@ from .base import (
     _aligned_roles,
     _annotate_value,
     _draw_error_bars,
-    _draw_scatter_marks,
     _highlight_marker_width,
     _highlight_outline_width,
     _legend_mark,
@@ -510,8 +509,8 @@ class BoxLayer(GroupLayer):
                     flier.set_markeredgecolor(self.muted_color)
                     flier.set_alpha(self.muted_alpha)
             elif ctx.highlight_cue:
-                box.set_linewidth(box.get_linewidth() * HIGHLIGHT_WIDTH_SCALE)
-                median.set_linewidth(median.get_linewidth() * HIGHLIGHT_WIDTH_SCALE)
+                # a box's edge is close to the outline's color in every theme
+                self._add_halos([box])
 
 
 def beeswarm_offsets(
@@ -657,7 +656,7 @@ class SwarmLayer(UnclippedMarksMixin, PointLabelMixin, PackedMarksMixin, GroupLa
             style = dict(base_style)
             if group_index is not None and self.swarm_style.get("c") is None:
                 style["c"] = self.group_color(group_index, ctx.color)
-            self._apply_marker_emphasis(style, role, ctx)
+            cue = self._apply_marker_emphasis(style, role, ctx)
             label = NO_LEGEND
             if self.may_key_role(role, ctx) and not legend_taken:
                 label = self.label(ctx)
@@ -669,9 +668,7 @@ class SwarmLayer(UnclippedMarksMixin, PointLabelMixin, PackedMarksMixin, GroupLa
             values = np.concatenate([v for _, v in groups])
             x, y = (values, centers) if self.is_horizontal else (centers, values)
             sizes = style.pop("s")
-            collection = _draw_scatter_marks(
-                ax.scatter, x, y, sizes, style, label, ctx.has_cue(role)
-            )
+            collection = self._draw_markers(ax.scatter, x, y, sizes, style, label, cue)
             self.register_marks(ax, collection)
             positions = np.concatenate(
                 [np.full(len(v), index[lbl]) for lbl, (_, v) in zip(members, groups)]
@@ -843,6 +840,10 @@ SPLIT_INNER_OFFSET = 0.05
 # the box is centered on the position, the cloud's seam sits past it on the
 # high side, and the rain starts past it on the low side and packs outward
 RAINCLOUD_BOX_WIDTH = 0.1
+
+
+# the halos of the rain and the raised box stay under the cloud, at zorder 2
+RAINCLOUD_HALO_ZORDER = 0.5
 
 
 RAINCLOUD_CLOUD_OFFSET = 0.08
@@ -1079,7 +1080,8 @@ class DumbbellLayer(UnclippedMarksMixin, GroupLayer):
             )
             for k, (values, errors, mask, marker_key) in enumerate(endpoints):
                 marks = dict(dot_style, c=colors[k], marker=style.get(marker_key))
-                self._apply_marker_emphasis(marks, role, ctx)
+                # the two dots of a row take one cue
+                cue = self._apply_marker_emphasis(marks, role, ctx, faces=colors)
                 _draw_error_bars(
                     ax,
                     positions[members],
@@ -1098,14 +1100,14 @@ class DumbbellLayer(UnclippedMarksMixin, GroupLayer):
                 label = names[k] if named else NO_LEGEND
                 # an unnamed or unlisted dot still hovers under its series
                 hover_label = self.label(ctx) if label == NO_LEGEND else label
-                collection = _draw_scatter_marks(
+                collection = self._draw_markers(
                     ax.scatter,
                     x,
                     y,
                     size,
                     marks,
                     label,
-                    ctx.has_cue(role),
+                    cue,
                 )
                 self.register_marks(ax, collection)
                 self.register_hover(
@@ -1638,6 +1640,7 @@ class ForestLayer(UnclippedMarksMixin, GroupLayer):
             "width": style.get("interval_width") or 0,
             "cap_size": style.get("cap_size") or 0,
             "text_alpha": 1.0,
+            "cue": None,
         }
         if role is not None:
             zorder += FOREST_Z_OFFSET[role]
@@ -1649,10 +1652,16 @@ class ForestLayer(UnclippedMarksMixin, GroupLayer):
             if look["edge_color"] is not None:
                 look["edge_color"] = to_rgba(look["edge_color"], alpha)
         elif ctx.has_cue(role):
-            look["edge_color"] = self.highlight_edge_color
-            look["edge_width"] = _highlight_marker_width(
-                {"marker": look["marker"], "linewidths": look["edge_width"]}
+            marker = {"marker": look["marker"], "linewidths": look["edge_width"]}
+            edge = look["edge_color"]
+            # the cue keys a batch of rows, so its color must be hashable
+            edge = None if edge is None else to_rgba(edge)
+            look["cue"] = self._highlight_cue(
+                color, edge, look["edge_width"], ctx, (look["marker"],)
             )
+            if not look["cue"].is_halo:
+                look["edge_color"] = self.highlight_edge_color
+                look["edge_width"] = _highlight_marker_width(marker)
         look.update(
             mark=to_rgba(color, alpha), line=to_rgba(line_color, alpha), zorder=zorder
         )
@@ -1749,9 +1758,10 @@ class ForestLayer(UnclippedMarksMixin, GroupLayer):
         layer names one only.
         """
 
-        # a batch shares one marker and one edge width, as one collection does
-        keys = [(look["marker"], look["edge_width"]) for look in looks]
+        # a batch shares one marker, edge width and cue, as one collection does
+        keys = [(look["marker"], look["edge_width"], look["cue"]) for look in looks]
         for key in dict.fromkeys(k for k, m in zip(keys, members) if m):
+            marker, edge_width, cue = key
             rows = np.array([m and k == key for k, m in zip(keys, members)])
             row_looks = [look for look, row in zip(looks, rows) if row]
             named = self.may_key_role(role, ctx) and not legend_taken
@@ -1759,18 +1769,18 @@ class ForestLayer(UnclippedMarksMixin, GroupLayer):
             label = (self.label(ctx) if named else None) or NO_LEGEND
             marks = {
                 "c": [look["mark"] for look in row_looks],
-                "marker": key[0],
+                "marker": marker,
                 "edgecolors": [look["edge_color"] for look in row_looks],
-                "linewidths": key[1],
+                "linewidths": edge_width,
                 "zorder": row_looks[0]["zorder"],
             }
-            collection = _draw_scatter_marks(
+            collection = self._draw_markers(
                 ax.scatter,
                 *self._xy(self.estimates[rows], positions[rows]),
                 [look["size"] for look in row_looks],
                 marks,
                 label,
-                ctx.has_cue(role),
+                cue,
             )
             self.register_marks(ax, collection)
             self.register_hover(collection, self._hover(np.flatnonzero(rows)))
@@ -2403,7 +2413,7 @@ class ViolinLayer(GroupLayer):
             # a flat body is a line, so it widens
             body.set_linewidth(body.get_linewidth()[0] * HIGHLIGHT_WIDTH_SCALE)
         elif ctx.highlight_cue:
-            self._outline_artist(body)
+            self._cue_artist(body, ctx)
 
 
 # the points each ridge's density is evaluated on
@@ -2422,6 +2432,7 @@ class RidgelineLayer(OverprintMixin, GroupLayer):
 
     kind = "ridge"
     sorts_by_median = True
+    has_room_for_halo = False
 
     def _resolve_style(self):
         super()._resolve_style()
@@ -2744,6 +2755,7 @@ def build_raincloud_layers(chart: dict, settings: dict) -> List[Layer]:
             "spread": RAINCLOUD_RAIN_SPREAD,
             "side": -1,
             "size": RAINCLOUD_RAIN_SIZE,
+            "halo_zorder": RAINCLOUD_HALO_ZORDER,
             "color_by_group": True,
         },
     )
@@ -2757,6 +2769,7 @@ def build_raincloud_layers(chart: dict, settings: dict) -> List[Layer]:
             "color_by_group": True,
             # the box reads over the rain
             "zorder": (rain.swarm_style.get("zorder") or 2) + 1,
+            "halo_zorder": RAINCLOUD_HALO_ZORDER,
         },
     )
     return [cloud, rain, box]

@@ -14,10 +14,12 @@ from matplotlib.colors import to_hex, to_rgba, to_rgba_array
 from datachart.charts import (
     BarChart,
     BoxPlot,
+    ContourChart,
     DumbbellChart,
     ForestChart,
     GanttChart,
     Heatmap,
+    HexbinChart,
     Histogram,
     LineChart,
     ParallelCoords,
@@ -32,7 +34,14 @@ from datachart.charts import (
 from datachart.config import config
 from datachart.constants import BAR_MARK, RADIAL_TYPE, THEME
 from datachart.utils import Grid, Panel
-from datachart.utils._internal.layers import HIGHLIGHT_WIDTH_SCALE
+from datachart.utils._internal.layers import (
+    HIGHLIGHT_HALO_WIDTH,
+    HIGHLIGHT_WIDTH_SCALE,
+    MarkHalo,
+)
+
+# a pixel this far from the ground, in 0-255 steps, shows a color
+TINTED = 20
 
 LINE1 = [{"x": i, "y": i} for i in range(5)]
 LINE2 = [{"x": i, "y": 2 * i} for i in range(5)]
@@ -338,6 +347,32 @@ def _filled_pairs(role) -> dict:
     }
 
 
+class TestCueOverBackdrops(unittest.TestCase):
+    def tearDown(self):
+        config.reset()
+
+    def test_filled_contour_under_muted_points_calls_for_no_cue(self):
+        points = [dict(p, emphasis="background") for p in SCAT1]
+        points[3]["emphasis"] = "highlight"
+        grid = {"z": [[float(i + j) for j in range(8)] for i in range(8)]}
+        for fill, has_cue in ((True, False), (False, True)):
+            with self.subTest(fill=fill):
+                figure = Panel([ContourChart(grid, fill=fill), ScatterChart(points)])
+                marks = figure.axes[0].collections
+                marker = max(marks, key=lambda mark: mark.get_zorder())
+                self.assertEqual(_outlines(marker), has_cue)
+
+    def test_backdrop_given_the_background_role_keeps_the_cue(self):
+        bins = HexbinChart({"x": [0.0, 1.0, 2.0, 2.0], "y": [0.0, 1.0, 2.0, 3.0]})
+        figure = Panel(
+            [
+                {"figure": bins, "emphasis": "background"},
+                {"figure": ScatterChart(SCAT1), "emphasis": "highlight"},
+            ]
+        )
+        self.assertTrue(_outlines(figure.axes[0].collections[-1]))
+
+
 class TestFilledHighlight(unittest.TestCase):
     """A filled highlight is outlined unless every other mark is muted (ADR 0109)."""
 
@@ -509,6 +544,269 @@ class TestMarkerHighlight(unittest.TestCase):
         )
         plain, highlighted = figure.axes[0].collections
         self.assertGreater(highlighted.get_linewidths()[0], plain.get_linewidths()[0])
+
+
+def _has_halo(artist) -> bool:
+    """Whether an artist glows in its own color."""
+
+    halos = [a for a in artist.axes.artists if isinstance(a, MarkHalo)]
+    return any(halo.mark is artist for halo in halos)
+
+
+class TestHighlightHalo(unittest.TestCase):
+    """A highlight whose outline could not be seen glows instead (ADR 0109)."""
+
+    def tearDown(self):
+        config.set_theme(THEME.DEFAULT)
+        plt.close("all")
+
+    @staticmethod
+    def _boxes(role):
+        rows = [{"label": c, "value": float(v)} for c in "AB" for v in range(5)]
+        return BoxPlot(rows, emphasis=[role, "highlight"]).axes[0].patches
+
+    def test_box_glows_at_its_normal_stroke(self):
+        plain, highlighted = self._boxes(None)
+        self.assertFalse(_has_halo(plain))
+        self.assertTrue(_has_halo(highlighted))
+        self.assertEqual(highlighted.get_linewidth(), plain.get_linewidth())
+
+    def test_no_halo_beside_muted_boxes(self):
+        self.assertFalse(_has_halo(self._boxes("background")[1]))
+
+    def test_dark_rim_glows_instead_of_taking_an_outline(self):
+        config.set_theme(THEME.HATCH)
+        marks = _filled_pairs(None)
+        for front in ("bar", "bar records", "violin", "radial bar", "gantt"):
+            with self.subTest(front=front):
+                self.assertFalse(_has_halo(marks[front][0]))
+                self.assertTrue(_has_halo(marks[front][1]))
+
+    def test_marks_that_touch_keep_the_outline(self):
+        config.set_theme(THEME.HATCH)
+        marks = _filled_pairs(None)
+        stacked = BarChart([BAR1, BAR2], emphasis=[None, "highlight"], bar_mode="stack")
+        marks["stacked bar"] = [c.patches[0] for c in stacked.axes[0].containers]
+        for front in ("histogram", "area", "stacked bar"):
+            with self.subTest(front=front):
+                self.assertFalse(_has_halo(marks[front][1]))
+                self.assertTrue(_outlines(marks[front][1]))
+
+    def test_lone_series_in_stack_mode_glows_like_plain_bars(self):
+        records = [dict(BAR1[0], emphasis="highlight"), *BAR1[1:]]
+        config.set_theme(THEME.HATCH)
+        ax = BarChart(records, bar_mode="stack").axes[0]
+        self.assertTrue(_has_halo(ax.patches[0]))
+
+    def test_marker_without_a_face_takes_no_halo(self):
+        rows = [
+            {"label": c, "estimate": x, "low": x - 1, "high": x + 1, "emphasis": role}
+            for c, x, role in (("a", 1, "highlight"), ("b", 2, None))
+        ]
+        config.set_theme(THEME.DARK)
+        ax = ForestChart(rows, style={"plot_forest_marker": "x"}).axes[0]
+        self.assertFalse([a for a in ax.artists if isinstance(a, MarkHalo)])
+
+    def test_two_highlighted_series_take_one_look(self):
+        # the minimal theme draws a dark series beside lighter ones
+        roles = ["highlight", "highlight", None]
+        config.set_theme(THEME.MINIMAL)
+        figures = {
+            "scatter": ScatterChart([SCAT1, SCAT2, SCAT1], emphasis=roles),
+            "bar": BarChart([BAR1, BAR2, BAR1], emphasis=roles),
+            "panel": Panel([ScatterChart([SCAT1, SCAT2, SCAT1], emphasis=roles)]),
+        }
+        for name, figure in figures.items():
+            with self.subTest(front=name):
+                ax = figure.axes[0]
+                marks = [c.patches[0] for c in ax.containers] or ax.collections
+                plain = next(m for m in marks if not _has_halo(m))
+                glowing = [m for m in marks if _has_halo(m)]
+                self.assertEqual(len(glowing), 2)
+                for mark in glowing:
+                    self.assertEqual(
+                        np.max(mark.get_linewidth()), np.max(plain.get_linewidth())
+                    )
+
+    def test_subplots_take_one_look(self):
+        roles = ["highlight", "highlight"]
+        styles = [{"plot_bar_color": color} for color in ("#7C4DFF", "#111111")]
+        figure = BarChart([BAR1, BAR2], emphasis=roles, style=styles, subplots=True)
+        for source in (figure, Grid([[figure]])):
+            with self.subTest(nested=source is not figure):
+                bars = [ax.containers[0].patches[0] for ax in source.axes]
+                self.assertTrue(all(map(_has_halo, bars)))
+
+    def test_later_composition_leaves_an_earlier_one_alone(self):
+        rule = {"above": -1.0}
+        light, dark = ScatterChart(SCAT1), ScatterChart(
+            SCAT2, style={"plot_scatter_color": "#111111"}
+        )
+        first = Panel([light, ScatterChart(SCAT2)], emphasis_rule=rule)
+        Panel([light, dark], emphasis_rule=rule)
+        marks = first.axes[0].collections
+        self.assertFalse(any(map(_has_halo, marks)))
+        self.assertTrue(all(map(_outlines, marks)))
+
+    def test_swapped_bar_without_an_edge_stays_without_one(self):
+        series = [[dict(BAR1[0], emphasis="highlight"), *BAR1[1:]] for _ in range(2)]
+        styles = [
+            {"plot_bar_color": color, "plot_bar_edge_color": "none"}
+            for color in ("#7C4DFF", "#111111")
+        ]
+        ax = BarChart(series, style=styles).axes[0]
+        picked, plain = ax.containers[0].patches[:2]
+        self.assertTrue(_has_halo(picked))
+        self.assertEqual(picked.get_edgecolor(), plain.get_edgecolor())
+
+    def test_swapped_task_keeps_its_progress_flush_with_its_edge(self):
+        tasks = [
+            {
+                "task": c,
+                "start": date(2024, 1, 1),
+                "end": date(2024, 1, 9),
+                "progress": 0.5,
+                "group": c,
+                "emphasis": "highlight",
+            }
+            for c in "ABCDE"
+        ]
+        config.set_theme(THEME.MINIMAL)
+        ax = GanttChart(tasks).axes[0]
+        bars, progress = (c.patches for c in ax.containers[:2])
+        self.assertTrue(all(map(_has_halo, bars)))
+        points = ax.figure.dpi / 72
+        for bar, done in zip(bars, progress):
+            left = [p.get_window_extent().x0 / points for p in (bar, done)]
+            self.assertAlmostEqual(left[1] - left[0], bar.get_linewidth() / 2)
+
+    def test_forest_edge_color_may_be_a_list(self):
+        rows = [
+            {"label": c, "estimate": x, "low": x - 1, "high": x + 1, "emphasis": role}
+            for c, x, role in (("a", 1, "highlight"), ("b", 2, None))
+        ]
+        ax = ForestChart(rows, style={"plot_forest_edge_color": [0, 0, 0]}).axes[0]
+        self.assertTrue(any(map(_has_halo, ax.collections)))
+
+    def test_raincloud_group_takes_one_look(self):
+        rows = [{"label": c, "value": float(v)} for c in "AB" for v in range(8)]
+        ax = RaincloudPlot(rows, emphasis=["highlight", None]).axes[0]
+        self.assertFalse(any(map(_outlines, ax.collections)))
+        self.assertEqual(sum(isinstance(a, MarkHalo) for a in ax.artists), 3)
+
+    def test_halo_survives_the_engraved_fill(self):
+        config.set_theme(THEME.QUILL)
+        for front, marks in _filled_pairs(None).items():
+            if front in ("histogram", "area"):
+                continue
+            with self.subTest(front=front):
+                self.assertTrue(_has_halo(marks[1]))
+
+    def test_dark_markers_glow(self):
+        config.set_theme(THEME.QUILL)
+        for name, figure in _marker_pairs(None).items():
+            with self.subTest(front=name):
+                markers = [c for c in figure.axes[0].collections if _has_halo(c)]
+                self.assertTrue(markers)
+
+    def test_outline_that_shows_takes_no_halo(self):
+        for name, figure in _marker_pairs(None).items():
+            with self.subTest(front=name):
+                self.assertFalse(any(map(_has_halo, figure.axes[0].collections)))
+
+    def test_halo_of_a_small_marker_leaves_no_gap(self):
+        points = [
+            {"x": x, "y": 1, "emphasis": r} for x, r in ((1, "highlight"), (2, None))
+        ]
+        config.set_theme(THEME.HATCH)
+        figure = ScatterChart(
+            points, style={"plot_scatter_size": 2}, figsize=(4, 3), show_grid=False
+        )
+        figure.canvas.draw()
+        ax = figure.axes[0]
+        x, y = ax.transData.transform((1, 1))
+        image = np.asarray(figure.canvas.buffer_rgba()).astype(int)
+        row = image[image.shape[0] - int(y), int(x) : int(x + 5 * figure.dpi / 72), :3]
+        ground = 255 * np.array(to_rgba(ax.get_facecolor())[:3])
+        self.assertTrue((np.abs(row - ground).max(axis=1) > TINTED).all())
+
+    def test_halo_sits_behind_every_other_mark(self):
+        records = [dict(r) for r in BAR1]
+        records[0]["emphasis"] = "highlight"
+        config.set_theme(THEME.HATCH)
+        ax = BarChart(records).axes[0]
+        (halo,) = [a for a in ax.artists if isinstance(a, MarkHalo)]
+        self.assertLess(halo.get_zorder(), min(p.get_zorder() for p in ax.patches))
+
+    def test_halo_is_as_wide_at_every_dpi(self):
+        points = [
+            {"x": x, "y": 1, "emphasis": r} for x, r in ((1, "highlight"), (2, None))
+        ]
+        config.set_theme(THEME.HATCH)
+        figure = ScatterChart(
+            points, figsize=(4, 3), show_grid=False, xmin=0, xmax=3, ymin=0, ymax=2
+        )
+        ax = figure.axes[0]
+        ground = 255 * np.array(to_rgba(ax.get_facecolor())[:3])
+        marker = np.sqrt(ax.collections[0].get_sizes()[0]) / 2
+        for dpi in (72, 144, 300):
+            with self.subTest(dpi=dpi):
+                figure.set_dpi(dpi)
+                figure.canvas.draw()
+                x, y = ax.transData.transform((1, 1))
+                image = np.asarray(figure.canvas.buffer_rgba()).astype(int)
+                row = image[image.shape[0] - int(y), int(x) : int(x) + dpi // 2, :3]
+                tinted = np.nonzero(np.abs(row - ground).max(axis=1) > TINTED)[0]
+                reach = (tinted.max() + 1) * 72 / dpi
+                self.assertAlmostEqual(reach, marker + HIGHLIGHT_HALO_WIDTH, delta=1.5)
+
+    def test_highlighted_bar_without_a_value_draws(self):
+        records = [dict(r, emphasis="highlight") for r in BAR1[:2]] + [dict(BAR1[2])]
+        records[0]["y"] = None
+        config.set_theme(THEME.HATCH)
+        for orientation in ("vertical", "horizontal"):
+            with self.subTest(orientation=orientation):
+                BarChart(records, orientation=orientation).canvas.draw()
+
+    def test_whole_gantt_highlight_judges_the_task_colors(self):
+        tasks = [
+            {"task": "Build", "start": date(2024, 1, 1), "end": date(2024, 1, 9)},
+            {"task": "Ship", "start": date(2024, 1, 10), "end": date(2024, 1, 10)},
+        ]
+        for theme in (THEME.DARK, THEME.HATCH):
+            with self.subTest(theme=theme):
+                config.set_theme(theme)
+                ax = GanttChart(tasks, emphasis="highlight").axes[0]
+                milestone = next(line for line in ax.lines if line.get_marker() == "D")
+                self.assertTrue(_has_halo(ax.patches[0]))
+                self.assertTrue(_has_halo(milestone))
+
+    def test_raincloud_box_halo_stays_under_the_cloud_and_the_rain(self):
+        rows = [{"label": c, "value": float(v)} for c in "AB" for v in range(8)]
+        ax = RaincloudPlot(rows, emphasis=["highlight", None]).axes[0]
+        halos = [a for a in ax.artists if isinstance(a, MarkHalo)]
+        self.assertTrue(halos)
+        lowest = min(c.get_zorder() for c in ax.collections)
+        self.assertLess(max(h.get_zorder() for h in halos), lowest)
+
+    def test_halo_paints_around_the_mark_and_not_over_it(self):
+        def pixels(role):
+            figure = BoxPlot(
+                [{"label": c, "value": float(v)} for c in "AB" for v in range(5)],
+                emphasis=[None, role],
+                figsize=(4, 3),
+            )
+            figure.canvas.draw()
+            box = figure.axes[0].patches[1].get_window_extent()
+            image = np.asarray(figure.canvas.buffer_rgba()).astype(int)
+            row = image.shape[0] - int(box.y0 + 0.25 * box.height)
+            return image[row, int(box.x0) - 4], image[row, int(box.x0) + 6]
+
+        (around, inside), (plain_around, plain_inside) = pixels("highlight"), pixels(
+            None
+        )
+        self.assertGreater(np.abs(around - plain_around).max(), TINTED)
+        np.testing.assert_allclose(inside, plain_inside, atol=3)
 
 
 class TestLegendAndCycle(unittest.TestCase):
