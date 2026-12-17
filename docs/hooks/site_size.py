@@ -1,11 +1,23 @@
-"""Shrinks the built site: embedded charts and large inline stylesheets move
-into files shared by the pages of a version (ADR 0110)."""
+"""Keeps the published docs within the 1 GB limit of GitHub Pages (ADR 0110).
+
+As a MkDocs hook it shrinks each built site: embedded charts and large inline
+styles move into extracted files, each stored once per version. Run as a script
+it fails when the whole published site, all versions together, is too large.
+
+Args:
+    pages_dir: A checkout of the published branch, with every version.
+
+Example:
+    python docs/hooks/site_size.py ../pages
+
+"""
 
 import base64
 import hashlib
 import io
 import os
 import re
+from argparse import ArgumentParser
 from pathlib import Path
 
 from PIL import Image
@@ -16,6 +28,9 @@ LARGE_STYLE_LENGTH = 5000
 EXTRACTED_FOLDER = "assets/embedded"
 # characters of the content hash that name an extracted file
 HASH_LENGTH = 20
+MEGABYTE = 10**6
+# cap for the whole published site; GitHub Pages allows 1 GB
+MAX_SITE_SIZE = 900 * MEGABYTE
 
 EMBEDDED_PNG = re.compile(r"data:image/png;base64,([A-Za-z0-9+/=]+)")
 INLINE_STYLE = re.compile(r"<style([^>]*)>(.*?)</style>", re.DOTALL)
@@ -60,6 +75,16 @@ def _extract_styles(html, folder, link_prefix):
     return INLINE_STYLE.sub(extract, html)
 
 
+def _size(path):
+    if path.is_file():
+        return path.stat().st_size
+    return sum(
+        os.path.getsize(os.path.join(folder, name))
+        for folder, _, names in os.walk(path, followlinks=True)
+        for name in names
+    )
+
+
 def shrink_site(site_dir):
     """Move embedded PNGs and large inline styles of a built site into files.
 
@@ -84,5 +109,53 @@ def shrink_site(site_dir):
             page.write_bytes(shrunk.encode("utf8"))
 
 
+def check_site_size(pages_dir):
+    """Check that the whole published site fits on GitHub Pages.
+
+    A symlink such as `latest` counts as a full copy, because GitHub copies
+    the version it points to when it packs the site.
+
+    Args:
+        pages_dir: The folder holding every published version.
+
+    Returns:
+        The size of the site in bytes.
+
+    Raises:
+        ValueError: If the site is larger than `MAX_SITE_SIZE`.
+
+    """
+
+    sizes = {
+        entry.name: _size(entry)
+        for entry in Path(pages_dir).iterdir()
+        if entry.name != ".git"
+    }
+    total = sum(sizes.values())
+    if total > MAX_SITE_SIZE:
+        largest_first = sorted(sizes.items(), key=lambda item: -item[1])
+        raise ValueError(
+            f"The published site is {total / MEGABYTE:.1f} MB, over the cap of "
+            f"{MAX_SITE_SIZE / MEGABYTE:.0f} MB:\n"
+            + "\n".join(
+                f"  {name}: {size / MEGABYTE:.1f} MB" for name, size in largest_first
+            )
+        )
+    return total
+
+
 def on_post_build(config):
     shrink_site(config.site_dir)
+
+
+def main():
+    parser = ArgumentParser(description="Check the size of the published docs site")
+    parser.add_argument("pages_dir", help="Checkout of the published branch")
+    args = parser.parse_args()
+
+    total = check_site_size(args.pages_dir)
+    print(f"The published site is {total / MEGABYTE:.1f} MB")
+
+
+if __name__ == "__main__":
+    main()
