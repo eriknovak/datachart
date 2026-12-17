@@ -177,6 +177,7 @@ cache's own commitments.
 - [0016](0016-llms-txt-generation.md) — llms.txt is generated at docs build, with hand-written descriptions guarded by the nav
 - [0053](0053-per-chart-reference-pages.md) — The API reference is organized per chart, with clickable signatures
 - [0064](0064-adr-supersession-signal.md) — A superseded ADR says so in its frontmatter; the records are not merged
+- [0110](0110-shrink-built-docs-site.md) — The built docs site is shrunk after each build; the notebooks stay
 
 ## Utilities
 
