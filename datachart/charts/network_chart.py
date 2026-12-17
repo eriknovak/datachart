@@ -94,9 +94,9 @@ def NetworkChart(
             `size` above zero, `group` (a node without one draws in the edge
             color beside grouped nodes), and `emphasis` role: `"background"`
             mutes the node, its label, and its edges, `"highlight"` outlines
-            the node thinly unless every other node is muted. `nodes` may be
-            omitted; the node set is then read from the edges in first-seen
-            order.
+            the node thinly, or puts a soft halo around a dark one, unless
+            every other node is muted. `nodes` may be omitted; the node set
+            is then read from the edges in first-seen order.
         layout: How the nodes are placed: a
             [`NETWORK_LAYOUT`][datachart.constants.NETWORK_LAYOUT] constant (default
             [`NETWORK_LAYOUT.SPRING`][datachart.constants.NETWORK_LAYOUT]); on a

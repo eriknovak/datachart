@@ -938,9 +938,11 @@ _Avoid_: threshold, emphasis filter, highlight rule
 
 **Highlight cue**:
 The light mark of a highlight: a slightly wider stroke, or a thin outline in
-the theme's text color on a filled mark. It draws unless every other mark of
-the chart is muted, as the muting then singles the highlight out; heatmap
-cells and hexbin bins always keep it (ADR 0109).
+the theme's text color on a filled mark. A box, and a mark whose own color or
+edge would hide the outline, takes a halo instead: a soft glow behind it in its
+own color; the other highlights of that chart then take one too. The cue draws
+unless every other mark of the chart is muted, as the muting then singles the
+highlight out; heatmap cells and hexbin bins always keep it (ADR 0109).
 _Avoid_: bold style, highlight style, focus ring
 
 **Muted**:

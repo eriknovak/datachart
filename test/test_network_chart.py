@@ -29,6 +29,7 @@ from datachart.utils._internal.config_helpers import (
 )
 from datachart.utils._internal.layers import (
     HIGHLIGHT_WIDTH_SCALE,
+    MarkHalo,
     circular_layout,
     edge_strengths,
     grouped_layout,
@@ -830,6 +831,7 @@ class TestEncoding(unittest.TestCase):
 
 class TestEmphasis(unittest.TestCase):
     def tearDown(self):
+        config.reset()
         plt.close("all")
 
     def test_background_mutes_the_node_its_label_and_its_edges(self):
@@ -850,14 +852,34 @@ class TestEmphasis(unittest.TestCase):
         self.assertEqual(edges["A->B"].get_alpha(), DEFAULT_THEME["muted_alpha"])
         self.assertNotEqual(to_rgb(edges["B->C"].get_edgecolor()), muted)
 
+    def test_highlight_on_a_dark_node_glows_at_its_normal_rim(self):
+        nodes = [{"id": "A", "emphasis": "highlight"}, {"id": "B"}]
+        ax = NetworkChart({"nodes": nodes, "edges": [edge("A", "B")]}).axes[0]
+        drawn = [c for c in ax.collections if c.get_gid() == "nodes"]
+        (halo,) = [a for a in ax.artists if isinstance(a, MarkHalo)]
+        np.testing.assert_allclose(halo.mark.get_offsets(), drawn[0].get_offsets())
+        self.assertEqual(len(drawn), 2)
+        self.assertEqual(*(c.get_linewidths()[0] for c in drawn))
+
+    def test_highlighted_node_without_a_face_takes_no_halo(self):
+        nodes = [{"id": "A", "emphasis": "highlight"}, {"id": "B"}]
+        data = {"nodes": nodes, "edges": [edge("A", "B")]}
+        ax = NetworkChart(data, style={"plot_network_node_marker": "x"}).axes[0]
+        widths = _nodes(ax).get_linewidths()
+        self.assertFalse([a for a in ax.artists if isinstance(a, MarkHalo)])
+        self.assertGreater(widths[0], widths[1])
+
     def test_highlight_strokes_the_node_only(self):
+        # nodes light enough for the outline to show
+        config.set_theme(THEME.HARBOR)
+        text_color = config.get("font_general_color")
         nodes = [{"id": "A", "emphasis": "highlight"}, {"id": "B"}]
         ax = NetworkChart({"nodes": nodes, "edges": [edge("A", "B")]}).axes[0]
         scatter = _nodes(ax)
         style = get_network_style({})
         edge_colors = [to_rgb(c) for c in scatter.get_edgecolors()]
         widths = list(scatter.get_linewidths())
-        self.assertEqual(edge_colors[0], to_rgb(DEFAULT_THEME["font_general_color"]))
+        self.assertEqual(edge_colors[0], to_rgb(text_color))
         self.assertEqual(edge_colors[1], to_rgb(style["edgecolor"]))
         self.assertAlmostEqual(widths[0], style["linewidth"] * HIGHLIGHT_WIDTH_SCALE)
         self.assertEqual(widths[1], style["linewidth"])
@@ -865,6 +887,7 @@ class TestEmphasis(unittest.TestCase):
         self.assertEqual(tuple(faces[0]), tuple(faces[1]))
 
     def test_highlight_is_never_thinner_than_the_theme_width(self):
+        config.set_theme(THEME.HARBOR)
         nodes = [{"id": "A", "emphasis": "highlight"}, {"id": "B"}]
         data = {"nodes": nodes, "edges": [edge("A", "B")]}
         ax = NetworkChart(data, style={"plot_network_highlight_edge_width": 3}).axes[0]

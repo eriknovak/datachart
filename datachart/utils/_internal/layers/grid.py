@@ -1173,6 +1173,8 @@ class ContourLayer(Layer):
     def _resolve_style(self):
         self.fill = bool(self.settings.get("fill"))
         self.surface = self.fill
+        # filled bands are a backdrop to the marks over them, lines are marks
+        self.has_sibling_marks = not self.fill
         self.show_labels = self.settings.get("show_labels")
         self.show_colorbar = self.settings.get("show_colorbar")
         self.colorbar = get_colorbar_setting(self.chart.get("colorbar"))

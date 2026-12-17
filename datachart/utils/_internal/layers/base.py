@@ -8,14 +8,15 @@ import json
 import math
 from datetime import date, tzinfo
 from dataclasses import dataclass
-from typing import Any, Callable, List, Optional, Union
+from typing import Any, Callable, List, NamedTuple, Optional, Union
 import numpy as np
 import matplotlib.pyplot as plt
 import matplotlib as mpl
 from matplotlib.artist import Artist, allow_rasterization
 from matplotlib.backends.backend_agg import RendererAgg
 from matplotlib.container import BarContainer
-from matplotlib.colors import to_hex, to_rgb, to_rgba
+from matplotlib.colors import to_hex, to_rgb, to_rgba, to_rgba_array
+from matplotlib.lines import Line2D
 from matplotlib.markers import MarkerStyle
 from matplotlib.patches import FancyArrowPatch, Patch, Rectangle
 from matplotlib.path import Path
@@ -44,6 +45,7 @@ from ..validate import (
     validate_span_bounds,
     validate_value_step,
 )
+from ..colors import wcag_contrast
 from ..figures import _plain_value
 from ..config_helpers import (
     resolve_font_family,
@@ -114,6 +116,33 @@ HIGHLIGHT_WIDTH_SCALE = 1.4
 
 # the cue's thinnest outline on a filled mark: some themes draw marks edgeless
 HIGHLIGHT_OUTLINE_WIDTH = 0.7
+
+
+# below this contrast ratio the outline cannot be told from what it borders
+HIGHLIGHT_OUTLINE_MIN_CONTRAST = 2.0
+
+
+# the halo that stands in for such an outline: points past the edge, and alpha
+HIGHLIGHT_HALO_WIDTH = 4.5
+
+
+HIGHLIGHT_HALO_ALPHA = 0.35
+
+
+# a mark closer to the ground than this glows in its edge color, not its fill
+HIGHLIGHT_HALO_MIN_CONTRAST = 1.2
+
+
+# under the layer's muted marks, which draw a full step below its highlights
+HIGHLIGHT_HALO_Z_OFFSET = -1.5
+
+
+# borders nest this many radii apart, so a small mark's halo has no gap; a
+# mark thinner than the smallest radius, in pixels, counts as that size
+HIGHLIGHT_HALO_BORDER_STEP = 3
+
+
+HIGHLIGHT_HALO_MIN_RADIUS = 0.5
 
 
 DEFAULT_MUTED_COLOR = "#CFCFCF"
@@ -244,30 +273,29 @@ def _highlight_outline_width(
     return max((width or 0) * HIGHLIGHT_WIDTH_SCALE, minimum or 0)
 
 
+def _hides_outline(outline, faces, edges, width) -> bool:
+    """Whether marks of these faces and edges leave an `outline` color unseen.
+
+    It is when it blends into a mark's fill, or into the edge the mark has
+    anyway. A color may be None, one color, or one per mark.
+    """
+
+    borders = [faces] + ([edges] if np.max(width or 0) > 0 else [])
+    return any(
+        color[3] > 0
+        and wcag_contrast(outline, color[:3]) < HIGHLIGHT_OUTLINE_MIN_CONTRAST
+        for border in borders
+        if border is not None
+        for color in np.unique(to_rgba_array(border), axis=0)
+    )
+
+
 def _highlight_marker_width(style: dict) -> float:
     """The edge width of a scatter style's marker under the highlight cue."""
 
     if style.get("hollow") or _is_unfilled_marker(style):
         return _marker_stroke_width(style) * HIGHLIGHT_WIDTH_SCALE
     return _highlight_outline_width(float(np.max(style.get("linewidths") or 0)))
-
-
-def _draw_scatter_marks(scatter, x, y, sizes, style: dict, label, has_cue: bool):
-    """One marker collection; the edge fits its markers unless it is the highlight cue.
-
-    An unfilled marker (`"x"`, `"+"`) is all stroke: matplotlib strokes it in
-    the face color, so it keeps the series color and a visible width.
-    """
-
-    style = dict(style)
-    if _is_unfilled_marker(style):
-        style.pop("hollow", None)
-        # matplotlib ignores, with a warning, an edge color on these markers
-        style.pop("edgecolors", None)
-        style["linewidths"] = _marker_stroke_width(style)
-    elif not has_cue:
-        style["linewidths"] = _marker_edge_widths(style.get("linewidths"), sizes)
-    return scatter(x, y, s=sizes, label=label, **_hollow_marker(style))
 
 
 LEGEND_HEADROOM_PAD_PT = 4.0
@@ -645,7 +673,7 @@ class BarSlot:
     width: Optional[float] = None
     bottom: Optional[np.ndarray] = None
     show_yerr: bool = True
-    # per bar, whether it ends its stack; None outside a stack
+    # per bar, whether it ends its stack; None for bars not stacked on others
     outer: Optional[np.ndarray] = None
 
 
@@ -664,6 +692,18 @@ class StackSlot:
 
     bottom: np.ndarray
     top: np.ndarray
+
+
+class HighlightCue(NamedTuple):
+    """How a highlighted mark stands out: a halo, or else the thin outline.
+
+    `edge` is the color and width of the mark's own edge, None where the mark
+    has no room for a halo. A chart that draws a halo gives an outlined mark
+    its edge back, so that every highlight takes one look (ADR 0109).
+    """
+
+    is_halo: bool
+    edge: Optional[tuple] = None
 
 
 @dataclass(frozen=True)
@@ -803,6 +843,8 @@ class Layer:
     # the layer's marks stand beside a highlight as its siblings; a cell grid,
     # a backdrop and text do not (ADR 0109)
     has_sibling_marks: bool = True
+    # a highlight may glow past its edge; marks that touch have no room for it
+    has_room_for_halo: bool = True
     # marker records outrank the layer's own role; bar records yield to it
     record_roles_beat_layer = False
     # the zone of a temporal x column a layer draws as date numbers
@@ -851,6 +893,8 @@ class Layer:
         self._limit_marks = []
         # artist groups the panel overprints, registered by the draw in progress
         self._overprint_marks = []
+        # (mark, edge color, edge width) of the highlights drawn with an outline
+        self._outlined_marks = []
         self.settings = settings
         self.subtitle = chart.get("subtitle", None)
         self.style = chart.get("style", {}) or {}
@@ -1067,6 +1111,12 @@ class Layer:
         """Hand over the marks registered by the last draw and forget them."""
 
         marks, self._limit_marks = self._limit_marks, []
+        return marks
+
+    def take_outlined_marks(self) -> list:
+        """Hand over the highlights the last draw outlined and forget them."""
+
+        marks, self._outlined_marks = self._outlined_marks, []
         return marks
 
     def take_overprint_marks(self) -> list:
@@ -1362,7 +1412,7 @@ class Layer:
         """Apply an emphasis role's color/stroke/alpha/z transform to a style dict.
 
         The cue widens the stroke. Filled marks pass through `_apply_fill_emphasis`
-        and scatter marks through `_apply_marker_emphasis`, whose cue is an outline.
+        and scatter marks through `_apply_marker_emphasis`, for an outline or a halo.
         """
 
         if role is None:
@@ -1379,15 +1429,27 @@ class Layer:
             style[width_key] = width * HIGHLIGHT_WIDTH_SCALE
 
     def _apply_fill_emphasis(
-        self, style: dict, role: Optional[str], ctx: DrawContext
-    ) -> None:
-        """Apply an emphasis role to a filled mark's style; the cue is a thin outline."""
+        self, style: dict, role: Optional[str], ctx: DrawContext, faces=None
+    ) -> Optional[HighlightCue]:
+        """Apply an emphasis role to a filled mark's style.
 
-        width = style.get("linewidth")
+        Returns the cue the caller passes to `_draw_cue` with the drawn marks,
+        None without one. `faces` are the marks' colors, None for the style's.
+        """
+
+        plain = dict(style)
         self._apply_emphasis(style, role, ctx)
-        if ctx.has_cue(role):
+        if not ctx.has_cue(role):
+            return None
+        faces = plain.get("color") if faces is None else faces
+        width = plain.get("linewidth")
+        cue = self._highlight_cue(faces, plain.get("edgecolor"), width, ctx)
+        if not cue.is_halo:
             style["edgecolor"] = self.highlight_edge_color
             style["linewidth"] = _highlight_outline_width(width)
+        elif width is not None:
+            style["linewidth"] = width
+        return cue
 
     def _apply_marker_emphasis(
         self,
@@ -1395,20 +1457,55 @@ class Layer:
         role: Optional[str],
         ctx: DrawContext,
         color_key: Optional[str] = "c",
-    ) -> None:
-        """Apply an emphasis role to a scatter style; the cue is a thin outline."""
+        faces=None,
+    ) -> Optional[HighlightCue]:
+        """Apply an emphasis role to a scatter style.
 
-        cue_width = _highlight_marker_width(style)
+        Returns the cue the caller passes to `_draw_markers`, None without one.
+        `faces` are the markers' colors, None for the style's. A marker
+        without a face widens.
+        """
+
+        plain = dict(style)
         self._apply_emphasis(style, role, ctx, "linewidths", color_key)
-        if ctx.has_cue(role):
+        if not ctx.has_cue(role):
+            return None
+        faces = plain.get("c") if faces is None else faces
+        width = plain.get("linewidths")
+        edges, markers = plain.get("edgecolors"), (plain.get("marker"),)
+        cue = self._highlight_cue(faces, edges, width, ctx, markers)
+        if not cue.is_halo:
             style["edgecolors"] = self.highlight_edge_color
-            style["linewidths"] = cue_width
+            style["linewidths"] = _highlight_marker_width(plain)
+        elif width is not None:
+            style["linewidths"] = width
+        return cue
+
+    def _highlight_cue(
+        self, faces, edges, width, ctx: DrawContext, markers=()
+    ) -> HighlightCue:
+        """The cue of highlighted marks with these faces and edges.
+
+        It is a halo where the outline would not show, on marks with room around
+        them. One of `markers` without a face is all stroke, so it takes none.
+        """
+
+        is_stacked = ctx.bar_slot is not None and ctx.bar_slot.outer is not None
+        has_room = (
+            self.has_room_for_halo
+            and not is_stacked
+            and not any(_is_unfilled_marker({"marker": m}) for m in markers)
+        )
+        if not has_room:
+            return HighlightCue(is_halo=False)
+        return HighlightCue(
+            is_halo=_hides_outline(self.highlight_edge_color, faces, edges, width),
+            edge=(edges, width),
+        )
 
     def mark_roles(self) -> set:
         """The emphasis roles the layer's marks draw in, None for an unset mark."""
 
-        if not self.has_sibling_marks:
-            return set()
         own = self.emphasis if isinstance(self.emphasis, str) else None
         if not len(self.record_roles) or (own and not self.record_roles_beat_layer):
             return {own}
@@ -1493,12 +1590,88 @@ class Layer:
         if unmuted is not None:
             bars.legend_patch = unmuted
 
+    def _draw_markers(
+        self, scatter, x, y, sizes, style: dict, label, cue: Optional[HighlightCue]
+    ):
+        """One marker collection with its highlight cue, if it takes one.
+
+        The edge fits its markers unless it is the highlight outline. An unfilled
+        marker (`"x"`, `"+"`) is all stroke: matplotlib strokes it in the face
+        color, so it keeps the series color and a visible width.
+        """
+
+        style = dict(style)
+        if _is_unfilled_marker(style):
+            style.pop("hollow", None)
+            # matplotlib ignores, with a warning, an edge color on these markers
+            style.pop("edgecolors", None)
+            style["linewidths"] = _marker_stroke_width(style)
+        elif cue is None or cue.is_halo:
+            style["linewidths"] = _marker_edge_widths(style.get("linewidths"), sizes)
+        if cue is not None and cue.edge is not None:
+            # the edge as drawn: fitted to the markers, or a hollow one's stroke
+            color, width = cue.edge
+            edge = {
+                "edgecolors": color,
+                "linewidths": _marker_edge_widths(width, sizes),
+            }
+            edge = _hollow_marker({**style, **edge})
+            color = "face" if edge["edgecolors"] is None else edge["edgecolors"]
+            cue = cue._replace(edge=(color, edge["linewidths"]))
+        collection = scatter(x, y, s=sizes, label=label, **_hollow_marker(style))
+        self._draw_cue([collection], cue)
+        return collection
+
+    def _draw_cue(self, artists, cue: Optional[HighlightCue]) -> None:
+        """Draw the halo of highlighted marks, or note the outline they wear."""
+
+        if cue is None:
+            return
+        if cue.is_halo:
+            self._add_halos(artists)
+        elif cue.edge is not None:
+            # rebound, never appended: a composed copy shares the source's list
+            marks = [(artist, *cue.edge) for artist in artists]
+            self._outlined_marks = self._outlined_marks + marks
+
+    def swap_outline(self, artist, color, width) -> None:
+        """Give an outlined highlight its own edge back, and a halo instead."""
+
+        if isinstance(artist, Line2D):
+            artist.set(markeredgecolor=color, markeredgewidth=width)
+        else:
+            artist.set(edgecolor=color, linewidth=width)
+        self._add_halos([artist])
+
+    def _add_halos(self, artists) -> None:
+        """Put the highlight halo behind each of these drawn marks."""
+
+        # a composed front may ask for one level under all its layers
+        zorder = self.settings.get("halo_zorder")
+        for artist in artists:
+            halo = MarkHalo(artist, self.ground)
+            if zorder is not None:
+                halo.set_zorder(zorder)
+
     def _outline_artist(self, artist) -> None:
-        """Draw the highlight cue on a filled artist: a thin outline."""
+        """Draw the thin highlight outline on a filled artist."""
 
         width = float(np.max(artist.get_linewidth()))
         artist.set_edgecolor(self.highlight_edge_color)
         artist.set_linewidth(_highlight_outline_width(width))
+
+    def _cue_artist(self, artist, ctx: DrawContext) -> None:
+        """Draw the highlight cue on a filled artist: the outline, else the halo."""
+
+        width = float(np.max(artist.get_linewidth()))
+        edge = artist.get_edgecolor()
+        if not np.any(to_rgba_array(edge)[:, 3]):
+            # a clear color set back on the artist would take its alpha and show
+            edge = "none"
+        cue = self._highlight_cue(artist.get_facecolor(), edge, width, ctx)
+        if not cue.is_halo:
+            self._outline_artist(artist)
+        self._draw_cue([artist], cue)
 
     def _apply_patch_emphasis(self, patches, roles: list, ctx: DrawContext) -> None:
         """Apply per-record roles to drawn patches (ADR 0042).
@@ -1517,7 +1690,7 @@ class Layer:
                 patch.set_alpha(self.muted_alpha)
                 patch.set_linewidth(patch.get_linewidth() * MUTED_WIDTH_SCALE)
             elif ctx.highlight_cue:
-                self._outline_artist(patch)
+                self._cue_artist(patch, ctx)
 
 
 def _is_bar_record(record, y_key: str) -> bool:
@@ -2159,6 +2332,85 @@ class _TextHalo(patheffects.withStroke):
     def draw_path(self, renderer, gc, tpath, affine, rgbFace=None):
         gc.set_sketch_params(None)
         super().draw_path(renderer, gc, tpath, affine, rgbFace)
+
+
+class _Glow(patheffects.AbstractPathEffect):
+    """A wide pale border around a path, in the path's own color."""
+
+    def __init__(self, ground: np.ndarray):
+        super().__init__()
+        self.ground = ground
+
+    def draw_path(self, renderer, gc, tpath, affine, rgbFace=None):
+        box = tpath.get_extents(affine)
+        # a mark without a value has no place to glow
+        if not np.isfinite(box.extents).all():
+            return
+
+        color = gc.get_rgb()[:3]
+        # a hollow or ground-colored mark shows by its edge alone
+        if rgbFace is not None and (len(rgbFace) < 4 or rgbFace[3] > 0):
+            if wcag_contrast(rgbFace[:3], self.ground) >= HIGHLIGHT_HALO_MIN_CONTRAST:
+                color = rgbFace[:3]
+        tint = _opaque_rgb((*color, HIGHLIGHT_HALO_ALPHA), self.ground)
+        width = gc.get_linewidth() + 2 * HIGHLIGHT_HALO_WIDTH
+        # a border much wider than its path is a ring, so narrower ones fill it
+        radius = max(min(box.width, box.height) / 2, HIGHLIGHT_HALO_MIN_RADIUS)
+        step = HIGHLIGHT_HALO_BORDER_STEP * radius
+        strokes = int(np.ceil(renderer.points_to_pixels(width) / step))
+        for share in np.arange(1, strokes + 1) / strokes:
+            with _derived_gc(
+                renderer,
+                gc,
+                linewidth=share * width,
+                joinstyle="round",
+                dashes=(0, None),
+            ) as border:
+                border.set_alpha(1.0)
+                border.set_foreground((*tint, 1.0), isRGBA=True)
+                renderer.draw_path(border, tpath, affine, (*tint, 1.0))
+
+
+class _Knockout(patheffects.AbstractPathEffect):
+    """The path filled in the ground color, so a see-through mark keeps its own."""
+
+    def __init__(self, ground: np.ndarray):
+        super().__init__()
+        self.ground = ground
+
+    def draw_path(self, renderer, gc, tpath, affine, rgbFace=None):
+        with _derived_gc(renderer, gc, linewidth=0.0) as fill:
+            fill.set_alpha(1.0)
+            renderer.draw_path(fill, tpath, affine, (*self.ground, 1.0))
+
+
+class MarkHalo(Artist):
+    """The glow behind one highlighted patch, collection or marker line (ADR 0109).
+
+    It reads the mark's shape when it draws, so it follows a mark the panel
+    moves later. It sits under every mark of the layer in one flat tint, so
+    halos of crowded marks neither add up nor cover other data.
+    """
+
+    def __init__(self, mark: Artist, ground: str):
+        super().__init__()
+        self.mark = mark
+        ground = np.asarray(to_rgb(ground))
+        self._effects = [_Glow(ground), _Knockout(ground)]
+        self.set_zorder(mark.get_zorder() + HIGHLIGHT_HALO_Z_OFFSET)
+        self.set_in_layout(False)
+        mark.axes.add_artist(self)
+
+    def draw(self, renderer) -> None:
+        if not (self.get_visible() and self.mark.get_visible()):
+            return
+        effects = self.mark.get_path_effects()
+        self.mark.set_path_effects(self._effects)
+        try:
+            # an overprinted mark has its own draw taken over
+            type(self.mark).draw(self.mark, renderer)
+        finally:
+            self.mark.set_path_effects(effects)
 
 
 def _halo_effects(width, ground: Optional[str] = None) -> list:

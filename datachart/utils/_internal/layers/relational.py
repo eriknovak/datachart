@@ -647,6 +647,7 @@ class TreemapLayer(Layer):
 
     kind = "treemap"
     bare = True
+    has_room_for_halo = False
 
     def __init__(self, chart: dict, settings: dict):
         self.records = chart["data"]["data"]
@@ -1788,20 +1789,32 @@ class NetworkLayer(PointLabelMixin, Layer):
             max(width, HOLLOW_MARKER_EDGE_WIDTH) if hollow else width
             for width, (_, hollow) in zip(rim_widths, self.node_markers)
         ]
+        # every highlighted node takes one cue, whatever its group's color
+        picked = [k for k, h in enumerate(has_cue) if h]
+        has_halo = (
+            bool(picked)
+            and self._highlight_cue(
+                [face[k] for k in picked],
+                style["edgecolor"],
+                max(rim_widths[k] for k in picked),
+                ctx,
+                [self.node_markers[k][0] for k in picked],
+            ).is_halo
+        )
+        halos = [h and has_halo for h in has_cue]
+        is_outlined = [h and not has_halo for h in has_cue]
         edges = [
-            self.highlight_edge_color if h else style["edgecolor"] for h in has_cue
+            self.highlight_edge_color if h else style["edgecolor"] for h in is_outlined
         ]
         widths = [
             _highlight_outline_width(w, style["highlight_linewidth"]) if h else w
-            for h, w in zip(has_cue, rim_widths)
+            for h, w in zip(is_outlined, rim_widths)
         ]
-        # one scatter per marker: a scatter draws a single shape
-        for marker, hollow in dict.fromkeys(self.node_markers):
-            ks = [
-                k
-                for k, entry in enumerate(self.node_markers)
-                if entry == (marker, hollow)
-            ]
+        # one scatter per marker, and per halo: both cover a whole scatter
+        batches = [(*entry, halo) for entry, halo in zip(self.node_markers, halos)]
+        for batch in dict.fromkeys(batches):
+            marker, hollow, halo = batch
+            ks = [k for k, entry in enumerate(batches) if entry == batch]
             look = {
                 "c": [face[k] for k in ks],
                 "alpha": [alpha[k] for k in ks],
@@ -1815,7 +1828,7 @@ class NetworkLayer(PointLabelMixin, Layer):
                 look = {
                     "facecolors": [to_rgba(self.ground, alpha[k]) for k in ks],
                     "edgecolors": [
-                        to_rgba(edges[k] if has_cue[k] else face[k], alpha[k])
+                        to_rgba(edges[k] if is_outlined[k] else face[k], alpha[k])
                         for k in ks
                     ],
                     "linewidths": [widths[k] for k in ks],
@@ -1829,6 +1842,8 @@ class NetworkLayer(PointLabelMixin, Layer):
                 gid="nodes",
                 **look,
             )
+            if halo:
+                self._add_halos([points])
             self.register_hover(points, lambda i, ks=ks: self.node_datums[ks[i]])
 
         written = set()

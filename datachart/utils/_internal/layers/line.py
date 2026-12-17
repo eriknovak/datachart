@@ -429,6 +429,7 @@ class StackedAreaLayer(LengthFromZeroMixin, EndLabelMixin, OverprintMixin, Layer
 
     kind = "stackedarea"
     color_style = "fill_style"
+    has_room_for_halo = False
     surface = True
     # the stack fills its frame: both axes end on the data, not on a tick
     ticks_at_axis_ends = False

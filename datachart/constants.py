@@ -2217,8 +2217,10 @@ class EMPHASIS(Domain):
             `"background"`.
         HIGHLIGHT (str): Bring a series to the front of the data layers; it
             keeps its color and legend entry. Unless every other series is
-            muted, it also takes a slightly wider line or a thin outline.
-            Equals to `"highlight"`.
+            muted, it also takes a slightly wider line or a thin outline;
+            a box, and a mark too close to the outline's color for it to
+            show, takes a soft halo in its own color instead, and so do the
+            chart's other highlights. Equals to `"highlight"`.
 
     """
 

@@ -170,7 +170,8 @@ def SwarmPlot(
         subtitle: The subtitle(s) for individual charts. Used as legend labels.
         emphasis: The emphasis role(s), aligned with the group labels of one
             call (a single value applies to every group): "background" mutes
-            a group's points, "highlight" outlines them thinly unless every
+            a group's points, "highlight" outlines them thinly, or puts a
+            soft halo around them where that would not show, unless every
             other group is muted, None leaves them unchanged.
         emphasis_rule: A rule that highlights the groups matching it and mutes the rest:
             `{"above": v}` or `{"below": v}` (strict), `{"between": (lo, hi)}`

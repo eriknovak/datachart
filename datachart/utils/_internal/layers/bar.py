@@ -53,6 +53,7 @@ from .base import (
     DEFAULT_ORIENTATION,
     EMPHASIS_BACKGROUND,
     EMPHASIS_Z_OFFSET,
+    HighlightCue,
     HIGHLIGHT_WIDTH_SCALE,
     HistSlot,
     Layer,
@@ -250,7 +251,7 @@ class BarLayer(LengthFromZeroMixin, BarSlotMixin, OverprintMixin, Layer):
         if ctx.alpha is not None:
             bar_style["alpha"] = ctx.alpha
         _apply_cycle_hatch(bar_style, ctx)
-        self._apply_fill_emphasis(bar_style, ctx.emphasis, ctx)
+        cue = self._apply_fill_emphasis(bar_style, ctx.emphasis, ctx)
 
         slot = ctx.bar_slot
         x_offset = 0.0
@@ -280,6 +281,7 @@ class BarLayer(LengthFromZeroMixin, BarSlotMixin, OverprintMixin, Layer):
                 if outer is None or outer[i]:
                     RoundedBar.adopt(bar, self.corner_radius, self.is_horizontal)
         self._etch(bars.patches)
+        self._draw_cue(bars.patches, cue)
         self._overprint(ctx, bars.patches)
         roles = self._record_roles(ctx.emphasis, len(bars))
         self._apply_patch_emphasis(bars.patches, roles, ctx)
@@ -795,6 +797,8 @@ class GanttLayer(BarLayer):
         self.show_dependencies = bool(self.settings.get("show_dependencies"))
         # the bars of the last draw stand for their groups in the legend
         self._task_patches = []
+        # the progress bar inside each task bar of the last draw
+        self._progress_patches = {}
 
         # the legend lists the groups in row order; one color and hatch per
         # group in input order, so sorting the rows never recolors a group
@@ -944,7 +948,7 @@ class GanttLayer(BarLayer):
         if not self.groups:
             _apply_cycle_hatch(bar_style, ctx)
         colors = [self.task_color(task, ctx.color) for task in self.tasks]
-        self._apply_fill_emphasis(bar_style, ctx.emphasis, ctx)
+        cue = self._apply_fill_emphasis(bar_style, ctx.emphasis, ctx, faces=colors)
         if "color" in bar_style:
             colors = [bar_style.pop("color")] * len(self.tasks)
 
@@ -975,12 +979,14 @@ class GanttLayer(BarLayer):
                 patch.sticky_edges.x.clear()
         roles = self._record_roles(ctx.emphasis, len(bars))
         self._task_patches = bars.patches
+        self._progress_patches = {}
         # the progress bars inset by the edge their task ends up with
         self._apply_patch_emphasis(bars.patches, roles, ctx)
         self._draw_progress(ax, rows, height, colors, bar_style, roles, ctx)
         self._draw_summaries(ax, bar_style, ctx)
-        self._draw_milestones(ax, rows, colors, bar_style, roles, ctx)
+        self._draw_milestones(ax, rows, colors, bar_style, roles, ctx, cue)
         self._etch(bars.patches)
+        self._draw_cue(bars.patches, cue)
         self._name_legend_patch(bars, roles)
         self.register_hover(bars, self._task_resolver(self.label(ctx)))
 
@@ -1037,19 +1043,33 @@ class GanttLayer(BarLayer):
             zorder=bar_style.get("zorder", 0) + GANTT_PROGRESS_Z_OFFSET,
             label=NO_LEGEND,
         )
-        # the bar's edge is stroked half inside its outline: the progress
-        # starts and ends half a stroke in, flush with the visible border
         for patch, i in zip(bars.patches, indices):
-            task = self._task_patches[i]
-            inset = task.get_linewidth() / 2 / 72
-            shift = lambda dx: ScaledTranslation(dx, 0, ax.figure.dpi_scale_trans)
-            patch.set_transform(ax.transData + shift(inset))
-            patch.set_clip_path(task.get_path(), task.get_transform() + shift(-inset))
+            self._progress_patches[self._task_patches[i]] = patch
+            self._inset_progress(self._task_patches[i])
         self._etch(bars.patches)
         # the task bar carries the highlight outline, not the bar inside it
         self._apply_patch_emphasis(
             bars.patches, [roles[i] for i in indices], replace(ctx, highlight_cue=False)
         )
+
+    def _inset_progress(self, task) -> None:
+        """Start and end a task's progress bar flush with the task's visible border.
+
+        The border is stroked half inside the task's outline.
+        """
+
+        patch, ax = self._progress_patches[task], task.axes
+        inset = task.get_linewidth() / 2 / 72
+        shift = lambda dx: ScaledTranslation(dx, 0, ax.figure.dpi_scale_trans)
+        patch.set_transform(ax.transData + shift(inset))
+        patch.set_clip_path(task.get_path(), task.get_transform() + shift(-inset))
+
+    def swap_outline(self, artist, color, width) -> None:
+        """The base swap; a task's progress bar follows its new edge."""
+
+        super().swap_outline(artist, color, width)
+        if artist in self._progress_patches:
+            self._inset_progress(artist)
 
     def _draw_summaries(self, ax, bar_style, ctx) -> None:
         """A bar over each group header, from the group's first start to its last end."""
@@ -1077,17 +1097,23 @@ class GanttLayer(BarLayer):
                 label=NO_LEGEND,
             )
 
-    def _draw_milestones(self, ax, rows, colors, bar_style, roles, ctx) -> None:
-        """A marker at each milestone; under value labels, its date beside it."""
+    def _draw_milestones(
+        self, ax, rows, colors, bar_style, roles, ctx, layer_cue: Optional[HighlightCue]
+    ) -> None:
+        """A marker at each milestone; under value labels, its date beside it.
+
+        `layer_cue` is the cue of a highlight of the whole schedule.
+        """
 
         style = self.gantt_style
         size = style.get("milestone_size")
         for i in np.flatnonzero(self.milestones):
             muted = roles[i] == EMPHASIS_BACKGROUND
             anchor = (self.starts[i], rows[i])
-            edge = dict(bar_style)
+            edge = dict(bar_style, color=colors[i])
+            cue = layer_cue
             if ctx.has_cue(roles[i]):
-                self._apply_fill_emphasis(edge, roles[i], ctx)
+                cue = self._apply_fill_emphasis(edge, roles[i], ctx)
             (marker,) = ax.plot(
                 [self.starts[i]],
                 [rows[i]],
@@ -1103,6 +1129,7 @@ class GanttLayer(BarLayer):
                 # a milestone on the view's edge shows whole, over the spine
                 clip_on=False,
             )
+            self._draw_cue([marker], cue)
             self.register_limit_mark(marker, *anchor)
             if self.show_values and not muted:
                 label = ax.annotate(
@@ -1210,6 +1237,7 @@ class GanttLayer(BarLayer):
 class HistogramLayer(LengthFromZeroMixin, BinnedMarksMixin, OverprintMixin, Layer):
     kind = "histogram"
     color_style = "hist_style"
+    has_room_for_halo = False
     labels_past_mark = True
 
     def _resolve_style(self):

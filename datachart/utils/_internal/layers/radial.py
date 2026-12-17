@@ -23,9 +23,7 @@ from .base import (
     OverprintMixin,
     _apply_cycle_hatch,
     _category_positions,
-    _hollow_marker,
     _interval_texts,
-    _marker_edge_widths,
     _present_range,
     _record_emphasis,
     _scalar,
@@ -215,7 +213,7 @@ class RadialBarLayer(BarSlotMixin, OverprintMixin, RadialLayer):
         if ctx.alpha is not None:
             bar_style["alpha"] = ctx.alpha
         _apply_cycle_hatch(bar_style, ctx)
-        self._apply_fill_emphasis(bar_style, ctx.emphasis, ctx)
+        cue = self._apply_fill_emphasis(bar_style, ctx.emphasis, ctx)
 
         errors = self.errors
 
@@ -251,6 +249,7 @@ class RadialBarLayer(BarSlotMixin, OverprintMixin, RadialLayer):
             theta + theta_offset, y, yerr=errors, label=self.label(ctx), **bar_style
         )
         self._etch(bars.patches)
+        self._draw_cue(bars.patches, cue)
         self._overprint(ctx, bars.patches)
         self._apply_patch_emphasis(bars.patches, roles, ctx)
         self._name_legend_patch(bars, roles)
@@ -278,13 +277,11 @@ class RadialScatterLayer(MarkerCycleMixin, OverprintMixin, RadialLayer):
         if ctx.z_order is not None:
             scatter_style["zorder"] = ctx.z_order
         self._apply_cycle_marker(scatter_style, ctx)
-        self._apply_marker_emphasis(scatter_style, ctx.emphasis, ctx, color_key=None)
-        if not ctx.has_cue(ctx.emphasis):
-            scatter_style["linewidths"] = _marker_edge_widths(
-                scatter_style.get("linewidths"), scatter_style.get("s")
-            )
         if scatter_style.get("c") is None:
             scatter_style["c"] = ctx.color
+        cue = self._apply_marker_emphasis(
+            scatter_style, ctx.emphasis, ctx, color_key=None
+        )
         if ctx.emphasis == EMPHASIS_BACKGROUND:
             scatter_style["c"] = self.muted_color
 
@@ -293,8 +290,9 @@ class RadialScatterLayer(MarkerCycleMixin, OverprintMixin, RadialLayer):
             (float(t), float(v), float(v), int(i))
             for i, t, v in zip(positions, theta, y)
         ]
-        points = ax.scatter(
-            theta, y, label=self.label(ctx), **_hollow_marker(scatter_style)
+        sizes = scatter_style.pop("s", None)
+        points = self._draw_markers(
+            ax.scatter, theta, y, sizes, scatter_style, self.label(ctx), cue
         )
         self._overprint(ctx, [points])
         self.register_hover(points, _radial_resolver(self.label(ctx), labels, y))
@@ -303,6 +301,7 @@ class RadialScatterLayer(MarkerCycleMixin, OverprintMixin, RadialLayer):
 class RadialHistogramLayer(BinnedMarksMixin, OverprintMixin, RadialLayer):
     kind = "radial-histogram"
     color_style = "hist_style"
+    has_room_for_halo = False
     is_categorical = False
 
     def _resolve_style(self):

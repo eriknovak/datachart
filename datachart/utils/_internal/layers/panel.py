@@ -79,6 +79,7 @@ from .base import (
     EMPHASIS_BACKGROUND,
     EndLabelMixin,
     Layer,
+    MarkHalo,
     LengthFromZeroMixin,
     LineStyleCycleMixin,
     MarkerCycleMixin,
@@ -962,7 +963,8 @@ def _bar_stack_slots(
             width=layer.bar_width / n_slots,
             bottom=base,
             show_yerr=idx == len(stack) - 1,
-            outer=outers[idx],
+            # a layer alone in its stack draws as plain bars
+            outer=outers[idx] if len(stack) > 1 else None,
         )
     return slots
 
@@ -1708,9 +1710,26 @@ def highlight_cue_needed(groups: List[LayerGroup]) -> bool:
     roles = set()
     for group in groups:
         for layer in group.layers:
+            if not layer.has_sibling_marks:
+                continue
             # a role on the whole figure covers every mark of its layers
             roles |= {group.emphasis} if group.emphasis else layer.mark_roles()
     return EMPHASIS_BACKGROUND not in roles or None in roles
+
+
+def share_highlight_look(panels: List["Panel"]) -> bool:
+    """Once one highlight of the drawn panels has a halo, give it to the outlined ones.
+
+    Returns whether the panels draw halos.
+    """
+
+    draws_halo = any(panel.draws_halo for panel in panels)
+    if draws_halo:
+        for panel in panels:
+            for layer, *mark in panel.outlined_marks:
+                layer.swap_outline(*mark)
+            panel.outlined_marks = []
+    return draws_halo
 
 
 def group_from_chart(layers: List[Layer], settings: dict) -> LayerGroup:
@@ -1939,6 +1958,9 @@ class Panel:
     def __init__(self, groups: List[LayerGroup], settings: Optional[dict] = None):
         self.groups = groups
         self.settings = settings or {}
+        # what the last render drew: outlined highlights, and whether any has a halo
+        self.outlined_marks = []
+        self.draws_halo = False
         # the axis kind is snapshotted at build, like the furniture (ADR 0037)
         self.x_kind = validate_axis_kinds([l.x_kind() for l in self.layers])
         self.value_kind = validate_axis_kinds(
@@ -2533,6 +2555,7 @@ class Panel:
         # user limits name the host axes, so only host marks are hidden past them
         limit_marks = []
         overprinted = []
+        self.outlined_marks = []
         user_limits = None if self.bare else _user_limits(s)
         for group, target_ax in zip(self.groups, group_axes):
             cycle = cycles[palette_key(group.palette)]
@@ -2622,10 +2645,20 @@ class Panel:
                     for artist in self._legend_candidates(target_ax) - drawn_before:
                         artist.datachart_muted = True
                 overprinted.extend(layer.take_overprint_marks())
+                self.outlined_marks += [
+                    (layer, *mark) for mark in layer.take_outlined_marks()
+                ]
                 hover_targets.extend(layer.take_hover_targets())
                 marks = layer.take_limit_marks()
                 if target_ax is ax:
                     limit_marks.extend(marks)
+
+        self.draws_halo = s.get("highlight_halo_override") or any(
+            isinstance(artist, MarkHalo)
+            for target_ax in set(group_axes)
+            for artist in target_ax.artists
+        )
+        share_highlight_look([self])
 
         if category_index and group_layers:
             self._apply_category_ticks(ax, category_index, group_layers, horizontal)

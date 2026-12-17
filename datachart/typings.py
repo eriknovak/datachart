@@ -511,7 +511,7 @@ class NetworkStyleAttrs(TypedDict):
         plot_network_edge_alpha (Union[float, None]): The edge alpha.
         plot_network_edge_width_min (Union[int, float, None]): The width of the lightest edge, and of an edge without `weight`.
         plot_network_edge_width_max (Union[int, float, None]): The width of the heaviest edge.
-        plot_network_highlight_edge_width (Union[float, None]): The least outline width of a highlighted node; at least 1.4 times its normal border, and not drawn while every other node is muted.
+        plot_network_highlight_edge_width (Union[float, None]): The least outline width of a highlighted node; at least 1.4 times its normal border, and not drawn while every other node is muted or where a dark node takes a halo instead.
         plot_network_label_halo_width (Union[float, None]): The width of the halo, in the axes face color, behind labels; 0 disables it.
         plot_network_label_family (Union[str, None]): The font family of the node labels; `None` keeps the general font.
         plot_network_group_alpha (Union[float, None]): The alpha of the disc in the group color behind each cluster of the grouped layout; 0 disables it.
