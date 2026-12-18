@@ -84,7 +84,7 @@
     <div data-md-component="skip">
       
         
-        <a href="#datachart-120-2026-12-03" class="md-skip">
+        <a href="#datachart-130-2026-12-18" class="md-skip">
           Skip to content
         </a>
       
@@ -4245,6 +4245,17 @@
     <ul class="md-nav__list" data-md-component="toc" data-md-scrollfix>
       
         <li class="md-nav__item">
+  <a href="#datachart-130-2026-12-18" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        datachart-1.3.0 (2026-12-18)
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
   <a href="#datachart-120-2026-12-03" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -4606,6 +4617,17 @@
     <ul class="md-nav__list" data-md-component="toc" data-md-scrollfix>
       
         <li class="md-nav__item">
+  <a href="#datachart-130-2026-12-18" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        datachart-1.3.0 (2026-12-18)
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
   <a href="#datachart-120-2026-12-03" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -4899,6 +4921,43 @@
 
   <h1>Changelog</h1>
 
+<h3 id="datachart-130-2026-12-18">datachart-1.3.0 (2026-12-18)</h3>
+<p><strong>New Features</strong></p>
+<ul>
+<li>Added <code>CriticalDifferenceDiagram</code>: each model's average rank over many datasets on one axis, with a bar joining the models whose differences are not significant; <code>stats.critical_difference</code> returns the numbers behind it (average ranks, the Friedman test, pairwise p-values, and tie groups), with the Wilcoxon–Holm or Nemenyi post-hoc test chosen by <code>CRITICAL_DIFFERENCE_TEST</code></li>
+<li><code>BarChart</code> takes <code>stack_group</code>: series that share a name stack in one bar slot of a grouped chart, while every other series keeps its own slot; <code>Panel</code> keeps stack groups</li>
+<li><code>ScatterChart</code> draws the Pareto front with <code>pareto_front</code> (<code>SCATTER_PARETO_FRONT</code>), a step line under the markers with one legend entry, shared by every series on the axes</li>
+<li><code>DumbbellChart</code> records take <code>start_err</code> and <code>end_err</code>, drawn as an error bar on each endpoint in its own colour</li>
+<li>Bar, lollipop, pyramid, line, and radial charts take a <code>[low, high]</code> pair in <code>yerr</code> for uneven errors, as scatter and dumbbell charts already did</li>
+<li>Line and scatter charts take dates as values: date tick and value-label formats, trend lines, the Pareto front, and <code>Panel</code> all work on a date value axis</li>
+<li><code>Panel</code> takes the same tick parameters as the chart fronts (<code>xticks</code>, <code>xticklabels</code>, <code>xtickrotate</code>, <code>xticks_format</code>, and their <code>y</code> twins), and they hold inside a <code>Grid</code></li>
+<li>The <code>legend</code> setting takes <code>show_muted</code> (theme key <code>plot_legend_show_muted</code>), which keeps muted series in the legend, drawn muted and listed last; a <code>Grid</code>'s setting decides for every cell</li>
+</ul>
+<p><strong>Visual Changes</strong></p>
+<p>These change how charts look, not how they are called (see <code>docs/versioning.md</code>).</p>
+<ul>
+<li>A highlight draws in its normal style when every other mark is muted. Otherwise it takes a light cue: a 1.4 times wider stroke, a thin outline in the theme's text colour on filled marks, or a soft glow in its own colour where an outline would not show (dark marks, marks with a dark rim, box plots). Heatmap cells and hexbin bins keep a thin outline, and charts without <code>emphasis</code> draw as before</li>
+<li><code>bar_mode="stack"</code> with mixed signs stacks positive values up and negative values down from zero, on bar and radial charts</li>
+<li>Brackets without a <code>y</code> sit above stacked bars, areas, and histograms, and above the error bars they span</li>
+<li>A date value axis gets the short labels of a date <code>x</code> axis (<code>Jan</code>, <code>15</code>, <code>Feb</code>, with the year in the corner)</li>
+</ul>
+<p><strong>Bug Fixes</strong></p>
+<ul>
+<li>A bar, line, or radial record without an error draws none while the others keep theirs; a lollipop chart used to raise, and a line dropped its whole error band</li>
+<li>Dates and numbers on one axis raise a <code>ValueError</code>, also across <code>Grid</code> cells or subplots that share the axis; such a chart used to start its axis in 1970 or crash</li>
+<li>Scatter charts label a date axis with dates instead of day numbers, and pad a single date by days; lines and scatters leave a gap at a missing date value</li>
+<li>Brackets over dates, and error values on missing points, no longer crash</li>
+<li>In a <code>Panel</code>, a figure on the secondary axis puts its ticks on that axis, a line in a horizontal panel puts them on the value axis, and each value axis keeps the tick format of its own figures</li>
+<li><code>xtickrotate</code> and <code>ytickrotate</code> apply on numeric axes without tick positions</li>
+<li>Muted forest rows fade their marker edge in themes that set one</li>
+<li><code>BumpChart</code> and <code>StackedAreaChart</code> annotate their data with their own record typings (<code>BumpRecordAttrs</code>, <code>StackedAreaRecordAttrs</code>)</li>
+</ul>
+<p><strong>Documentation</strong></p>
+<ul>
+<li>New Critical Difference Diagram guide, and a rank comparisons section in the statistics guide</li>
+<li>New guide sections on stack groups, the Pareto front, dumbbell error bars, uneven errors, <code>Panel</code> axis ticks, and naming muted series; the highlighting guide describes the quieter highlight</li>
+<li>Each docs build moves embedded charts and repeated styles into shared files, which halves the size of one version, and the deploy stops before the whole site passes 900 MB</li>
+</ul>
 <h3 id="datachart-120-2026-12-03">datachart-1.2.0 (2026-12-03)</h3>
 <p><strong>New Features</strong></p>
 <ul>
