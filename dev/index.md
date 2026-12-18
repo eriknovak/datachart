@@ -32,7 +32,7 @@ Point your assistant here →\](https://eriknovak.github.io/datachart/dev/ai-ass
 
 Install
 
-## Two commands, Python 3.10 or higher
+## Two commands, Python 3.11 or higher
 
 Install from PyPI with pip or uv. Add the `interactive` extra for zoom, pan, and hover-to-inspect.
 
