@@ -1,3 +1,42 @@
+### datachart-1.3.0 (2026-12-18)
+
+**New Features**
+
+- Added `CriticalDifferenceDiagram`: each model's average rank over many datasets on one axis, with a bar joining the models whose differences are not significant; `stats.critical_difference` returns the numbers behind it (average ranks, the Friedman test, pairwise p-values, and tie groups), with the Wilcoxon–Holm or Nemenyi post-hoc test chosen by `CRITICAL_DIFFERENCE_TEST`
+- `BarChart` takes `stack_group`: series that share a name stack in one bar slot of a grouped chart, while every other series keeps its own slot; `Panel` keeps stack groups
+- `ScatterChart` draws the Pareto front with `pareto_front` (`SCATTER_PARETO_FRONT`), a step line under the markers with one legend entry, shared by every series on the axes
+- `DumbbellChart` records take `start_err` and `end_err`, drawn as an error bar on each endpoint in its own colour
+- Bar, lollipop, pyramid, line, and radial charts take a `[low, high]` pair in `yerr` for uneven errors, as scatter and dumbbell charts already did
+- Line and scatter charts take dates as values: date tick and value-label formats, trend lines, the Pareto front, and `Panel` all work on a date value axis
+- `Panel` takes the same tick parameters as the chart fronts (`xticks`, `xticklabels`, `xtickrotate`, `xticks_format`, and their `y` twins), and they hold inside a `Grid`
+- The `legend` setting takes `show_muted` (theme key `plot_legend_show_muted`), which keeps muted series in the legend, drawn muted and listed last; a `Grid`'s setting decides for every cell
+
+**Visual Changes**
+
+These change how charts look, not how they are called (see `docs/versioning.md`).
+
+- A highlight draws in its normal style when every other mark is muted. Otherwise it takes a light cue: a 1.4 times wider stroke, a thin outline in the theme's text colour on filled marks, or a soft glow in its own colour where an outline would not show (dark marks, marks with a dark rim, box plots). Heatmap cells and hexbin bins keep a thin outline, and charts without `emphasis` draw as before
+- `bar_mode="stack"` with mixed signs stacks positive values up and negative values down from zero, on bar and radial charts
+- Brackets without a `y` sit above stacked bars, areas, and histograms, and above the error bars they span
+- A date value axis gets the short labels of a date `x` axis (`Jan`, `15`, `Feb`, with the year in the corner)
+
+**Bug Fixes**
+
+- A bar, line, or radial record without an error draws none while the others keep theirs; a lollipop chart used to raise, and a line dropped its whole error band
+- Dates and numbers on one axis raise a `ValueError`, also across `Grid` cells or subplots that share the axis; such a chart used to start its axis in 1970 or crash
+- Scatter charts label a date axis with dates instead of day numbers, and pad a single date by days; lines and scatters leave a gap at a missing date value
+- Brackets over dates, and error values on missing points, no longer crash
+- In a `Panel`, a figure on the secondary axis puts its ticks on that axis, a line in a horizontal panel puts them on the value axis, and each value axis keeps the tick format of its own figures
+- `xtickrotate` and `ytickrotate` apply on numeric axes without tick positions
+- Muted forest rows fade their marker edge in themes that set one
+- `BumpChart` and `StackedAreaChart` annotate their data with their own record typings (`BumpRecordAttrs`, `StackedAreaRecordAttrs`)
+
+**Documentation**
+
+- New Critical Difference Diagram guide, and a rank comparisons section in the statistics guide
+- New guide sections on stack groups, the Pareto front, dumbbell error bars, uneven errors, `Panel` axis ticks, and naming muted series; the highlighting guide describes the quieter highlight
+- Each docs build moves embedded charts and repeated styles into shared files, which halves the size of one version, and the deploy stops before the whole site passes 900 MB
+
 ### datachart-1.2.0 (2026-12-03)
 
 **New Features**

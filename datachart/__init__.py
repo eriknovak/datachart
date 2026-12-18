@@ -7,7 +7,7 @@ the charts. Each module has its own reference page.
 
 """
 
-__version__ = "1.2.0"
+__version__ = "1.3.0"
 
 from . import charts
 from . import utils
